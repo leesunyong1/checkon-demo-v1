@@ -1,0 +1,82 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { SiteHeader } from "@/components/SiteHeader";
+import { SiteFooter } from "@/components/SiteFooter";
+
+export const Route = createFileRoute("/guide")({
+  head: () => ({
+    meta: [
+      { title: "이용안내 — Call2Me" },
+      {
+        name: "description",
+        content: "Call2Me 예약 방법, 예약금, 변경과 취소에 대한 안내입니다.",
+      },
+      { property: "og:title", content: "이용안내 — Call2Me" },
+      {
+        property: "og:description",
+        content: "예약 방법, 예약금, 변경과 취소 안내.",
+      },
+    ],
+  }),
+  component: Guide,
+});
+
+const items = [
+  {
+    q: "어떻게 예약하나요?",
+    a: "예약하기에서 원하는 시술을 고르고, 하고 싶은 내용을 그대로 적어주세요. 가능한 날짜와 시간을 안내해드립니다.",
+  },
+  {
+    q: "예약금이 있나요?",
+    a: "신규 고객은 예약금이 필요할 수 있습니다. 필요한 경우 예약 내용 확인 단계에서 함께 안내됩니다.",
+  },
+  {
+    q: "시간이 맞지 않으면요?",
+    a: "원하는 시간이 어렵다면 가까운 다른 시간을 다시 제안해드립니다. 대화 중에 바로 조율할 수 있습니다.",
+  },
+  {
+    q: "변경이나 취소는요?",
+    a: "예약 하루 전까지는 대화창에서 바로 변경하거나 취소할 수 있습니다. 당일 변경은 가게에 따라 달라집니다.",
+  },
+  {
+    q: "원장님이 직접 확인하나요?",
+    a: "조율이 끝난 예약은 원장님 화면에 정리되어 표시됩니다. 확인이 필요한 예약은 원장님이 직접 확인합니다.",
+  },
+];
+
+function Guide() {
+  return (
+    <div className="flex min-h-screen flex-col">
+      <SiteHeader />
+      <main className="flex-1">
+        <section className="mx-auto max-w-5xl px-5 pt-20 pb-12 sm:px-8 sm:pt-28 sm:pb-16">
+          <p className="eyebrow">이용안내</p>
+          <h1 className="display-xl mt-6 max-w-xl">
+            예약 전에 궁금한 것들,
+            <br />
+            짧게 정리했습니다.
+          </h1>
+        </section>
+
+        <section className="border-t border-border">
+          <div className="mx-auto max-w-3xl px-5 sm:px-8">
+            {items.map((it) => (
+              <div key={it.q} className="border-b border-border py-9">
+                <h2 className="text-lg font-medium">{it.q}</h2>
+                <p className="mt-3 text-sm leading-[1.85] text-body">{it.a}</p>
+              </div>
+            ))}
+            <div className="py-16">
+              <Link
+                to="/booking"
+                className="inline-flex h-14 items-center justify-center rounded-md bg-primary px-8 text-[0.9375rem] font-medium text-primary-foreground transition-opacity hover:opacity-90"
+              >
+                예약 시작하기
+              </Link>
+            </div>
+          </div>
+        </section>
+      </main>
+      <SiteFooter />
+    </div>
+  );
+}

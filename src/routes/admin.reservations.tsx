@@ -22,7 +22,7 @@ export const Route = createFileRoute("/admin/reservations")({
       { name: "robots", content: "noindex" },
     ],
   }),
-  component: Reservations;
+  component: Reservations,
 });
 
 const filters: ("all" | ReservationStatus)[] = [

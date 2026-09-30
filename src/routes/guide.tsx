@@ -51,7 +51,7 @@ function Guide() {
         <section className="mx-auto max-w-5xl px-5 pt-20 pb-12 sm:px-8 sm:pt-28 sm:pb-16">
           <p className="eyebrow">이용안내</p>
           <h1 className="display-xl mt-6 max-w-xl">
-            예약 전에 궁금한 것들,
+            예약 전에 자주 묻는 것들,
             <br />
             짧게 정리했습니다.
           </h1>

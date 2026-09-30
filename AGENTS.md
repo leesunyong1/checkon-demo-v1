@@ -8,3 +8,9 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Prototype data lives in `src/lib/demo-data.ts` (reservations, conversations, menu) — single source so admin screens stay consistent until a backend exists.
+- Shared chrome is `src/components/SiteHeader.tsx` / `SiteFooter.tsx` for customer routes; `src/routes/admin.tsx` is the admin layout. Keep `__root.tsx` chrome-free so customer and admin shells differ.
+- Design tokens are defined only in `src/styles.css` (`:root` + `@theme inline`); components use semantic classes (`text-body`, `text-subtle`, `bg-brand`) and never hardcoded colors.

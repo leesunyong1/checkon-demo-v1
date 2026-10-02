@@ -1,24 +1,37 @@
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Logo } from "./Logo";
 
 const links = [
-  { to: "/about", label: "서비스 소개" },
-  { to: "/booking", label: "예약하기" },
-  { to: "/guide", label: "이용안내" },
+  { to: "/about", label: "서비스" },
+  { to: "/guide", label: "이용방법" },
 ] as const;
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 8);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-[2px]">
-      <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-5 sm:px-8">
+    <header
+      className={`sticky top-0 z-40 border-b transition-colors duration-300 ${
+        scrolled || open
+          ? "border-border bg-background/85 backdrop-blur-md"
+          : "border-transparent bg-background"
+      }`}
+    >
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-5 sm:px-8">
         <Link to="/" onClick={() => setOpen(false)}>
           <Logo />
         </Link>
 
-        <nav className="hidden items-center gap-8 text-sm sm:flex">
+        <nav className="hidden items-center gap-8 text-[0.8125rem] sm:flex">
           {links.map((l) => (
             <Link
               key={l.to}
@@ -31,10 +44,9 @@ export function SiteHeader() {
           ))}
           <Link
             to="/login"
-            className="text-subtle transition-colors hover:text-foreground"
-            activeProps={{ className: "text-foreground" }}
+            className="inline-flex h-8 items-center rounded-md border border-input px-3.5 text-foreground transition-colors hover:border-foreground"
           >
-            사업자
+            사업자 로그인
           </Link>
         </nav>
 
@@ -43,7 +55,7 @@ export function SiteHeader() {
           aria-label="메뉴"
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
-          className="-mr-2 flex h-10 w-10 items-center justify-center sm:hidden"
+          className="-mr-2 flex h-11 w-11 items-center justify-center sm:hidden"
         >
           <span className="relative block h-3 w-5">
             <span
@@ -57,13 +69,13 @@ export function SiteHeader() {
       </div>
 
       {open ? (
-        <nav className="border-t border-border bg-card px-5 py-3 sm:hidden">
-          {[...links, { to: "/login", label: "사업자" } as const].map((l) => (
+        <nav className="border-t border-border bg-background px-5 py-3 sm:hidden">
+          {[...links, { to: "/login", label: "사업자 로그인" } as const].map((l) => (
             <Link
               key={l.to}
               to={l.to}
               onClick={() => setOpen(false)}
-              className="block py-3 text-base text-body"
+              className="block py-3.5 text-base text-body"
             >
               {l.label}
             </Link>

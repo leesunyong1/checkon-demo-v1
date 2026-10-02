@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ShopSlugRouteImport } from './routes/$shopSlug'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as BookingRouteImport } from './routes/booking'
@@ -23,6 +24,11 @@ import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ShopSlugRoute = ShopSlugRouteImport.update({
+  id: '/$shopSlug',
+  path: '/$shopSlug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AboutRoute = AboutRouteImport.update({
@@ -73,6 +79,7 @@ const AdminSettingsRoute = AdminSettingsRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/$shopSlug': typeof ShopSlugRoute
   '/about': typeof AboutRoute
   '/admin': typeof AdminRouteWithChildren
   '/booking': typeof BookingRoute
@@ -85,6 +92,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/$shopSlug': typeof ShopSlugRoute
   '/about': typeof AboutRoute
   '/booking': typeof BookingRoute
   '/guide': typeof GuideRoute
@@ -97,6 +105,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/$shopSlug': typeof ShopSlugRoute
   '/about': typeof AboutRoute
   '/admin': typeof AdminRouteWithChildren
   '/booking': typeof BookingRoute
@@ -111,6 +120,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/$shopSlug'
     | '/about'
     | '/admin'
     | '/booking'
@@ -123,6 +133,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/$shopSlug'
     | '/about'
     | '/booking'
     | '/guide'
@@ -134,6 +145,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/$shopSlug'
     | '/about'
     | '/admin'
     | '/booking'
@@ -147,6 +159,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ShopSlugRoute: typeof ShopSlugRoute
   AboutRoute: typeof AboutRoute
   AdminRoute: typeof AdminRouteWithChildren
   BookingRoute: typeof BookingRoute
@@ -161,6 +174,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$shopSlug': {
+      id: '/$shopSlug'
+      path: '/$shopSlug'
+      fullPath: '/$shopSlug'
+      preLoaderRoute: typeof ShopSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/about': {
@@ -247,6 +267,7 @@ const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ShopSlugRoute: ShopSlugRoute,
   AboutRoute: AboutRoute,
   AdminRoute: AdminRouteWithChildren,
   BookingRoute: BookingRoute,

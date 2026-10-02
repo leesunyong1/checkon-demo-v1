@@ -217,3 +217,11 @@ export const menuItems = [
 ];
 
 export const formatPrice = (won: number) => `${won.toLocaleString("ko-KR")}원`;
+
+export type Shop = { slug: string; name: string; category: string; hours: string };
+
+export const shops: Shop[] = [
+  { slug: "momonail", name: "Momo Nail", category: "네일", hours: "10:00 – 20:00" },
+  { slug: "lashroom", name: "Lash Room", category: "속눈썹", hours: "11:00 – 21:00" },
+  { slug: "beautyroom", name: "Beauty Room", category: "에스테틱", hours: "10:00 – 19:00" },
+];

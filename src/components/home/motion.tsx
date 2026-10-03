@@ -19,7 +19,7 @@ export function useInView<T extends Element>(threshold = 0.25) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold });
+    const io = new IntersectionObserver(([e]) => setInView(!!e?.isIntersecting), { threshold });
     io.observe(el);
     return () => io.disconnect();
   }, [threshold]);
@@ -61,7 +61,7 @@ export function Reveal({
     if (!el) return;
     const io = new IntersectionObserver(
       ([e]) => {
-        if (e.isIntersecting) {
+        if (e?.isIntersecting) {
           setShown(true);
           io.disconnect();
         }

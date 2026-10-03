@@ -1,0 +1,2 @@
+- [x] Homepage redesign (business-facing, live demos)
+- [ ] Review Phase 1 design system doc and apply

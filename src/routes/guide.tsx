@@ -67,7 +67,7 @@ function Guide() {
             ))}
             <div className="py-16">
               <Link
-                to="/booking"
+                to="/$shopSlug" params={{ shopSlug: "momonail" }}
                 className="inline-flex h-14 items-center justify-center rounded-md bg-primary px-8 text-[0.9375rem] font-medium text-primary-foreground transition-opacity hover:opacity-90"
               >
                 예약 시작하기

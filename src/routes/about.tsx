@@ -73,7 +73,7 @@ function About() {
           <div className="mx-auto max-w-5xl px-5 py-20 sm:px-8 sm:py-24">
             <h2 className="display-lg max-w-md">먼저 예약 경험을 확인해보세요.</h2>
             <Link
-              to="/booking"
+              to="/$shopSlug" params={{ shopSlug: "momonail" }}
               className="mt-10 inline-flex h-14 items-center justify-center rounded-md bg-primary px-8 text-[0.9375rem] font-medium text-primary-foreground transition-opacity hover:opacity-90"
             >
               예약하기

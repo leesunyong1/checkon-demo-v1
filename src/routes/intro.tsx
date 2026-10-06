@@ -1,12 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import introShop from "@/assets/intro-shop.jpg";
+import introHair from "@/assets/intro-hair.jpg";
+import introNail from "@/assets/intro-nail.jpg";
+import introEsthetic from "@/assets/intro-esthetic.jpg";
+import introPt from "@/assets/intro-pt.jpg";
 import { LogoMark } from "@/components/Logo";
 import { usePrefersReducedMotion } from "@/components/home/motion";
 
 const title = "Call2Me — 1인샵을 위한 예약 AI";
 const desc =
-  "시술에 집중하는 동안, 예약은 Call2Me가 끝냅니다. 1인 네일·속눈썹·에스테틱샵을 위한 예약 서비스.";
+  "시술에 집중하는 동안, 예약은 Call2Me가 끝냅니다. 1인 헤어·네일·에스테틱·PT샵을 위한 예약 서비스.";
 
 export const Route = createFileRoute("/intro")({
   head: () => ({
@@ -22,11 +25,51 @@ export const Route = createFileRoute("/intro")({
   component: IntroPage,
 });
 
+type Industry = {
+  key: string;
+  label: string;
+  image: string;
+  status: string;
+  booking: string;
+};
+
+const industries: Industry[] = [
+  {
+    key: "hair",
+    label: "1인 헤어샵",
+    image: introHair,
+    status: "시술 중",
+    booking: "16:00 커트 & 다운펌 예약 조율 완료",
+  },
+  {
+    key: "nail",
+    label: "네일샵",
+    image: introNail,
+    status: "시술 중",
+    booking: "14:30 젤 제거 + 아트 예약 완료",
+  },
+  {
+    key: "esthetic",
+    label: "에스테틱",
+    image: introEsthetic,
+    status: "관리 중",
+    booking: "11:00 프리미엄 윤곽 케어 예약 완료",
+  },
+  {
+    key: "pt",
+    label: "개인 PT",
+    image: introPt,
+    status: "수업 중",
+    booking: "다음 주 화·목 저녁 타임 확정",
+  },
+];
+
 const lines = ["시술에 집중하는 동안,", "예약은", "끝나 있습니다."];
 
 function IntroPage() {
   const reduced = usePrefersReducedMotion();
   const [ready, setReady] = useState(false);
+  const [active, setActive] = useState(0);
   const [parallax, setParallax] = useState({ x: 0, y: 0 });
   const frame = useRef(0);
 
@@ -34,6 +77,13 @@ function IntroPage() {
     const t = setTimeout(() => setReady(true), 80);
     return () => clearTimeout(t);
   }, []);
+
+  // Auto-rotate industries when user isn't interacting
+  useEffect(() => {
+    if (reduced) return;
+    const id = setInterval(() => setActive((a) => (a + 1) % industries.length), 4200);
+    return () => clearInterval(id);
+  }, [reduced]);
 
   useEffect(() => {
     if (reduced) return;
@@ -52,42 +102,38 @@ function IntroPage() {
     };
   }, [reduced]);
 
+  const current = industries[active];
+
   return (
     <div className="relative flex min-h-screen flex-col overflow-hidden bg-background">
-      {/* Background: shop photo, dimmed, slow Ken Burns drift + mouse parallax */}
+      {/* Full-bleed background: active industry photo, crossfading */}
       <div
         className="pointer-events-none absolute inset-0"
         style={
           reduced
             ? undefined
             : {
-                transform: `translate3d(${parallax.x * -14}px, ${parallax.y * -10}px, 0) scale(1.06)`,
-                transition: "transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1)",
+                transform: `translate3d(${parallax.x * -12}px, ${parallax.y * -8}px, 0) scale(1.05)`,
+                transition: "transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1)",
               }
         }
       >
-        <img
-          src={introShop}
-          alt=""
-          width={1920}
-          height={1280}
-          className={`h-full w-full object-cover opacity-[0.22] ${reduced ? "" : "intro-drift"}`}
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-background/40 via-background/70 to-background" />
+        {industries.map((ind, i) => (
+          <img
+            key={ind.key}
+            src={ind.image}
+            alt=""
+            width={1024}
+            height={1280}
+            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${
+              i === active ? "opacity-100" : "opacity-0"
+            } ${reduced ? "" : "intro-drift"}`}
+          />
+        ))}
+        {/* Readability veil — light, keeps photos clearly visible */}
+        <div className="absolute inset-0 bg-gradient-to-b from-background/55 via-background/35 to-background/85" />
+        <div className="absolute inset-0 bg-gradient-to-r from-background/60 via-transparent to-transparent" />
       </div>
-
-      {/* Floating brand dot */}
-      <div
-        className="pointer-events-none absolute right-[12%] top-[22%] hidden h-2.5 w-2.5 rounded-full bg-brand sm:block"
-        style={
-          reduced
-            ? undefined
-            : {
-                transform: `translate3d(${parallax.x * 22}px, ${parallax.y * 16}px, 0)`,
-                transition: "transform 0.5s ease-out",
-              }
-        }
-      />
 
       {/* Top bar */}
       <header className="relative z-10 mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-5 sm:px-8">
@@ -103,59 +149,151 @@ function IntroPage() {
         </Link>
       </header>
 
-      {/* Center copy */}
-      <main className="relative z-10 flex flex-1 flex-col items-center justify-center px-5 text-center">
-        <p
-          className={`eyebrow ${ready ? "intro-rise" : "opacity-0"}`}
-          style={{ animationDelay: "0.1s" }}
-        >
-          For one-person shops
-        </p>
-        <h1 className="display-xl mt-8">
-          {lines.map((line, i) => (
-            <span key={line} className="block overflow-hidden">
-              <span
-                className={`block ${ready ? "intro-line" : "translate-y-full"}`}
-                style={{ animationDelay: `${0.25 + i * 0.16}s` }}
-              >
-                {line}
-              </span>
+      {/* Main: copy left, interactive deck right */}
+      <main className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center gap-12 px-5 py-10 sm:px-8 lg:flex-row lg:items-center lg:gap-16">
+        {/* Copy */}
+        <div className="max-w-xl">
+          <p
+            className={`inline-flex items-center gap-2 rounded-full border border-foreground/15 bg-card/70 px-3.5 py-1.5 text-[0.75rem] font-medium tracking-wide text-foreground backdrop-blur-sm ${ready ? "intro-rise" : "opacity-0"}`}
+            style={{ animationDelay: "0.1s" }}
+          >
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand opacity-60" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-brand" />
             </span>
-          ))}
-        </h1>
-        <p
-          className={`mt-8 max-w-sm text-base leading-[1.85] text-body ${ready ? "intro-rise" : "opacity-0"}`}
-          style={{ animationDelay: "0.85s" }}
-        >
-          대답하는 AI가 아니라,
-          <br />
-          예약 업무를 끝내는 AI.
-        </p>
+            1인 매장을 위한 실시간 예약 자동화
+          </p>
+          <h1 className="display-xl mt-7">
+            {lines.map((line, i) => (
+              <span key={line} className="block overflow-hidden">
+                <span
+                  className={`block ${ready ? "intro-line" : "translate-y-full"}`}
+                  style={{ animationDelay: `${0.25 + i * 0.16}s` }}
+                >
+                  {line}
+                </span>
+              </span>
+            ))}
+          </h1>
+          <p
+            className={`mt-7 max-w-sm text-base leading-[1.85] text-body ${ready ? "intro-rise" : "opacity-0"}`}
+            style={{ animationDelay: "0.85s" }}
+          >
+            대답하는 AI가 아니라,
+            <br />
+            예약 업무를 끝내는 AI.
+          </p>
+          <div
+            className={`mt-10 flex flex-col gap-3 sm:flex-row ${ready ? "intro-rise" : "opacity-0"}`}
+            style={{ animationDelay: "1.05s" }}
+          >
+            <Link
+              to="/"
+              className="inline-flex h-13 items-center justify-center rounded-md bg-primary px-8 py-3.5 text-[0.9375rem] font-medium text-primary-foreground transition-opacity hover:opacity-90"
+            >
+              Call2Me 시작하기
+            </Link>
+            <Link
+              to="/about"
+              className="inline-flex h-13 items-center justify-center rounded-md border border-foreground/20 bg-card/70 px-8 py-3.5 text-[0.9375rem] font-medium text-foreground backdrop-blur-sm transition-colors hover:border-foreground"
+            >
+              서비스 소개
+            </Link>
+          </div>
+        </div>
+
+        {/* Interactive industry deck */}
         <div
-          className={`mt-12 flex flex-col items-center gap-3 sm:flex-row ${ready ? "intro-rise" : "opacity-0"}`}
-          style={{ animationDelay: "1.05s" }}
+          className={`w-full max-w-md lg:flex-1 ${ready ? "intro-rise" : "opacity-0"}`}
+          style={{ animationDelay: "0.6s" }}
         >
-          <Link
-            to="/"
-            className="inline-flex h-14 items-center justify-center rounded-md bg-primary px-9 text-[0.9375rem] font-medium text-primary-foreground transition-opacity hover:opacity-90"
-          >
-            Call2Me 시작하기
-          </Link>
-          <Link
-            to="/about"
-            className="inline-flex h-14 items-center justify-center rounded-md border border-input bg-card/60 px-9 text-[0.9375rem] font-medium text-foreground transition-colors hover:border-foreground"
-          >
-            서비스 소개
-          </Link>
+          <p className="mb-3 text-[0.75rem] font-medium tracking-wide text-subtle">
+            이런 샵에서 쓰고 있어요
+          </p>
+          <div className="flex gap-2.5">
+            {industries.map((ind, i) => {
+              const isActive = i === active;
+              return (
+                <button
+                  key={ind.key}
+                  type="button"
+                  onMouseEnter={() => setActive(i)}
+                  onFocus={() => setActive(i)}
+                  onClick={() => setActive(i)}
+                  aria-pressed={isActive}
+                  className={`group relative overflow-hidden rounded-xl text-left transition-all duration-500 ease-out ${
+                    isActive ? "flex-[3.2]" : "flex-[1]"
+                  } h-64 sm:h-80`}
+                >
+                  <img
+                    src={ind.image}
+                    alt={ind.label}
+                    width={1024}
+                    height={1280}
+                    loading="lazy"
+                    className={`absolute inset-0 h-full w-full object-cover transition-transform duration-700 ${
+                      isActive && !reduced ? "scale-105" : "scale-100"
+                    }`}
+                  />
+                  <div
+                    className={`absolute inset-0 transition-colors duration-500 ${
+                      isActive
+                        ? "bg-gradient-to-t from-black/55 via-black/10 to-transparent"
+                        : "bg-black/25 group-hover:bg-black/15"
+                    }`}
+                  />
+                  {/* Label */}
+                  <span
+                    className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold backdrop-blur-md transition-colors duration-500 ${
+                      isActive ? "bg-white/90 text-foreground" : "bg-black/30 text-white"
+                    }`}
+                  >
+                    {ind.label}
+                  </span>
+                  {/* Live booking badge on active card */}
+                  <span
+                    className={`absolute inset-x-3 bottom-3 rounded-lg bg-white/92 p-3 backdrop-blur-md transition-all duration-500 ${
+                      isActive ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
+                    }`}
+                  >
+                    <span className="flex items-center gap-1.5 text-[0.6875rem] font-semibold text-brand">
+                      <span className="h-1.5 w-1.5 rounded-full bg-brand" />
+                      {ind.status}
+                    </span>
+                    <span className="mt-1 block text-[0.8125rem] font-medium leading-snug text-foreground">
+                      {ind.booking}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {/* Progress dots */}
+          <div className="mt-4 flex items-center gap-1.5">
+            {industries.map((ind, i) => (
+              <button
+                key={ind.key}
+                type="button"
+                aria-label={`${ind.label} 보기`}
+                onClick={() => setActive(i)}
+                className={`h-1.5 rounded-full transition-all duration-500 ${
+                  i === active ? "w-6 bg-foreground" : "w-1.5 bg-foreground/25 hover:bg-foreground/40"
+                }`}
+              />
+            ))}
+            <span className="ml-auto text-[0.75rem] text-subtle">{current.label}에서 지금 처리 중</span>
+          </div>
         </div>
       </main>
 
       {/* Bottom hint */}
       <footer
-        className={`relative z-10 pb-10 text-center ${ready ? "intro-rise" : "opacity-0"}`}
+        className={`relative z-10 pb-8 text-center ${ready ? "intro-rise" : "opacity-0"}`}
         style={{ animationDelay: "1.3s" }}
       >
-        <p className="text-xs tracking-wide text-subtle">1인 네일 · 속눈썹 · 에스테틱샵을 위한 예약 서비스</p>
+        <p className="text-xs tracking-wide text-subtle">
+          1인 헤어 · 네일 · 에스테틱 · 개인 PT — 혼자 운영하는 모든 예약제 매장을 위해
+        </p>
       </footer>
     </div>
   );

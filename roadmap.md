@@ -1,2 +1,4 @@
 - [x] Homepage redesign (business-facing, live demos)
 - [x] Phase 1 doc: kept brand colors; applied booking layout ideas
+- [x] Intro page v1 (/intro, Ken Burns + parallax)
+- [ ] Intro page v2: 4 industry photos (hair/nail/esthetic/PT), interactive deck, brighter visuals

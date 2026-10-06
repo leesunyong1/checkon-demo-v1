@@ -15,6 +15,7 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as BookingRouteImport } from './routes/booking'
 import { Route as GuideRouteImport } from './routes/guide'
+import { Route as IntroRouteImport } from './routes/intro'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminConversationsRouteImport } from './routes/admin.conversations'
@@ -51,6 +52,11 @@ const GuideRoute = GuideRouteImport.update({
   path: '/guide',
   getParentRoute: () => rootRouteImport,
 } as any)
+const IntroRoute = IntroRouteImport.update({
+  id: '/intro',
+  path: '/intro',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
@@ -84,6 +90,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteWithChildren
   '/booking': typeof BookingRoute
   '/guide': typeof GuideRoute
+  '/intro': typeof IntroRoute
   '/login': typeof LoginRoute
   '/admin/conversations': typeof AdminConversationsRoute
   '/admin/reservations': typeof AdminReservationsRoute
@@ -96,6 +103,7 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/booking': typeof BookingRoute
   '/guide': typeof GuideRoute
+  '/intro': typeof IntroRoute
   '/login': typeof LoginRoute
   '/admin/conversations': typeof AdminConversationsRoute
   '/admin/reservations': typeof AdminReservationsRoute
@@ -110,6 +118,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRouteWithChildren
   '/booking': typeof BookingRoute
   '/guide': typeof GuideRoute
+  '/intro': typeof IntroRoute
   '/login': typeof LoginRoute
   '/admin/conversations': typeof AdminConversationsRoute
   '/admin/reservations': typeof AdminReservationsRoute
@@ -125,6 +134,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/booking'
     | '/guide'
+    | '/intro'
     | '/login'
     | '/admin/conversations'
     | '/admin/reservations'
@@ -137,6 +147,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/booking'
     | '/guide'
+    | '/intro'
     | '/login'
     | '/admin/conversations'
     | '/admin/reservations'
@@ -150,6 +161,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/booking'
     | '/guide'
+    | '/intro'
     | '/login'
     | '/admin/conversations'
     | '/admin/reservations'
@@ -164,6 +176,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRouteWithChildren
   BookingRoute: typeof BookingRoute
   GuideRoute: typeof GuideRoute
+  IntroRoute: typeof IntroRoute
   LoginRoute: typeof LoginRoute
 }
 
@@ -209,6 +222,13 @@ declare module '@tanstack/react-router' {
       path: '/guide'
       fullPath: '/guide'
       preLoaderRoute: typeof GuideRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/intro': {
+      id: '/intro'
+      path: '/intro'
+      fullPath: '/intro'
+      preLoaderRoute: typeof IntroRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -272,6 +292,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRouteWithChildren,
   BookingRoute: BookingRoute,
   GuideRoute: GuideRoute,
+  IntroRoute: IntroRoute,
   LoginRoute: LoginRoute,
 }
 export const routeTree = rootRouteImport

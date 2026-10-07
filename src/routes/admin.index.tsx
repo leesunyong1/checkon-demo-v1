@@ -8,7 +8,7 @@ export const Route = createFileRoute("/admin/")({
       { title: "오늘의 업무판 — Call2Me 사업자" },
       {
         name: "description",
-        content: "오늘 예약, AI 조율 중인 문의, 원장님 확인이 필요한 예약을 한 화면에서 확인합니다.",
+        content: "오늘 예약, 조율 중인 문의, 원장님 확인이 필요한 예약을 한 화면에서 확인합니다.",
       },
       { property: "og:title", content: "오늘의 업무판 — Call2Me 사업자" },
       {
@@ -48,7 +48,7 @@ function Overview() {
 
       <section className="mt-12">
         <div className="flex items-end justify-between">
-          <h2 className="eyebrow">Today</h2>
+          <h2 className="eyebrow">오늘</h2>
           <Link to="/admin/reservations" className="text-sm text-subtle hover:text-foreground">
             전체 예약
           </Link>

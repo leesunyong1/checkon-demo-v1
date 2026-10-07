@@ -7,7 +7,7 @@ export type ReservationStatus =
   | "failed";
 
 export const statusLabel: Record<ReservationStatus, string> = {
-  "ai-coordinating": "AI 조율 중",
+  "ai-coordinating": "업무 파트너 조율 중",
   coordinated: "조율 완료",
   "smart-handoff": "Smart Handoff",
   "owner-review": "원장 확인 필요",

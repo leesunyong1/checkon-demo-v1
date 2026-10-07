@@ -8,7 +8,7 @@ export const Route = createFileRoute("/admin/")({
       { title: "오늘의 업무판 — Call2Me 사업자" },
       {
         name: "description",
-        content: "오늘 예약, AI 조율 중인 문의, 원장님 확인이 필요한 예약을 한 화면에서 확인합니다.",
+        content: "오늘 예약, 조율 중인 문의, 원장님 확인이 필요한 예약을 한 화면에서 확인합니다.",
       },
       { property: "og:title", content: "오늘의 업무판 — Call2Me 사업자" },
       {
@@ -32,7 +32,7 @@ function Overview() {
       <dl className="mt-8 grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3">
         {[
           { label: "오늘 예약", value: `${todayReservations.length}건` },
-          { label: "AI 조율 중", value: `${coordinating}건` },
+          { label: "업무 파트너 조율 중", value: `${coordinating}건` },
           { label: "확인이 필요한 예약", value: `${needsOwner}건`, highlight: true },
         ].map((s) => (
           <div key={s.label} className="bg-card px-6 py-6">
@@ -48,7 +48,7 @@ function Overview() {
 
       <section className="mt-12">
         <div className="flex items-end justify-between">
-          <h2 className="eyebrow">Today</h2>
+          <h2 className="eyebrow">오늘</h2>
           <Link to="/admin/reservations" className="text-sm text-subtle hover:text-foreground">
             전체 예약
           </Link>
@@ -80,7 +80,7 @@ function Overview() {
           <p className="text-sm text-subtle">15:30 · 이○○</p>
           <p className="mt-2 text-xl font-medium text-foreground">제거 + 젤 네일</p>
           <p className="mt-3 text-sm leading-[1.8] text-body">
-            신규 고객이라 예약금 안내가 필요합니다. AI가 조율한 내용을 확인해주세요.
+            신규 고객이라 예약금 안내가 필요합니다. 업무 파트너가 조율한 내용을 확인해주세요.
           </p>
           <div className="mt-6 flex flex-wrap gap-2.5">
             <button className="h-12 rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground">

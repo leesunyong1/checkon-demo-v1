@@ -165,7 +165,7 @@ function IntroPage() {
           </p>
           <h1 className="display-xl mt-7">
             {lines.map((line, i) => (
-              <span key={line} className="block overflow-hidden">
+              <span key={line} className="block overflow-hidden pb-[0.12em]">
                 <span
                   className={`block ${ready ? "intro-line" : "translate-y-full"}`}
                   style={{ animationDelay: `${0.25 + i * 0.16}s` }}
@@ -244,7 +244,7 @@ function IntroPage() {
                   />
                   {/* Label */}
                   <span
-                    className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold backdrop-blur-md transition-colors duration-500 ${
+                    className={`absolute left-3 top-3 whitespace-nowrap rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold backdrop-blur-md transition-colors duration-500 ${
                       isActive ? "bg-card/90 text-foreground" : "bg-foreground/30 text-background"
                     }`}
                   >
@@ -281,7 +281,7 @@ function IntroPage() {
                 }`}
               />
             ))}
-            <span className="ml-auto text-[0.75rem] text-subtle">{current.label}에서 지금 처리 중</span>
+            <span className="ml-auto text-[0.75rem] text-subtle">{current.label} · 지금 처리 중</span>
           </div>
         </div>
       </main>

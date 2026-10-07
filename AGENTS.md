@@ -14,3 +14,4 @@
 - Prototype data lives in `src/lib/demo-data.ts` (reservations, conversations, menu) — single source so admin screens stay consistent until a backend exists.
 - Shared chrome is `src/components/SiteHeader.tsx` / `SiteFooter.tsx` for customer routes; `src/routes/admin.tsx` is the admin layout. Keep `__root.tsx` chrome-free so customer and admin shells differ.
 - Design tokens are defined only in `src/styles.css` (`:root` + `@theme inline`); components use semantic classes (`text-body`, `text-subtle`, `bg-brand`) and never hardcoded colors.
+- The shared Button exposes plain and editorial variants for unframed controls; global typography and editorial input/section styles keep customer and admin screens visually consistent.

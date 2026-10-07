@@ -102,7 +102,7 @@ function IntroPage() {
     };
   }, [reduced]);
 
-  const current = industries[active];
+  const current = industries[active] ?? industries[0]!;
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-hidden bg-background">
@@ -165,7 +165,7 @@ function IntroPage() {
           </p>
           <h1 className="display-xl mt-7">
             {lines.map((line, i) => (
-              <span key={line} className="block overflow-hidden">
+              <span key={line} className="block overflow-hidden pb-[0.12em]">
                 <span
                   className={`block ${ready ? "intro-line" : "translate-y-full"}`}
                   style={{ animationDelay: `${0.25 + i * 0.16}s` }}
@@ -189,13 +189,13 @@ function IntroPage() {
           >
             <Link
               to="/"
-              className="inline-flex h-13 items-center justify-center rounded-md bg-primary px-8 py-3.5 text-[0.9375rem] font-medium text-primary-foreground transition-opacity hover:opacity-90"
+              className="inline-flex h-14 items-center justify-center rounded-md bg-primary px-8 py-3.5 text-[0.9375rem] font-medium text-primary-foreground transition-opacity hover:opacity-90"
             >
               Call2Me 시작하기
             </Link>
             <Link
               to="/about"
-              className="inline-flex h-13 items-center justify-center rounded-md border border-foreground/20 bg-card/70 px-8 py-3.5 text-[0.9375rem] font-medium text-foreground backdrop-blur-sm transition-colors hover:border-foreground"
+              className="inline-flex h-14 items-center justify-center rounded-md border border-foreground/20 bg-card/70 px-8 py-3.5 text-[0.9375rem] font-medium text-foreground backdrop-blur-sm transition-colors hover:border-foreground"
             >
               서비스 소개
             </Link>
@@ -238,21 +238,21 @@ function IntroPage() {
                   <div
                     className={`absolute inset-0 transition-colors duration-500 ${
                       isActive
-                        ? "bg-gradient-to-t from-black/55 via-black/10 to-transparent"
-                        : "bg-black/25 group-hover:bg-black/15"
+                        ? "bg-gradient-to-t from-foreground/55 via-foreground/10 to-transparent"
+                        : "bg-foreground/25 group-hover:bg-foreground/15"
                     }`}
                   />
                   {/* Label */}
                   <span
-                    className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold backdrop-blur-md transition-colors duration-500 ${
-                      isActive ? "bg-white/90 text-foreground" : "bg-black/30 text-white"
+                    className={`absolute left-3 top-3 whitespace-nowrap rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold backdrop-blur-md transition-colors duration-500 ${
+                      isActive ? "bg-card/90 text-foreground" : "bg-foreground/30 text-background"
                     }`}
                   >
                     {ind.label}
                   </span>
                   {/* Live booking badge on active card */}
                   <span
-                    className={`absolute inset-x-3 bottom-3 rounded-lg bg-white/92 p-3 backdrop-blur-md transition-all duration-500 ${
+                    className={`absolute inset-x-3 bottom-3 rounded-lg bg-card/90 p-3 backdrop-blur-md transition-all duration-500 ${
                       isActive ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
                     }`}
                   >
@@ -281,7 +281,7 @@ function IntroPage() {
                 }`}
               />
             ))}
-            <span className="ml-auto text-[0.75rem] text-subtle">{current.label}에서 지금 처리 중</span>
+            <span className="ml-auto text-[0.75rem] text-subtle">{current.label} · 지금 처리 중</span>
           </div>
         </div>
       </main>

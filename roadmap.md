@@ -2,3 +2,5 @@
 - [x] Phase 1 doc: kept brand colors; applied booking layout ideas
 - [x] Intro page v1 (/intro, Ken Burns + parallax)
 - [x] Intro page v2: 4 industry photos (hair/nail/esthetic/PT), interactive deck, brighter visuals
+- [ ] Apply selected white editorial design across customer and admin screens
+- [ ] Verify settings layout, navigation and booking flow

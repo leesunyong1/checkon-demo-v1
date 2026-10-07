@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/StatusPill";
 import { conversations, conversationStages } from "@/lib/demo-data";
 
@@ -13,6 +14,8 @@ export const Route = createFileRoute("/admin/conversations")({
       },
       { property: "og:title", content: "대화 관리 — Call2Me 사업자" },
       { property: "og:description", content: "고객 대화와 예약 진행 단계를 함께 확인합니다." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -20,18 +23,20 @@ export const Route = createFileRoute("/admin/conversations")({
 });
 
 function Conversations() {
-  const [activeId, setActiveId] = useState(conversations[0]!.id);
-  const active = conversations.find((c) => c.id === activeId)!;
+  const [activeId, setActiveId] = useState(conversations[0]?.id);
+  const active = conversations.find((c) => c.id === activeId) ?? conversations[0];
+
+  if (!active) return null;
 
   return (
     <div>
       <h1 className="display-lg">대화</h1>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[19rem_1fr]">
-        <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+        <ul className="divide-y divide-border border-t border-foreground">
           {conversations.map((c) => (
             <li key={c.id}>
-              <button
+              <Button variant="plain"
                 type="button"
                 onClick={() => setActiveId(c.id)}
                 className={`w-full px-5 py-4 text-left transition-colors ${
@@ -46,13 +51,13 @@ function Conversations() {
                 <div className="mt-2.5">
                   <StatusPill status={c.status} />
                 </div>
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
 
-        <div className="rounded-lg border border-border bg-card">
-          <div className="border-b border-border px-6 py-5">
+        <div className="border-t border-foreground bg-card">
+          <div className="border-b border-border px-3 py-5 sm:px-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-lg font-medium text-foreground">{active.customer}</h2>
               <StatusPill status={active.status} />
@@ -83,7 +88,7 @@ function Conversations() {
             </ol>
           </div>
 
-          <div className="space-y-5 px-6 py-7">
+          <div className="space-y-5 px-3 py-7 sm:px-6">
             {active.messages.map((m, i) => (
               <div key={i} className={m.from === "ai" ? "" : "flex justify-end"}>
                 {m.from === "ai" ? (
@@ -101,13 +106,13 @@ function Conversations() {
           </div>
 
           {active.status === "owner-review" ? (
-            <div className="flex flex-wrap gap-2.5 border-t border-border px-6 py-5">
-              <button className="h-12 rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground">
+            <div className="flex flex-wrap gap-2.5 border-t border-border px-3 py-5 sm:px-6">
+              <Button variant="plain" className="h-12 rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground">
                 예약 확정
-              </button>
-              <button className="h-12 rounded-md border border-input px-6 text-sm font-medium text-foreground">
+              </Button>
+              <Button variant="plain" className="h-12 rounded-md border border-input px-6 text-sm font-medium text-foreground">
                 다른 시간 제안
-              </button>
+              </Button>
             </div>
           ) : null}
         </div>

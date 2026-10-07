@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Logo } from "./Logo";
 
 const links = [
@@ -22,11 +23,11 @@ export function SiteHeader() {
     <header
       className={`sticky top-0 z-40 border-b transition-colors duration-300 ${
         scrolled || open
-          ? "border-border bg-background/85 backdrop-blur-md"
+          ? "border-input bg-background"
           : "border-transparent bg-background"
       }`}
     >
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-5 sm:px-8">
+      <div className="mx-auto flex h-18 max-w-6xl items-center justify-between px-5 sm:px-8">
         <Link to="/" onClick={() => setOpen(false)}>
           <Logo />
         </Link>
@@ -50,7 +51,7 @@ export function SiteHeader() {
           </Link>
         </nav>
 
-        <button
+        <Button variant="plain"
           type="button"
           aria-label="메뉴"
           aria-expanded={open}
@@ -65,7 +66,7 @@ export function SiteHeader() {
               className={`absolute left-0 h-px w-5 bg-foreground transition-transform ${open ? "top-1.5 -rotate-45" : "top-3"}`}
             />
           </span>
-        </button>
+        </Button>
       </div>
 
       {open ? (

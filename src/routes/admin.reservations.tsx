@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/StatusPill";
 import {
   formatPrice,
@@ -19,6 +20,8 @@ export const Route = createFileRoute("/admin/reservations")({
       },
       { property: "og:title", content: "예약 관리 — Call2Me 사업자" },
       { property: "og:description", content: "예약 상태를 한눈에 확인하고 관리합니다." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -49,24 +52,24 @@ function Reservations() {
 
       <div className="mt-8 flex flex-wrap gap-2">
         {filters.map((f) => (
-          <button
+          <Button variant="plain"
             key={f}
             type="button"
             onClick={() => setFilter(f)}
-            className={`h-10 rounded-full border px-4 text-sm transition-colors ${
+            className={`h-11 rounded-none border-b px-3 text-sm transition-colors ${
               filter === f
-                ? "border-foreground bg-primary text-primary-foreground"
-                : "border-border bg-card text-body hover:border-foreground"
+                ? "border-foreground text-foreground"
+                : "border-transparent text-subtle hover:border-input"
             }`}
           >
             {f === "all" ? "전체" : statusLabel[f]}
-          </button>
+          </Button>
         ))}
       </div>
 
-      <ul className="mt-6 divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+      <ul className="mt-6 divide-y divide-border border-t border-foreground">
         {rows.map((r) => (
-          <li key={r.id} className="px-5 py-5 sm:px-6">
+          <li key={r.id} className="py-6">
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
               <span className="w-24 text-sm text-subtle">{r.date}</span>
               <span className="w-14 text-sm tabular-nums text-foreground">{r.time}</span>

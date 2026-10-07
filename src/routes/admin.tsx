@@ -15,8 +15,8 @@ const nav = [
 function AdminLayout() {
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-[2px]">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-5 sm:px-8">
+      <header className="sticky top-0 z-30 border-b border-border bg-background">
+        <div className="mx-auto flex h-18 max-w-6xl items-center justify-between px-5 sm:px-8">
           <div className="flex items-center gap-3">
             <Link to="/admin">
               <Logo />
@@ -28,13 +28,13 @@ function AdminLayout() {
           </Link>
         </div>
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
-          <nav className="-mb-px flex gap-6 overflow-x-auto">
+          <nav className="-mb-px flex gap-8 overflow-x-auto">
             {nav.map((n) => (
               <Link
                 key={n.to}
                 to={n.to}
                 activeOptions={{ exact: "exact" in n ? n.exact : false }}
-                className="border-b-2 border-transparent py-3 text-sm whitespace-nowrap text-subtle transition-colors hover:text-foreground"
+                className="border-b-2 border-transparent py-4 text-sm whitespace-nowrap text-subtle transition-colors hover:text-foreground"
                 activeProps={{ className: "border-foreground text-foreground" }}
               >
                 {n.label}
@@ -44,7 +44,7 @@ function AdminLayout() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-12">
+      <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
         <Outlet />
       </main>
     </div>

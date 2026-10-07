@@ -45,7 +45,7 @@ function Settings() {
     <div className="max-w-3xl">
       <h1 className="display-lg">설정</h1>
       <p className="mt-3 text-sm text-body">
-        여기서 정한 규칙에 맞춰 AI가 고객에게 가능한 시간을 안내합니다.
+        여기서 정한 규칙에 맞춰 업무 파트너가 고객에게 가능한 시간을 안내합니다.
       </p>
 
       <section className="mt-8 overflow-hidden rounded-lg border border-border bg-card">

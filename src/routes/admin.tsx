@@ -6,10 +6,10 @@ export const Route = createFileRoute("/admin")({
 });
 
 const nav = [
-  { to: "/admin", label: "Overview", exact: true },
-  { to: "/admin/reservations", label: "Reservations" },
-  { to: "/admin/conversations", label: "Conversations" },
-  { to: "/admin/settings", label: "Settings" },
+  { to: "/admin", label: "업무판", exact: true },
+  { to: "/admin/reservations", label: "예약" },
+  { to: "/admin/conversations", label: "대화" },
+  { to: "/admin/settings", label: "설정" },
 ] as const;
 
 function AdminLayout() {

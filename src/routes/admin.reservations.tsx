@@ -15,7 +15,7 @@ export const Route = createFileRoute("/admin/reservations")({
       { title: "예약 관리 — Call2Me 사업자" },
       {
         name: "description",
-        content: "AI 조율 중부터 예약 완료까지, 예약 상태를 한눈에 확인하고 관리합니다.",
+        content: "조율 중부터 예약 완료까지, 예약 상태를 한눈에 확인하고 관리합니다.",
       },
       { property: "og:title", content: "예약 관리 — Call2Me 사업자" },
       { property: "og:description", content: "예약 상태를 한눈에 확인하고 관리합니다." },

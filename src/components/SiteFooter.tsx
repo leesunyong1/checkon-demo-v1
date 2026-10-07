@@ -9,8 +9,8 @@ export function SiteFooter() {
         <nav className="flex flex-wrap gap-x-7 gap-y-2 text-sm text-subtle">
           <Link to="/about" className="hover:text-foreground">서비스</Link>
           <Link to="/guide" className="hover:text-foreground">이용방법</Link>
-          <Link to="/login" className="hover:text-foreground">사업자</Link>
-          <Link to="/login" className="hover:text-foreground">로그인</Link>
+          <Link to="/login" className="hover:text-foreground">사업자 로그인</Link>
+          <Link to="/login" className="hover:text-foreground">{"\n"}</Link>
         </nav>
       </div>
       <p className="pb-8 text-center text-[0.6875rem] tracking-[0.14em] text-subtle">

@@ -102,7 +102,7 @@ function IntroPage() {
     };
   }, [reduced]);
 
-  const current = industries[active];
+  const current = industries[active] ?? industries[0]!;
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-hidden bg-background">

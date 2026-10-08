@@ -1,9 +1,12 @@
+import { Button } from "@/components/ui/button";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Logo } from "@/components/Logo";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "사업자 로그인 — Call2Me" },
       {
         name: "description",
@@ -55,7 +58,7 @@ function Login() {
               <input
                 type="email"
                 defaultValue="owner@call2me.kr"
-                className="mt-2 h-13 min-h-[3.25rem] w-full rounded-md border border-input bg-card px-4 text-[0.9375rem] text-foreground outline-none focus:border-ring"
+                className="mt-2 h-13 min-h-[3.25rem] w-full rounded-none border-0 border-b border-input bg-background px-0 text-[0.9375rem] text-foreground outline-none focus:border-foreground"
               />
             </label>
             <label className="block">
@@ -63,15 +66,15 @@ function Login() {
               <input
                 type="password"
                 defaultValue="demo1234"
-                className="mt-2 h-13 min-h-[3.25rem] w-full rounded-md border border-input bg-card px-4 text-[0.9375rem] text-foreground outline-none focus:border-ring"
+                className="mt-2 h-13 min-h-[3.25rem] w-full rounded-none border-0 border-b border-input bg-background px-0 text-[0.9375rem] text-foreground outline-none focus:border-foreground"
               />
             </label>
-            <button
+            <Button variant="plain"
               type="submit"
-              className="h-14 w-full rounded-md bg-primary text-[0.9375rem] font-medium text-primary-foreground transition-opacity hover:opacity-90"
+              className="h-14 w-full rounded-none bg-primary text-[0.9375rem] font-medium text-primary-foreground transition-opacity hover:opacity-90"
             >
               로그인
-            </button>
+            </Button>
           </form>
 
           <p className="mt-6 text-xs leading-[1.8] text-subtle">

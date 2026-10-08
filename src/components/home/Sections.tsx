@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { Reveal, useInView, useSequence } from "./motion";
 
@@ -29,16 +30,16 @@ export function StepsSection() {
         <div className="mt-16 grid gap-12 lg:grid-cols-[1fr_420px] lg:gap-20">
           <div className="divide-y divide-border border-y border-border">
             {steps.map((s, i) => (
-              <button
+              <Button variant="plain"
                 key={s.n}
                 type="button"
                 onMouseEnter={() => setHover(i)}
                 onMouseLeave={() => setHover(null)}
                 onClick={() => setAuto(i)}
-                className="group flex w-full items-start gap-6 py-7 text-left"
+                className="group flex h-auto w-full items-start justify-start whitespace-normal rounded-none px-0 gap-6 py-7 text-left"
               >
                 <span
-                  className={`mt-1 text-xs tabular-nums tracking-[0.18em] transition-colors ${active === i ? "text-brand" : "text-subtle"}`}
+                  className={`mt-1 text-xs tabular-nums tracking-normal transition-colors ${active === i ? "text-brand" : "text-subtle"}`}
                 >
                   {s.n}
                 </span>
@@ -54,10 +55,10 @@ export function StepsSection() {
                     <span className="overflow-hidden text-sm leading-[1.8] text-body">{s.body}</span>
                   </span>
                 </span>
-              </button>
+              </Button>
             ))}
           </div>
-          <div className="rounded-xl border border-border bg-card p-6 sm:p-7">
+          <div className="border-t border-foreground pt-6 sm:pt-7">
             <StepPreview step={active} />
           </div>
         </div>
@@ -71,7 +72,7 @@ function StepPreview({ step }: { step: number }) {
     <div className="relative min-h-[240px]">
       <Panel on={step === 0}>
         <p className="eyebrow">고객 메시지</p>
-        <p className="mt-5 rounded-2xl rounded-br-md bg-primary px-4 py-3 text-[0.9375rem] leading-[1.6] text-primary-foreground">
+        <p className="mt-5 rounded-md rounded-br-none bg-primary px-4 py-3 text-[0.9375rem] leading-[1.6] text-primary-foreground">
           토요일 오후에 젤네일이랑 제거 같이 하고 싶어요
         </p>
         <div className="mt-5 flex flex-wrap gap-2">
@@ -139,9 +140,9 @@ export function WorkflowSection() {
         <Reveal>
           <p className="eyebrow">Call2Me</p>
           <h2 className="display-xl mt-6">
-            대답하는 AI가 아니라,
+            대답만 하는 것이 아니라,
             <br />
-            예약 업무를 끝내는 AI.
+            예약 업무를 끝내는 파트너.
           </h2>
           <p className="mt-7 max-w-md text-base leading-[1.85] text-body">
             문의를 받고 끝나는 것이 아니라, 원장님 확인 직전까지 예약을 끌고 갑니다.
@@ -186,9 +187,9 @@ export function EngineSection() {
         <Reveal>
           <p className="eyebrow">Architecture</p>
           <h2 className="display-lg mt-5 max-w-2xl">
-            AI가 판단하는 게 아니라,
+            고객의 말을 이해하고,
             <br />
-            AI가 이해하고 시스템이 결정합니다.
+            매장의 규칙으로 시간을 정합니다.
           </h2>
         </Reveal>
 
@@ -199,7 +200,7 @@ export function EngineSection() {
             </p>
           </Node>
           <Arrow on={i >= 1} />
-          <Node label="AI · 이해" on={i >= 1}>
+          <Node label="업무 파트너 · 이해" on={i >= 1}>
             <dl className="space-y-2 text-sm">
               {[
                 ["의도", "예약"],
@@ -236,7 +237,7 @@ export function EngineSection() {
 
         <Reveal className="mt-14">
           <p className="text-xl font-medium text-foreground sm:text-2xl">
-            AI는 말하고, Backend는 결정합니다.
+            고객의 요청은 파트너가, 가능한 시간은 매장의 규칙으로.
           </p>
         </Reveal>
       </div>
@@ -247,7 +248,7 @@ export function EngineSection() {
 function Node({ label, on, children }: { label: string; on: boolean; children: React.ReactNode }) {
   return (
     <div
-      className={`rounded-xl border bg-background p-6 transition-all duration-500 ${on ? "border-foreground/30 opacity-100" : "border-border opacity-40"}`}
+      className={`border-t bg-background p-6 transition-all duration-500 ${on ? "border-foreground/30 opacity-100" : "border-border opacity-40"}`}
     >
       <p className="eyebrow mb-4">{label}</p>
       {children}
@@ -304,7 +305,7 @@ function Benefit({ a, b, ui }: { a: string; b: string; ui: string }) {
   return (
     <div ref={ref} className="grid gap-6 sm:grid-cols-[1fr_auto] sm:items-end">
       <p
-        className={`text-[clamp(1.6rem,4.2vw,3rem)] leading-[1.25] font-semibold tracking-[-0.02em] transition-all duration-700 ${inView ? "translate-y-0 opacity-100" : "translate-y-4 opacity-30"}`}
+        className={`text-2xl sm:text-4xl leading-[1.25] font-semibold tracking-normal transition-all duration-700 ${inView ? "translate-y-0 opacity-100" : "translate-y-4 opacity-30"}`}
       >
         <span className="text-subtle">{a}</span>
         <br />
@@ -339,7 +340,7 @@ export function HandoffSection() {
             <br />
             예약 내용만 확인하세요.
           </h2>
-          <div className="mt-10 flex items-center gap-3 text-xs tracking-[0.16em]">
+          <div className="mt-10 flex items-center gap-3 text-xs tracking-normal">
             {labels.map((l, k) => (
               <span key={l} className="flex items-center gap-3">
                 <span className={k === i ? "text-foreground" : "text-subtle"}>{l}</span>
@@ -352,7 +353,7 @@ export function HandoffSection() {
         <div className="relative mx-auto h-[340px] w-full max-w-[400px]">
           {/* chat */}
           <div
-            className={`absolute inset-0 space-y-3 rounded-xl border border-border bg-card p-6 transition-all duration-700 ${i === 0 ? "opacity-100" : "scale-[0.97] opacity-0"}`}
+            className={`absolute inset-0 space-y-3 rounded-md border border-border bg-card p-6 transition-all duration-700 ${i === 0 ? "opacity-100" : "scale-[0.97] opacity-0"}`}
           >
             {[
               ["c", "토요일 제거 + 젤 가능할까요?"],
@@ -362,7 +363,7 @@ export function HandoffSection() {
             ].map(([w, t], k) => (
               <p
                 key={k}
-                className={`w-fit max-w-[80%] rounded-2xl px-3.5 py-2 text-sm ${w === "c" ? "ml-auto bg-primary text-primary-foreground" : "bg-secondary text-foreground"}`}
+                className={`w-fit max-w-[80%] rounded-md px-3.5 py-2 text-sm ${w === "c" ? "ml-auto bg-primary text-primary-foreground" : "bg-secondary text-foreground"}`}
               >
                 {t}
               </p>
@@ -370,7 +371,7 @@ export function HandoffSection() {
           </div>
           {/* summary / confirm */}
           <div
-            className={`absolute inset-0 rounded-xl border bg-card p-7 transition-all duration-700 ${i >= 1 ? "opacity-100" : "translate-y-3 opacity-0"} ${i === 2 ? "border-brand" : "border-border"}`}
+            className={`absolute inset-0 rounded-md border bg-card p-7 transition-all duration-700 ${i >= 1 ? "opacity-100" : "translate-y-3 opacity-0"} ${i === 2 ? "border-brand" : "border-border"}`}
           >
             <p className="eyebrow">예약 내용</p>
             <dl className="mt-5 space-y-3 text-sm">
@@ -401,10 +402,10 @@ export function HandoffSection() {
 
 /* ---------- 07 Admin preview ---------- */
 
-type S = "예약 완료" | "AI 조율 중" | "원장 확인 필요" | "조율 완료";
+type S = "예약 완료" | "업무 파트너 조율 중" | "원장 확인 필요" | "조율 완료";
 const timeline: { t: string; name: string; menu: string; s: S; next: S }[] = [
   { t: "10:00", name: "김○○", menu: "젤 네일", s: "예약 완료", next: "예약 완료" },
-  { t: "13:00", name: "박○○", menu: "제거 + 젤", s: "AI 조율 중", next: "조율 완료" },
+  { t: "13:00", name: "박○○", menu: "제거 + 젤", s: "업무 파트너 조율 중", next: "조율 완료" },
   { t: "15:30", name: "이○○", menu: "속눈썹 연장", s: "원장 확인 필요", next: "예약 완료" },
 ];
 
@@ -418,18 +419,18 @@ export function AdminPreviewSection() {
           <h2 className="display-lg mt-5">오늘 해야 할 일만 보여드립니다.</h2>
         </Reveal>
         <Reveal delay={100} className="mt-14">
-          <div className="overflow-hidden rounded-xl border border-border bg-card">
+          <div className="overflow-hidden border-t border-foreground">
             <div className="flex items-center justify-between border-b border-border px-6 py-3.5">
-              <span className="text-xs tracking-[0.16em] text-subtle">OVERVIEW · 9월 27일</span>
+              <span className="text-xs tracking-normal text-subtle">OVERVIEW · 9월 27일</span>
               <span className="text-xs text-subtle">Good morning, 원장님.</span>
             </div>
             <div className="grid grid-cols-3 divide-x divide-border border-b border-border">
               {[
                 ["오늘 예약", "6"],
-                ["AI 조율 중", "2"],
+                ["업무 파트너 조율 중", "2"],
                 ["확인 필요", "1"],
               ].map(([k, v]) => (
-                <div key={k} className="px-6 py-6">
+                <div key={k} className="px-3 py-6 sm:px-6">
                   <p className="text-xs text-subtle">{k}</p>
                   <p className="mt-2 text-3xl font-semibold text-foreground tabular-nums">{v}</p>
                 </div>
@@ -443,7 +444,7 @@ export function AdminPreviewSection() {
                     key={r.t}
                     onMouseEnter={() => setHover(k)}
                     onMouseLeave={() => setHover(null)}
-                    className="flex cursor-default items-center gap-5 px-6 py-4 transition-colors hover:bg-background"
+                    className="flex cursor-default flex-wrap items-center gap-3 px-3 py-4 sm:px-6 transition-colors hover:bg-background"
                   >
                     <span className="w-12 text-sm text-foreground tabular-nums">{r.t}</span>
                     <span className="flex-1 text-sm text-body">
@@ -486,7 +487,8 @@ const verticals = [
 
 export function ForWhoSection() {
   const [v, setV] = useState(0);
-  const cur = verticals[v]!;
+  const cur = verticals[v] ?? verticals[0];
+  if (!cur) return null;
   return (
     <section className="border-t border-border bg-card">
       <div className="mx-auto grid max-w-6xl gap-14 px-5 py-24 sm:px-8 sm:py-32 lg:grid-cols-2">
@@ -495,29 +497,29 @@ export function ForWhoSection() {
           <h2 className="display-lg mt-5">예약 문의가 많은 1인 뷰티샵을 위해.</h2>
           <div className="mt-10 flex flex-col">
             {verticals.map((x, k) => (
-              <button
+              <Button variant="plain"
                 key={x.name}
                 type="button"
                 onMouseEnter={() => setV(k)}
                 onFocus={() => setV(k)}
                 onClick={() => setV(k)}
-                className={`flex items-center justify-between border-b border-border py-5 text-left text-2xl font-medium transition-colors ${k === v ? "text-foreground" : "text-subtle"}`}
+                className={`flex h-auto items-center justify-between rounded-none border-b border-input px-0 py-5 text-left text-2xl font-medium transition-colors ${k === v ? "text-foreground" : "text-subtle"}`}
               >
                 {x.name}
                 <span
                   className={`h-2 w-2 rounded-full bg-brand transition-opacity ${k === v ? "opacity-100" : "opacity-0"}`}
                 />
-              </button>
+              </Button>
             ))}
           </div>
         </Reveal>
         <div className="flex items-center">
-          <div key={v} className="fade-swap w-full space-y-4 rounded-xl border border-border bg-background p-7">
+          <div key={v} className="fade-swap w-full space-y-4 border-t border-foreground py-7">
             <p className="eyebrow">업종별 규칙을 이해합니다</p>
-            <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-primary px-4 py-3 text-[0.9375rem] text-primary-foreground">
+            <p className="ml-auto w-fit max-w-[85%] rounded-md rounded-br-none bg-primary px-4 py-3 text-[0.9375rem] text-primary-foreground">
               {cur.q}
             </p>
-            <p className="w-fit max-w-[85%] rounded-2xl rounded-bl-md bg-secondary px-4 py-3 text-[0.9375rem] leading-[1.65] text-foreground">
+            <p className="w-fit max-w-[85%] rounded-md rounded-bl-none bg-secondary px-4 py-3 text-[0.9375rem] leading-[1.65] text-foreground">
               {cur.a}
             </p>
           </div>

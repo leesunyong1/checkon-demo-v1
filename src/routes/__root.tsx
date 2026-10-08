@@ -78,13 +78,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Call2Me — 예약 업무를 끝내는 AI" },
+      { title: "Call2Me — 예약 업무를 끝내는 파트너" },
       {
         name: "description",
         content:
           "원장님이 시술에 집중하는 동안 Call2Me가 고객 문의부터 예약 조건 조율까지 대신 처리합니다.",
       },
-      { property: "og:title", content: "Call2Me — 예약 업무를 끝내는 AI" },
+      { property: "og:title", content: "Call2Me — 예약 업무를 끝내는 파트너" },
       {
         property: "og:description",
         content: "고객 문의부터 예약 조건 조율까지, Call2Me가 대신 처리합니다.",

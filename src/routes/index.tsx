@@ -13,7 +13,7 @@ import {
   WorkflowSection,
 } from "@/components/home/Sections";
 
-const title = "Call2Me — 예약 업무를 대신하는 나만의 AI 직원";
+const title = "Call2Me — 예약 업무를 대신하는 나만의 업무 파트너";
 const desc =
   "고객 문의부터 예약 조율까지. 원장님이 시술하는 동안 Call2Me가 대신합니다. 1인 네일·속눈썹·에스테틱샵을 위한 예약 서비스.";
 
@@ -42,7 +42,7 @@ function Home() {
             <h1 className="display-xl mt-6">
               예약 업무를 대신하는
               <br />
-              나만의 AI 직원.
+              나만의 업무 파트너.
             </h1>
             <p className="mt-7 max-w-md text-base leading-[1.85] text-body sm:text-lg">
               고객 문의부터 예약 조율까지.

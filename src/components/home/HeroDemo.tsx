@@ -31,9 +31,9 @@ export function HeroDemo() {
 
   return (
     <div ref={ref} className="relative mx-auto w-full max-w-[380px]">
-      <div className="overflow-hidden rounded-[1.75rem] border border-border bg-card shadow-[0_30px_60px_-30px_color-mix(in_oklab,var(--foreground)_25%,transparent)]">
+      <div className="overflow-hidden rounded-md border border-input bg-background">
         <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
-          <span className="text-[0.75rem] font-semibold tracking-[0.2em] text-foreground">
+          <span className="text-[0.75rem] font-semibold tracking-normal text-foreground">
             MOMO NAIL
           </span>
           <span className="flex items-center gap-1.5 text-[0.6875rem] text-subtle">
@@ -44,7 +44,7 @@ export function HeroDemo() {
 
         {/* availability strip */}
         <div className="border-b border-border px-5 py-3">
-          <p className="text-[0.625rem] tracking-[0.16em] text-subtle">토 9/27 · 가능 시간</p>
+          <p className="text-[0.625rem] tracking-normal text-subtle">토 9/27 · 가능 시간</p>
           <div className="mt-2 grid grid-cols-4 gap-1.5">
             {slots.map((s) => {
               const st = slotState(s);
@@ -80,8 +80,8 @@ export function HeroDemo() {
                 <p
                   className={`max-w-[82%] text-[0.875rem] leading-[1.6] ${
                     m.from === "customer"
-                      ? "rounded-2xl rounded-br-md bg-primary px-3.5 py-2.5 text-primary-foreground"
-                      : "rounded-2xl rounded-bl-md bg-secondary px-3.5 py-2.5 text-foreground"
+                      ? "rounded-md rounded-br-none bg-primary px-3.5 py-2.5 text-primary-foreground"
+                      : "rounded-md rounded-bl-none bg-secondary px-3.5 py-2.5 text-foreground"
                   }`}
                 >
                   {m.text}

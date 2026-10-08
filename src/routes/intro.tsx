@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import introHair from "@/assets/intro-hair.jpg";
@@ -7,7 +8,7 @@ import introPt from "@/assets/intro-pt.jpg";
 import { LogoMark } from "@/components/Logo";
 import { usePrefersReducedMotion } from "@/components/home/motion";
 
-const title = "Call2Me — 1인샵을 위한 예약 AI";
+const title = "Call2Me — 1인샵을 위한 예약 업무 파트너";
 const desc =
   "시술에 집중하는 동안, 예약은 Call2Me가 끝냅니다. 1인 헤어·네일·에스테틱·PT샵을 위한 예약 서비스.";
 
@@ -102,7 +103,8 @@ function IntroPage() {
     };
   }, [reduced]);
 
-  const current = industries[active] ?? industries[0]!;
+  const current = industries[active] ?? industries[0];
+  if (!current) return null;
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-hidden bg-background">
@@ -139,7 +141,7 @@ function IntroPage() {
       <header className="relative z-10 mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-5 sm:px-8">
         <Link to="/" aria-label="Call2Me 홈" className="flex items-center gap-2.5">
           <LogoMark className="h-6 w-6" />
-          <span className="text-sm font-semibold tracking-tight text-foreground">CALL2ME</span>
+          <span className="text-sm font-semibold tracking-normal text-foreground">CALL2ME</span>
         </Link>
         <Link
           to="/"
@@ -154,11 +156,11 @@ function IntroPage() {
         {/* Copy */}
         <div className="max-w-xl">
           <p
-            className={`inline-flex items-center gap-2 rounded-full border border-foreground/15 bg-card/70 px-3.5 py-1.5 text-[0.75rem] font-medium tracking-wide text-foreground backdrop-blur-sm ${ready ? "intro-rise" : "opacity-0"}`}
+            className={`inline-flex items-center gap-2 border-b border-foreground/20 py-2 text-[0.75rem] font-medium tracking-normal text-foreground  ${ready ? "intro-rise" : "opacity-0"}`}
             style={{ animationDelay: "0.1s" }}
           >
             <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand opacity-60" />
+              <span className="absolute inline-flex h-full w-full  rounded-full bg-brand opacity-60" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-brand" />
             </span>
             1인 매장을 위한 실시간 예약 자동화
@@ -179,9 +181,9 @@ function IntroPage() {
             className={`mt-7 max-w-sm text-base leading-[1.85] text-body ${ready ? "intro-rise" : "opacity-0"}`}
             style={{ animationDelay: "0.85s" }}
           >
-            대답하는 AI가 아니라,
+            대답만 하는 것이 아니라,
             <br />
-            예약 업무를 끝내는 AI.
+            예약 업무를 끝내는 파트너.
           </p>
           <div
             className={`mt-10 flex flex-col gap-3 sm:flex-row ${ready ? "intro-rise" : "opacity-0"}`}
@@ -195,7 +197,7 @@ function IntroPage() {
             </Link>
             <Link
               to="/about"
-              className="inline-flex h-14 items-center justify-center rounded-md border border-foreground/20 bg-card/70 px-8 py-3.5 text-[0.9375rem] font-medium text-foreground backdrop-blur-sm transition-colors hover:border-foreground"
+              className="inline-flex h-14 items-center justify-center rounded-md border border-foreground/20 bg-card/70 px-8 py-3.5 text-[0.9375rem] font-medium text-foreground  transition-colors hover:border-foreground"
             >
               서비스 소개
             </Link>
@@ -207,21 +209,21 @@ function IntroPage() {
           className={`w-full max-w-md lg:flex-1 ${ready ? "intro-rise" : "opacity-0"}`}
           style={{ animationDelay: "0.6s" }}
         >
-          <p className="mb-3 text-[0.75rem] font-medium tracking-wide text-subtle">
+          <p className="mb-3 text-[0.75rem] font-medium tracking-normal text-subtle">
             이런 샵에서 쓰고 있어요
           </p>
           <div className="flex gap-2.5">
             {industries.map((ind, i) => {
               const isActive = i === active;
               return (
-                <button
+                <Button variant="plain"
                   key={ind.key}
                   type="button"
                   onMouseEnter={() => setActive(i)}
                   onFocus={() => setActive(i)}
                   onClick={() => setActive(i)}
                   aria-pressed={isActive}
-                  className={`group relative overflow-hidden rounded-xl text-left transition-all duration-500 ease-out ${
+                  className={`group relative min-w-0 overflow-hidden rounded-md p-0 text-left transition-all duration-500 ease-out ${
                     isActive ? "flex-[3.2]" : "flex-[1]"
                   } h-64 sm:h-80`}
                 >
@@ -244,7 +246,7 @@ function IntroPage() {
                   />
                   {/* Label */}
                   <span
-                    className={`absolute left-3 top-3 whitespace-nowrap rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold backdrop-blur-md transition-colors duration-500 ${
+                    className={`absolute left-3 top-3 whitespace-nowrap rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold  transition-colors duration-500 ${
                       isActive ? "bg-card/90 text-foreground" : "bg-foreground/30 text-background"
                     }`}
                   >
@@ -252,7 +254,7 @@ function IntroPage() {
                   </span>
                   {/* Live booking badge on active card */}
                   <span
-                    className={`absolute inset-x-3 bottom-3 rounded-lg bg-card/90 p-3 backdrop-blur-md transition-all duration-500 ${
+                    className={`absolute inset-x-3 bottom-3 rounded-lg bg-card/90 p-3  transition-all duration-500 ${
                       isActive ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
                     }`}
                   >
@@ -264,14 +266,14 @@ function IntroPage() {
                       {ind.booking}
                     </span>
                   </span>
-                </button>
+                </Button>
               );
             })}
           </div>
           {/* Progress dots */}
           <div className="mt-4 flex items-center gap-1.5">
             {industries.map((ind, i) => (
-              <button
+              <Button variant="plain"
                 key={ind.key}
                 type="button"
                 aria-label={`${ind.label} 보기`}
@@ -291,7 +293,7 @@ function IntroPage() {
         className={`relative z-10 pb-8 text-center ${ready ? "intro-rise" : "opacity-0"}`}
         style={{ animationDelay: "1.3s" }}
       >
-        <p className="text-xs tracking-wide text-subtle">
+        <p className="text-xs tracking-normal text-subtle">
           1인 헤어 · 네일 · 에스테틱 · 개인 PT — 혼자 운영하는 모든 예약제 매장을 위해
         </p>
       </footer>

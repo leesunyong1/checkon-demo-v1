@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { useEffect, useRef, useState } from "react";
 import { formatPrice, type Shop } from "@/lib/demo-data";
 
@@ -105,14 +106,14 @@ export function BookingFlow({ shop }: { shop: Shop }) {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <header className="sticky top-0 z-10 border-b border-border bg-background/90 backdrop-blur-[2px]">
+      <header className="sticky top-0 z-10 border-b border-border bg-background">
         <div className="mx-auto flex h-16 max-w-[440px] items-center justify-between px-5 sm:px-6">
-          <span className="text-[0.9375rem] font-semibold tracking-[0.22em] text-foreground">
+          <span className="text-[0.9375rem] font-semibold tracking-normal text-foreground">
             {shop.name.toUpperCase()}
           </span>
           <span className="flex items-center gap-1.5 text-xs text-subtle">
             <span className="h-1.5 w-1.5 rounded-full bg-brand" />
-            AI 매니저
+            업무 파트너
           </span>
         </div>
       </header>
@@ -122,11 +123,11 @@ export function BookingFlow({ shop }: { shop: Shop }) {
           {bubbles.map((b, i) => (
             <div key={i} className={b.from === "ai" ? "" : "flex justify-end"}>
               {b.from === "ai" ? (
-                <p className="bubble-in w-fit max-w-[85%] rounded-2xl rounded-bl-none bg-secondary px-4 py-3 text-base leading-[1.6] text-foreground">
+                <p className="bubble-in w-fit max-w-[85%] rounded-md rounded-bl-none bg-secondary px-4 py-3 text-base leading-[1.6] text-foreground">
                   {b.text}
                 </p>
               ) : (
-                <p className="bubble-in max-w-[85%] rounded-2xl rounded-br-none bg-primary px-4 py-3 text-base leading-[1.6] text-primary-foreground">
+                <p className="bubble-in max-w-[85%] rounded-md rounded-br-none bg-primary px-4 py-3 text-base leading-[1.6] text-primary-foreground">
                   {b.text}
                 </p>
               )}
@@ -135,7 +136,7 @@ export function BookingFlow({ shop }: { shop: Shop }) {
 
           {step === "summary" || step === "confirmed" ? (
             <div className="pt-4">
-              <div className="rounded-lg border border-border bg-card p-6 sm:p-7">
+              <div className="border-t border-foreground py-6 sm:py-7">
                 <p className="eyebrow">예약 내용</p>
                 <p className="mt-4 text-2xl font-semibold text-foreground">{menuLabel}</p>
                 <dl className="mt-6 space-y-3 text-sm">
@@ -170,7 +171,7 @@ export function BookingFlow({ shop }: { shop: Shop }) {
           {step === "service" ? (
             <Options
               options={services.map((s) => s.name)}
-              onPick={(name) => pickService(services.find((s) => s.name === name)!)}
+              onPick={(name) => { const selected = services.find((s) => s.name === name); if (selected) pickService(selected); }}
             />
           ) : null}
           {step === "date" ? <Options options={dates} onPick={pickDate} /> : null}
@@ -191,33 +192,33 @@ export function BookingFlow({ shop }: { shop: Shop }) {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="이름"
-                className="h-12 w-full rounded-md border border-input bg-card px-4 text-base text-foreground outline-none placeholder:text-subtle focus:border-ring"
+                className="h-12 w-full rounded-none border-0 border-b border-input bg-background px-0 text-base text-foreground outline-none placeholder:text-subtle focus:border-foreground"
               />
               <input
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 inputMode="tel"
                 placeholder="연락처"
-                className="h-12 w-full rounded-md border border-input bg-card px-4 text-base text-foreground outline-none placeholder:text-subtle focus:border-ring"
+                className="h-12 w-full rounded-none border-0 border-b border-input bg-background px-0 text-base text-foreground outline-none placeholder:text-subtle focus:border-foreground"
               />
-              <button
+              <Button variant="plain"
                 type="submit"
                 disabled={!name.trim() || !phone.trim()}
                 className="h-14 w-full rounded-md bg-primary text-[0.9375rem] font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-40"
               >
                 예약 내용 확인
-              </button>
+              </Button>
             </form>
           ) : null}
 
           {step === "confirmed" ? (
-            <button
+            <Button variant="plain"
               type="button"
               onClick={() => window.location.reload()}
               className="flex h-14 w-full items-center justify-center rounded-md border border-input text-[0.9375rem] font-medium text-foreground"
             >
               처음으로
-            </button>
+            </Button>
           ) : null}
 
           {step !== "summary" && step !== "confirmed" ? (
@@ -228,14 +229,14 @@ export function BookingFlow({ shop }: { shop: Shop }) {
                 ["가격 문의", "젤 네일 60,000원, 속눈썹 55,000원, 에스테틱 80,000원이에요. 제거는 10,000원 추가됩니다."],
                 ["매장 위치", "매장 위치는 예약이 정리되면 안내 메시지로 함께 보내드릴게요."],
               ].map(([q, a]) => (
-                <button
+                <Button variant="plain"
                   key={q}
                   type="button"
-                  onClick={() => say({ from: "customer", text: q! }, { from: "ai", text: a! })}
-                  className="h-9 shrink-0 rounded-full border border-input bg-card px-4 text-sm text-body transition-colors hover:border-foreground"
+                  onClick={() => say({ from: "customer", text: q ?? "" }, { from: "ai", text: a ?? "" })}
+                  className="h-9 shrink-0 rounded-none border-0 border-b border-input bg-background px-4 text-sm text-body transition-colors hover:border-foreground"
                 >
                   {q}
-                </button>
+                </Button>
               ))}
             </div>
             <div className="mt-3 flex items-end gap-2">
@@ -246,21 +247,21 @@ export function BookingFlow({ shop }: { shop: Shop }) {
                   if (e.key === "Enter") sendFreeText();
                 }}
                 placeholder="원하시는 내용을 편하게 적어주세요"
-                className="h-13 min-h-[3.25rem] flex-1 rounded-md border border-input bg-card px-4 text-[0.9375rem] text-foreground outline-none placeholder:text-subtle focus:border-ring"
+                className="h-13 min-h-[3.25rem] flex-1 rounded-none border-0 border-b border-input bg-background px-0 text-[0.9375rem] text-foreground outline-none placeholder:text-subtle focus:border-foreground"
               />
-              <button
+              <Button variant="plain"
                 type="button"
                 onClick={sendFreeText}
                 className="h-13 min-h-[3.25rem] rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground"
               >
                 보내기
-              </button>
+              </Button>
             </div>
             </>
           ) : null}
         </div>
       </main>
-      <p className="pb-6 text-center text-[0.6875rem] tracking-[0.14em] text-subtle">
+      <p className="pb-6 text-center text-[0.6875rem] tracking-normal text-subtle">
         Powered by Call2Me
       </p>
     </div>
@@ -271,14 +272,14 @@ function Options({ options, onPick }: { options: string[]; onPick: (v: string) =
   return (
     <div className="flex flex-wrap gap-2.5">
       {options.map((o) => (
-        <button
+        <Button variant="plain"
           key={o}
           type="button"
           onClick={() => onPick(o)}
-          className="h-13 min-h-[3.25rem] flex-1 rounded-md border border-input bg-card px-5 text-[0.9375rem] font-medium text-foreground transition-colors hover:border-foreground"
+          className="h-13 min-h-[3.25rem] min-w-0 flex-1 rounded-none border-0 border-b border-input bg-background px-3 text-[0.9375rem] font-medium text-foreground transition-colors hover:border-foreground"
         >
           {o}
-        </button>
+        </Button>
       ))}
     </div>
   );

@@ -284,7 +284,7 @@ function Overview() {
                 </Button>
                 <Link
                   to="/admin/conversations"
-                  className="flex h-11 items-center justify-center rounded-full border border-[#E5E7EB] bg-white px-6 text-sm font-medium text-[#111111] transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-[#111111] hover:text-white hover:border-[#111111] shadow-2xs hover:shadow-sm"
+                  className="flex h-11 items-center justify-center rounded-full border border-[#E5E7EB] bg-white px-6 text-sm font-medium text-[#111111] transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-zinc-100 hover:text-[#111111] hover:border-zinc-400 shadow-2xs hover:shadow-sm"
                 >
                   대화 내용 보기
                 </Link>

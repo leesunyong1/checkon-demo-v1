@@ -262,7 +262,7 @@ function ExperiencePage() {
                 <button
                   type="button"
                   onClick={handleReset}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-[#111111] hover:text-white hover:border-[#111111] shadow-2xs"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-zinc-100 hover:text-zinc-900 hover:border-zinc-300 shadow-2xs"
                   title="체험 초기화"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
@@ -496,7 +496,7 @@ function ExperiencePage() {
                   <button
                     type="button"
                     onClick={handleReset}
-                    className="w-full rounded-xl border border-zinc-200 bg-white py-2.5 text-xs font-semibold text-zinc-800 transition-all duration-200 ease-out hover:scale-[1.02] active:scale-[0.98] hover:bg-[#111111] hover:text-white hover:border-[#111111] shadow-2xs hover:shadow-sm"
+                    className="w-full rounded-xl border border-zinc-200 bg-white py-2.5 text-xs font-semibold text-zinc-800 transition-all duration-200 ease-out hover:scale-[1.02] active:scale-[0.98] hover:bg-zinc-100 hover:text-zinc-900 hover:border-zinc-400 shadow-2xs hover:shadow-sm"
                   >
                     <span className="whitespace-nowrap">대화 처음부터 다시 체험하기</span>
                   </button>

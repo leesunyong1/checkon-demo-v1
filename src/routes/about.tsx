@@ -77,17 +77,29 @@ function About() {
           </div>
         </section>
 
-        <section className="border-t border-[#E5E7EB]">
+        <section className="border-t border-[#E5E7EB] bg-zinc-50/40">
           <div className="mx-auto max-w-5xl px-5 py-20 sm:px-8 sm:py-24">
-            <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-[#111111] max-w-md">
-              먼저 예약 경험을 확인해보세요.
+            <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-[#111111] max-w-2xl break-keep leading-tight">
+              저희는 오직 사장님의 편의만을 고민했습니다.
             </h2>
-            <Link
-              to="/experience"
-              className="mt-8 inline-flex h-12 items-center justify-center rounded-full bg-[#111111] px-8 text-[0.9375rem] font-medium text-white transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-black hover:text-white shadow-sm hover:shadow-md"
-            >
-              AI 예약 체험하기 →
-            </Link>
+            <p className="mt-4 max-w-2xl text-base sm:text-lg leading-[1.8] text-[#4B5563] break-keep">
+              어렵고 복잡한 기존 서비스들과 달리, 사장님이 번거로운 업무 없이 매장 운영에만 집중하실
+              수 있도록 최선의 환경을 제공합니다.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link
+                to="/experience"
+                className="inline-flex h-12 items-center justify-center rounded-full bg-[#111111] px-8 text-[0.9375rem] font-medium text-white transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-black hover:text-white shadow-sm hover:shadow-md"
+              >
+                AI 예약 체험하기 →
+              </Link>
+              <Link
+                to="/login"
+                className="inline-flex h-12 items-center justify-center rounded-full border border-[#E5E7EB] bg-white px-8 text-[0.9375rem] font-medium text-[#111111] transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-zinc-100 hover:text-[#111111] hover:border-zinc-400 shadow-2xs hover:shadow-sm"
+              >
+                CheckOn 시작하기
+              </Link>
+            </div>
           </div>
         </section>
       </main>

@@ -279,7 +279,7 @@ function Home() {
               </Link>
               <Link
                 to="/about"
-                className="inline-flex h-13 items-center justify-center rounded-full border border-[#E5E7EB] bg-white px-8 text-[0.9375rem] font-medium text-[#111111] transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-[#111111] hover:text-white hover:border-[#111111] shadow-2xs hover:shadow-md"
+                className="inline-flex h-13 items-center justify-center rounded-full border border-[#E5E7EB] bg-white px-8 text-[0.9375rem] font-medium text-[#111111] transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-zinc-100 hover:text-[#111111] hover:border-zinc-400 shadow-2xs hover:shadow-sm"
               >
                 <span className="whitespace-nowrap">서비스 살펴보기</span>
               </Link>

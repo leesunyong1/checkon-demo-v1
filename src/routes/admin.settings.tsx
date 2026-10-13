@@ -128,10 +128,10 @@ function Settings() {
                   variant="plain"
                   type="button"
                   onClick={() => setClosedDay(d)}
-                  className={`h-10 rounded-xl text-xs font-semibold transition-all ${
+                  className={`h-10 rounded-xl text-xs font-semibold transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] ${
                     closedDay === d
                       ? "bg-[#111111] text-white shadow-xs"
-                      : "border border-[#E5E7EB] bg-white text-[#4B5563] hover:border-[#111111]"
+                      : "border border-[#E5E7EB] bg-white text-[#4B5563] hover:border-zinc-400 hover:bg-zinc-100 hover:text-[#111111]"
                   }`}
                 >
                   {d}
@@ -148,7 +148,7 @@ function Settings() {
           <h2 className="text-base font-bold text-[#111111]">메뉴 및 시술 항목</h2>
           <Button
             variant="plain"
-            className="h-8 rounded-full border border-[#E5E7EB] px-3.5 text-xs font-medium text-[#111111] hover:border-[#111111]"
+            className="h-8 rounded-full border border-[#E5E7EB] bg-white px-3.5 text-xs font-medium text-[#111111] transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-zinc-100 hover:border-zinc-400 hover:text-[#111111]"
           >
             + 메뉴 추가
           </Button>

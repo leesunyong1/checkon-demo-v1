@@ -32,14 +32,14 @@ function Conversations() {
     <div>
       <h1 className="display-lg">대화</h1>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-[19rem_1fr]">
-        <ul className="divide-y divide-border border-t border-foreground">
+      <div className="mt-8 grid min-w-0 gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]">
+        <ul className="min-w-0 divide-y divide-border border-t border-foreground">
           {conversations.map((c) => (
             <li key={c.id}>
               <Button variant="plain"
                 type="button"
                 onClick={() => setActiveId(c.id)}
-                className={`w-full px-5 py-4 text-left transition-colors ${
+                className={`block h-auto w-full min-w-0 whitespace-normal px-5 py-4 text-left transition-colors ${
                   c.id === activeId ? "bg-accent" : "hover:bg-secondary"
                 }`}
               >
@@ -56,7 +56,7 @@ function Conversations() {
           ))}
         </ul>
 
-        <div className="border-t border-foreground bg-card">
+        <div className="min-w-0 border-t border-foreground bg-card">
           <div className="border-b border-border px-3 py-5 sm:px-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-lg font-medium text-foreground">{active.customer}</h2>
@@ -93,7 +93,7 @@ function Conversations() {
               <div key={i} className={m.from === "ai" ? "" : "flex justify-end"}>
                 {m.from === "ai" ? (
                   <div className="max-w-[80%]">
-                    <p className="mb-1 text-[0.625rem] tracking-[0.16em] text-subtle">CALL2ME</p>
+                    <p className="mb-1 text-[0.625rem] tracking-normal text-subtle">CALL2ME</p>
                     <p className="text-sm leading-[1.8] text-foreground">{m.text}</p>
                   </div>
                 ) : (

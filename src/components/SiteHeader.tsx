@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "./Logo";
+import { ThemeToggle } from "./ThemeToggle";
 
 const links = [
   { to: "/about", label: "서비스" },
@@ -24,8 +25,8 @@ export function SiteHeader() {
     <header
       className={`sticky top-0 z-40 transition-all duration-300 ${
         scrolled || open
-          ? "border-b border-border/80 bg-background/90 backdrop-blur-md shadow-xs"
-          : "border-b border-transparent bg-background/80 backdrop-blur-xs"
+          ? "border-b border-border/80 dark:border-zinc-800 bg-background/90 dark:bg-[#09090b]/90 backdrop-blur-md shadow-xs"
+          : "border-b border-transparent bg-background/80 dark:bg-[#09090b]/80 backdrop-blur-xs"
       }`}
     >
       <div className="mx-auto flex h-18 max-w-6xl items-center justify-between px-5 sm:px-8">
@@ -33,20 +34,24 @@ export function SiteHeader() {
           <Logo size="md" />
         </Link>
 
-        <nav className="hidden items-center gap-8 text-[0.875rem] font-medium sm:flex">
+        <nav className="hidden items-center gap-7 text-[0.875rem] font-medium sm:flex">
           {links.map((l) => (
             <Link
               key={l.to}
               to={l.to}
-              className="text-[#6B7280] transition-colors hover:text-[#111111]"
-              activeProps={{ className: "text-[#111111] font-semibold" }}
+              className="text-[#6B7280] dark:text-zinc-400 transition-colors hover:text-[#111111] dark:hover:text-white"
+              activeProps={{ className: "text-[#111111] dark:text-white font-semibold" }}
             >
               {l.label}
             </Link>
           ))}
+
+          {/* Theme Toggle Button */}
+          <ThemeToggle />
+
           <Link
             to="/login"
-            className="inline-flex h-9 items-center justify-center rounded-full bg-[#111111] px-5 text-[0.8125rem] font-medium text-white shadow-xs transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-black hover:text-white hover:shadow-sm"
+            className="inline-flex h-9 items-center justify-center rounded-full bg-[#111111] dark:bg-white px-5 text-[0.8125rem] font-medium text-white dark:text-zinc-900 shadow-xs transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-black dark:hover:bg-zinc-200 hover:text-white dark:hover:text-zinc-900 hover:shadow-sm"
           >
             관리자 로그인
           </Link>
@@ -76,13 +81,17 @@ export function SiteHeader() {
       </div>
 
       {open ? (
-        <nav className="border-t border-border bg-background px-5 py-3 sm:hidden">
+        <nav className="border-t border-border dark:border-zinc-800 bg-background dark:bg-[#09090b] px-5 py-4 sm:hidden">
+          <div className="flex items-center justify-between pb-3 border-b border-border/60 dark:border-zinc-800">
+            <span className="text-xs font-semibold text-subtle">화면 테마</span>
+            <ThemeToggle size="sm" />
+          </div>
           {[...links, { to: "/login", label: "관리자 로그인" } as const].map((l) => (
             <Link
               key={l.to}
               to={l.to}
               onClick={() => setOpen(false)}
-              className="block py-3.5 text-base text-body hover:text-foreground"
+              className="block py-3.5 text-base text-body dark:text-zinc-200 hover:text-foreground dark:hover:text-white"
             >
               {l.label}
             </Link>

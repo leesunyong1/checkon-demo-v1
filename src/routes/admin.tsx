@@ -11,6 +11,8 @@ import {
   X,
 } from "lucide-react";
 import { Logo } from "@/components/Logo";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { AdminFloatingWidget } from "@/components/admin/AdminFloatingWidget";
 
 export const Route = createFileRoute("/admin")({
   component: AdminLayout,
@@ -27,20 +29,23 @@ function AdminLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-[#F9FAFB] flex flex-col lg:flex-row font-sans">
+    <div className="min-h-screen bg-[#F9FAFB] dark:bg-[#09090b] text-[#111111] dark:text-zinc-100 flex flex-col lg:flex-row font-sans transition-colors">
       {/* Mobile Top Navbar */}
-      <header className="lg:hidden sticky top-0 z-40 flex h-16 items-center justify-between border-b border-[#E5E7EB] bg-[#111111] px-5 text-white">
+      <header className="lg:hidden sticky top-0 z-40 flex h-16 items-center justify-between border-b border-[#E5E7EB] dark:border-zinc-800 bg-[#111111] px-5 text-white">
         <Link to="/admin" onClick={() => setMobileOpen(false)}>
           <Logo inverted size="sm" />
         </Link>
-        <button
-          type="button"
-          aria-label="메뉴 열기"
-          onClick={() => setMobileOpen(!mobileOpen)}
-          className="flex h-10 w-10 items-center justify-center rounded-lg text-white hover:bg-white/10"
-        >
-          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+        <div className="flex items-center gap-2">
+          <ThemeToggle size="sm" className="bg-white/10 border-white/20 text-white" />
+          <button
+            type="button"
+            aria-label="메뉴 열기"
+            onClick={() => setMobileOpen(!mobileOpen)}
+            className="flex h-10 w-10 items-center justify-center rounded-lg text-white hover:bg-white/10"
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
       </header>
 
       {/* Left Black Sidebar (Desktop & Mobile Drawer) */}
@@ -54,14 +59,17 @@ function AdminLayout() {
           <Link to="/admin" onClick={() => setMobileOpen(false)}>
             <Logo inverted size="md" />
           </Link>
-          <button
-            type="button"
-            aria-label="사이드바 닫기"
-            onClick={() => setMobileOpen(false)}
-            className="lg:hidden text-zinc-400 hover:text-white"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            <ThemeToggle size="sm" className="bg-white/10 border-white/20 text-white hover:bg-white/20" />
+            <button
+              type="button"
+              aria-label="사이드바 닫기"
+              onClick={() => setMobileOpen(false)}
+              className="lg:hidden text-zinc-400 hover:text-white"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
 
         {/* Navigation Menu */}
@@ -132,6 +140,9 @@ function AdminLayout() {
       <main className="flex-1 min-w-0 px-5 py-8 sm:px-10 sm:py-10 max-w-7xl">
         <Outlet />
       </main>
+
+      {/* CheckOn Admin AI Assistant Floating Action Widget */}
+      <AdminFloatingWidget />
     </div>
   );
 }

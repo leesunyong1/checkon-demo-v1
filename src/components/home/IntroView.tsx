@@ -93,7 +93,7 @@ export function IntroView({ onEnter }: IntroViewProps) {
   if (!current) return null;
 
   return (
-    <div className="relative flex min-h-screen flex-col justify-between overflow-x-hidden bg-background">
+    <div className="relative flex min-h-screen flex-col justify-between overflow-x-hidden bg-[#fafafa] text-[#111111] [color-scheme:light]">
       {/* Full-bleed background: active industry photo, crossfading */}
       <div
         className="pointer-events-none absolute inset-0 overflow-hidden"
@@ -119,12 +119,12 @@ export function IntroView({ onEnter }: IntroViewProps) {
           />
         ))}
         {/* Readability veil — light, keeps photos clearly visible */}
-        <div className="absolute inset-0 bg-gradient-to-b from-background/70 via-background/45 to-background/90" />
-        <div className="absolute inset-0 bg-gradient-to-r from-background/75 via-background/30 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#fafafa]/75 via-[#fafafa]/45 to-[#fafafa]/90" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#fafafa]/80 via-[#fafafa]/35 to-transparent" />
       </div>
 
       {/* Top bar */}
-      <header className="relative z-10 mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-5 sm:px-8">
+      <header className="relative z-10 mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-5 sm:px-8">
         {onEnter ? (
           <Button
             variant="plain"
@@ -145,30 +145,13 @@ export function IntroView({ onEnter }: IntroViewProps) {
             </span>
           </Link>
         )}
-
-        {onEnter ? (
-          <Button
-            variant="plain"
-            onClick={onEnter}
-            className="text-[0.8125rem] font-medium text-subtle transition-colors hover:text-foreground"
-          >
-            홈으로 건너뛰기 →
-          </Button>
-        ) : (
-          <Link
-            to="/"
-            className="text-[0.8125rem] font-medium text-subtle transition-colors hover:text-foreground"
-          >
-            홈으로 건너뛰기 →
-          </Link>
-        )}
       </header>
 
       {/* Main content: Responsive Grid Layout for Mobile / Tablet / PC */}
-      <main className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-center px-5 py-6 sm:px-8 sm:py-10 lg:py-12">
-        <div className="grid w-full grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
-          {/* Left Column: Copy & Actions (7 Cols on Desktop) */}
-          <div className="flex flex-col justify-center lg:col-span-7">
+      <main className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 items-center px-5 py-6 sm:px-8 sm:py-10 lg:py-12">
+        <div className="grid w-full grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-10 xl:gap-14">
+          {/* Left Column: Copy & Actions */}
+          <div className="flex flex-col justify-center lg:col-span-5 xl:col-span-5">
             {/* Tag Badge */}
             <div>
               <p
@@ -247,21 +230,21 @@ export function IntroView({ onEnter }: IntroViewProps) {
             </div>
           </div>
 
-          {/* Right Column: Interactive Industry Deck (5 Cols on Desktop) */}
+          {/* Right Column: Interactive Industry Deck (Expanded Width & Height) */}
           <div
-            className={`w-full lg:col-span-5 ${ready ? "intro-rise" : "opacity-0"}`}
+            className={`w-full lg:col-span-7 xl:col-span-7 ${ready ? "intro-rise" : "opacity-0"}`}
             style={{ animationDelay: "0.6s" }}
           >
-            <div className="rounded-2xl border border-white/60 bg-white/60 p-4 sm:p-5 shadow-sm backdrop-blur-md">
-              <div className="mb-3 flex items-center justify-between">
-                <p className="text-xs font-semibold text-[#111111]">실제 샵 적용 사례</p>
-                <span className="text-[0.6875rem] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/60">
+            <div className="rounded-3xl border border-white/70 bg-white/75 p-5 sm:p-7 lg:p-8 shadow-lg backdrop-blur-md">
+              <div className="mb-4 sm:mb-5 flex items-center justify-between">
+                <p className="text-sm sm:text-base font-bold text-[#111111]">실제 매장 적용 사례</p>
+                <span className="text-xs sm:text-[0.8125rem] font-semibold text-emerald-800 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200/80 shadow-2xs">
                   {current.label} 시뮬레이션
                 </span>
               </div>
 
               {/* Cards Deck */}
-              <div className="flex gap-2 sm:gap-2.5">
+              <div className="flex gap-2.5 sm:gap-3.5 lg:gap-4">
                 {industries.map((ind, i) => {
                   const isActive = i === active;
                   return (
@@ -273,9 +256,9 @@ export function IntroView({ onEnter }: IntroViewProps) {
                       onFocus={() => setActive(i)}
                       onClick={() => setActive(i)}
                       aria-pressed={isActive}
-                      className={`group relative min-w-0 overflow-hidden rounded-xl p-0 text-left transition-all duration-500 ease-out ${
-                        isActive ? "flex-[3.5]" : "flex-[1]"
-                      } h-56 sm:h-72 lg:h-80`}
+                      className={`group relative min-w-0 overflow-hidden rounded-2xl p-0 text-left transition-all duration-500 ease-out ${
+                        isActive ? "flex-[4] sm:flex-[4.2]" : "flex-[1.2]"
+                      } h-64 sm:h-80 lg:h-[420px]`}
                     >
                       <img
                         src={ind.image}
@@ -290,17 +273,17 @@ export function IntroView({ onEnter }: IntroViewProps) {
                       <div
                         className={`absolute inset-0 transition-colors duration-500 ${
                           isActive
-                            ? "bg-gradient-to-t from-black/75 via-black/20 to-transparent"
-                            : "bg-black/35 group-hover:bg-black/25"
+                            ? "bg-gradient-to-t from-black/80 via-black/25 to-transparent"
+                            : "bg-black/40 group-hover:bg-black/25"
                         }`}
                       />
 
                       {/* Top Label Tag */}
                       <span
-                        className={`absolute left-2.5 top-2.5 whitespace-nowrap rounded-md px-2 py-0.5 text-[0.625rem] sm:text-[0.6875rem] font-bold transition-all duration-300 ${
+                        className={`absolute left-3 top-3 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs sm:text-[0.8125rem] font-bold transition-all duration-300 ${
                           isActive
                             ? "bg-white text-[#111111] shadow-2xs"
-                            : "bg-black/50 text-white/90 backdrop-blur-xs"
+                            : "bg-black/55 text-white/95 backdrop-blur-xs"
                         }`}
                       >
                         {ind.label}
@@ -308,17 +291,17 @@ export function IntroView({ onEnter }: IntroViewProps) {
 
                       {/* Live Booking Badge on Active Card */}
                       <span
-                        className={`absolute inset-x-2 bottom-2 rounded-lg bg-white/95 p-2.5 sm:p-3 shadow-md backdrop-blur-sm transition-all duration-500 ${
+                        className={`absolute inset-x-3 bottom-3 rounded-xl bg-white/95 p-3 sm:p-4 shadow-lg backdrop-blur-md transition-all duration-500 ${
                           isActive
                             ? "translate-y-0 opacity-100"
-                            : "translate-y-3 opacity-0 pointer-events-none"
+                            : "translate-y-4 opacity-0 pointer-events-none"
                         }`}
                       >
-                        <span className="flex items-center gap-1.5 text-[0.6875rem] font-bold text-emerald-700">
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                        <span className="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-emerald-700">
+                          <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
                           {ind.status}
                         </span>
-                        <span className="mt-1 block text-xs sm:text-[0.8125rem] font-semibold leading-tight text-[#111111] break-keep">
+                        <span className="mt-1.5 block text-xs sm:text-sm font-semibold leading-snug text-[#111111] break-keep">
                           {ind.booking}
                         </span>
                       </span>
@@ -328,7 +311,7 @@ export function IntroView({ onEnter }: IntroViewProps) {
               </div>
 
               {/* Progress dots & Active label */}
-              <div className="mt-3.5 flex items-center gap-1.5 pt-1">
+              <div className="mt-4 sm:mt-5 flex items-center gap-2 pt-1">
                 {industries.map((ind, i) => (
                   <Button
                     variant="plain"
@@ -336,12 +319,12 @@ export function IntroView({ onEnter }: IntroViewProps) {
                     type="button"
                     aria-label={`${ind.label} 보기`}
                     onClick={() => setActive(i)}
-                    className={`h-1.5 rounded-full transition-all duration-300 ${
-                      i === active ? "w-6 bg-[#111111]" : "w-1.5 bg-zinc-300 hover:bg-zinc-400"
+                    className={`h-2 rounded-full transition-all duration-300 ${
+                      i === active ? "w-8 bg-[#111111]" : "w-2 bg-zinc-300 hover:bg-zinc-400"
                     }`}
                   />
                 ))}
-                <span className="ml-auto text-xs font-medium text-[#6B7280]">
+                <span className="ml-auto text-xs sm:text-sm font-medium text-[#6B7280]">
                   카드를 터치하거나 마우스를 올려보세요
                 </span>
               </div>

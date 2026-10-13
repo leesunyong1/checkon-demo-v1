@@ -28,11 +28,11 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <div className="py-3.5 border-b border-[#F3F4F6] last:border-b-0">
+    <div className="py-3.5 border-b border-[#F3F4F6] dark:border-zinc-800 last:border-b-0">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
-          <span className="text-sm font-semibold text-[#111111]">{label}</span>
-          {hint && <p className="text-xs text-[#6B7280] mt-0.5">{hint}</p>}
+          <span className="text-sm font-semibold text-[#111111] dark:text-zinc-100">{label}</span>
+          {hint && <p className="text-xs text-[#6B7280] dark:text-zinc-400 mt-0.5">{hint}</p>}
         </div>
         <div className="flex shrink-0 items-center gap-2">{children}</div>
       </div>
@@ -46,18 +46,18 @@ function Settings() {
 
   return (
     <div className="max-w-3xl space-y-8 animate-in fade-in duration-300">
-      <div className="border-b border-[#E5E7EB] pb-5">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111111]">
+      <div className="border-b border-[#E5E7EB] dark:border-zinc-800 pb-5">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111111] dark:text-zinc-100">
           매장 규칙 및 설정
         </h1>
-        <p className="mt-1 text-sm text-[#6B7280]">
+        <p className="mt-1 text-sm text-[#6B7280] dark:text-zinc-400">
           고객에게 자동 안내할 운영 규칙과 메뉴 정보를 설정합니다.
         </p>
       </div>
 
       {/* Operating Rules Section */}
-      <div className="rounded-2xl border border-[#E5E7EB] bg-white p-5 sm:p-7 shadow-2xs space-y-4">
-        <h2 className="text-base font-bold text-[#111111] border-b border-[#E5E7EB] pb-3">
+      <div className="rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 sm:p-7 shadow-2xs space-y-4">
+        <h2 className="text-base font-bold text-[#111111] dark:text-zinc-100 border-b border-[#E5E7EB] dark:border-zinc-800 pb-3">
           운영 시간 및 예약 규칙
         </h2>
 
@@ -65,13 +65,13 @@ function Settings() {
           <Field label="영업시간" hint="예약 가능한 시작과 종료 시간입니다.">
             <input
               aria-label="영업 시작 시간"
-              className="h-10 w-20 rounded-lg border border-[#E5E7EB] bg-white text-center text-sm font-semibold text-[#111111] focus:border-[#111111] focus:outline-none"
+              className="h-10 w-20 rounded-lg border border-[#E5E7EB] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-center text-sm font-semibold text-[#111111] dark:text-zinc-100 focus:border-[#111111] dark:focus:border-emerald-500 focus:outline-none"
               defaultValue="10:00"
             />
-            <span className="text-[#9CA3AF]">—</span>
+            <span className="text-[#9CA3AF] dark:text-zinc-500">—</span>
             <input
               aria-label="영업 종료 시간"
-              className="h-10 w-20 rounded-lg border border-[#E5E7EB] bg-white text-center text-sm font-semibold text-[#111111] focus:border-[#111111] focus:outline-none"
+              className="h-10 w-20 rounded-lg border border-[#E5E7EB] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-center text-sm font-semibold text-[#111111] dark:text-zinc-100 focus:border-[#111111] dark:focus:border-emerald-500 focus:outline-none"
               defaultValue="20:00"
             />
           </Field>
@@ -79,13 +79,13 @@ function Settings() {
           <Field label="브레이크타임" hint="휴게 및 식사 시간으로 예약이 제외됩니다.">
             <input
               aria-label="브레이크 시작 시간"
-              className="h-10 w-20 rounded-lg border border-[#E5E7EB] bg-white text-center text-sm font-semibold text-[#111111] focus:border-[#111111] focus:outline-none"
+              className="h-10 w-20 rounded-lg border border-[#E5E7EB] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-center text-sm font-semibold text-[#111111] dark:text-zinc-100 focus:border-[#111111] dark:focus:border-emerald-500 focus:outline-none"
               defaultValue="13:00"
             />
-            <span className="text-[#9CA3AF]">—</span>
+            <span className="text-[#9CA3AF] dark:text-zinc-500">—</span>
             <input
               aria-label="브레이크 종료 시간"
-              className="h-10 w-20 rounded-lg border border-[#E5E7EB] bg-white text-center text-sm font-semibold text-[#111111] focus:border-[#111111] focus:outline-none"
+              className="h-10 w-20 rounded-lg border border-[#E5E7EB] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-center text-sm font-semibold text-[#111111] dark:text-zinc-100 focus:border-[#111111] dark:focus:border-emerald-500 focus:outline-none"
               defaultValue="14:00"
             />
           </Field>
@@ -93,7 +93,7 @@ function Settings() {
           <Field label="예약 간격" hint="고객에게 안내할 예약 슬롯 단위입니다.">
             <input
               aria-label="예약 간격"
-              className="h-10 w-20 rounded-lg border border-[#E5E7EB] bg-white text-center text-sm font-semibold text-[#111111] focus:border-[#111111] focus:outline-none"
+              className="h-10 w-20 rounded-lg border border-[#E5E7EB] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-center text-sm font-semibold text-[#111111] dark:text-zinc-100 focus:border-[#111111] dark:focus:border-emerald-500 focus:outline-none"
               defaultValue="15분"
             />
           </Field>
@@ -101,13 +101,13 @@ function Settings() {
           <Field label="버퍼 타임" hint="시술 사이 위생 관리 및 정리 시간입니다.">
             <input
               aria-label="버퍼 타임"
-              className="h-10 w-20 rounded-lg border border-[#E5E7EB] bg-white text-center text-sm font-semibold text-[#111111] focus:border-[#111111] focus:outline-none"
+              className="h-10 w-20 rounded-lg border border-[#E5E7EB] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-center text-sm font-semibold text-[#111111] dark:text-zinc-100 focus:border-[#111111] dark:focus:border-emerald-500 focus:outline-none"
               defaultValue="10분"
             />
           </Field>
 
           <Field label="신규 고객 예약금" hint="노쇼 방지를 위한 필수 예약금 안내입니다.">
-            <label className="flex items-center gap-2 text-sm text-[#111111] font-medium cursor-pointer">
+            <label className="flex items-center gap-2 text-sm text-[#111111] dark:text-zinc-200 font-medium cursor-pointer">
               <input
                 type="checkbox"
                 aria-label="신규 고객 예약금 필수"
@@ -119,23 +119,22 @@ function Settings() {
           </Field>
 
           <div className="pt-3">
-            <p className="text-sm font-semibold text-[#111111]">정기 휴무일</p>
-            <p className="text-xs text-[#6B7280] mb-3">휴무일에는 예약 제안이 생성되지 않습니다.</p>
+            <p className="text-sm font-semibold text-[#111111] dark:text-zinc-100">정기 휴무일</p>
+            <p className="text-xs text-[#6B7280] dark:text-zinc-400 mb-3">휴무일에는 예약 제안이 생성되지 않습니다.</p>
             <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
               {["월", "화", "수", "목", "금", "토", "일"].map((d) => (
-                <Button
+                <button
                   key={d}
-                  variant="plain"
                   type="button"
                   onClick={() => setClosedDay(d)}
-                  className={`h-10 rounded-xl text-xs font-semibold transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] ${
+                  className={`h-10 rounded-xl text-xs font-semibold transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] cursor-pointer ${
                     closedDay === d
-                      ? "bg-[#111111] text-white shadow-xs"
-                      : "border border-[#E5E7EB] bg-white text-[#4B5563] hover:border-zinc-400 hover:bg-zinc-100 hover:text-[#111111]"
+                      ? "bg-[#111111] dark:bg-emerald-500 text-white dark:text-zinc-950 hover:bg-zinc-900 dark:hover:bg-emerald-400 hover:text-white dark:hover:text-zinc-950 shadow-xs"
+                      : "border border-[#E5E7EB] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-[#4B5563] dark:text-zinc-300 hover:border-zinc-400 dark:hover:border-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-700 hover:text-[#111111] dark:hover:text-white"
                   }`}
                 >
                   {d}
-                </Button>
+                </button>
               ))}
             </div>
           </div>
@@ -143,26 +142,26 @@ function Settings() {
       </div>
 
       {/* Menu Management Section */}
-      <div className="rounded-2xl border border-[#E5E7EB] bg-white p-5 sm:p-7 shadow-2xs">
-        <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-3">
-          <h2 className="text-base font-bold text-[#111111]">메뉴 및 시술 항목</h2>
+      <div className="rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 sm:p-7 shadow-2xs">
+        <div className="flex items-center justify-between border-b border-[#E5E7EB] dark:border-zinc-800 pb-3">
+          <h2 className="text-base font-bold text-[#111111] dark:text-zinc-100">메뉴 및 시술 항목</h2>
           <Button
             variant="plain"
-            className="h-8 rounded-full border border-[#E5E7EB] bg-white px-3.5 text-xs font-medium text-[#111111] transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-zinc-100 hover:border-zinc-400 hover:text-[#111111]"
+            className="h-8 rounded-full border border-[#E5E7EB] dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3.5 text-xs font-medium text-[#111111] dark:text-zinc-200 transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-zinc-100 dark:hover:bg-zinc-700 hover:border-zinc-400 dark:hover:border-zinc-500 hover:text-[#111111] dark:hover:text-white"
           >
             + 메뉴 추가
           </Button>
         </div>
 
-        <ul className="divide-y divide-[#F3F4F6] mt-1">
+        <ul className="divide-y divide-[#F3F4F6] dark:divide-zinc-800 mt-1">
           {menuItems.map((m) => (
             <li key={m.name} className="flex items-center justify-between py-3.5">
-              <span className="text-sm font-semibold text-[#111111]">{m.name}</span>
+              <span className="text-sm font-semibold text-[#111111] dark:text-zinc-100">{m.name}</span>
               <div className="text-right">
-                <p className="text-sm font-bold tabular-nums text-[#111111]">
+                <p className="text-sm font-bold tabular-nums text-[#111111] dark:text-zinc-100">
                   {formatPrice(m.price)}
                 </p>
-                <p className="text-xs text-[#6B7280] tabular-nums">{m.minutes}분 소요</p>
+                <p className="text-xs text-[#6B7280] dark:text-zinc-400 tabular-nums">{m.minutes}분 소요</p>
               </div>
             </li>
           ))}
@@ -176,7 +175,7 @@ function Settings() {
             setSaved(true);
             setTimeout(() => setSaved(false), 2000);
           }}
-          className="h-12 w-full rounded-full bg-[#111111] text-sm font-semibold text-white transition-all duration-200 ease-out hover:scale-[1.02] active:scale-[0.98] hover:bg-black hover:text-white shadow-sm hover:shadow-md"
+          className="h-12 w-full rounded-full bg-[#111111] dark:bg-emerald-500 text-sm font-semibold text-white dark:text-zinc-950 transition-all duration-200 ease-out hover:scale-[1.02] active:scale-[0.98] hover:bg-black dark:hover:bg-emerald-400 hover:text-white dark:hover:text-zinc-950 shadow-sm hover:shadow-md"
         >
           {saved ? "설정이 저장되었습니다 ✓" : "설정 저장하기"}
         </Button>

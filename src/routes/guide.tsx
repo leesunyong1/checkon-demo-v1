@@ -47,36 +47,36 @@ const items = [
 
 function Guide() {
   return (
-    <div className="flex min-h-screen flex-col bg-white">
+    <div className="flex min-h-screen flex-col bg-white dark:bg-[#09090b] text-[#111111] dark:text-zinc-100 transition-colors">
       <SiteHeader />
       <main className="flex-1">
         <section className="mx-auto max-w-5xl px-5 pt-20 pb-12 sm:px-8 sm:pt-28 sm:pb-16">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-600/20">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-600/20">
             <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
             FAQ
           </div>
-          <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-[#111111] mt-6 max-w-xl leading-tight break-keep">
+          <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-[#111111] dark:text-white mt-6 max-w-xl leading-tight break-keep">
             예약 전에 자주 묻는 것들,
             <br />
             짧게 정리했습니다.
           </h1>
         </section>
 
-        <section className="border-t border-[#E5E7EB] bg-zinc-50/50 py-12 sm:py-16">
+        <section className="border-t border-[#E5E7EB] dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/40 py-12 sm:py-16">
           <div className="mx-auto max-w-3xl px-5 sm:px-8 space-y-4">
             {items.map((it) => (
               <div
                 key={it.q}
-                className="rounded-2xl border border-[#E5E7EB] bg-white p-6 sm:p-7 shadow-2xs"
+                className="rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] p-6 sm:p-7 shadow-2xs"
               >
-                <h2 className="text-base sm:text-lg font-bold text-[#111111] break-keep">{it.q}</h2>
-                <p className="mt-2.5 text-sm leading-[1.8] text-[#4B5563] break-keep">{it.a}</p>
+                <h2 className="text-base sm:text-lg font-bold text-[#111111] dark:text-zinc-100 break-keep">{it.q}</h2>
+                <p className="mt-2.5 text-sm leading-[1.8] text-[#4B5563] dark:text-zinc-400 break-keep">{it.a}</p>
               </div>
             ))}
             <div className="pt-8 text-center sm:text-left">
               <Link
                 to="/experience"
-                className="inline-flex h-12 items-center justify-center rounded-full bg-[#111111] px-8 text-[0.9375rem] font-medium text-white transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-black hover:text-white shadow-sm hover:shadow-md"
+                className="inline-flex h-12 items-center justify-center rounded-full bg-[#111111] dark:bg-white px-8 text-[0.9375rem] font-medium text-white dark:text-zinc-900 transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-black dark:hover:bg-zinc-200 shadow-sm hover:shadow-md"
               >
                 AI 예약 체험하기 →
               </Link>

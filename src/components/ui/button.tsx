@@ -18,7 +18,7 @@ const buttonVariants = cva(
         secondary: "bg-secondary text-[#111111] hover:bg-zinc-200 hover:text-[#111111]",
         editorial:
           "rounded-none border-b border-input bg-transparent text-foreground hover:border-foreground hover:bg-secondary hover:text-foreground",
-        plain: "rounded-none bg-transparent text-foreground hover:text-foreground",
+        plain: "rounded-none bg-transparent",
         ghost: "text-[#111111] hover:bg-accent hover:text-[#111111]",
         link: "text-primary underline-offset-4 hover:underline",
       },

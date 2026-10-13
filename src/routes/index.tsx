@@ -13,9 +13,9 @@ import {
   WorkflowSection,
 } from "@/components/home/Sections";
 
-const title = "Call2Me — 예약 업무를 대신하는 나만의 업무 파트너";
+const title = "CheckOn — 예약 업무를 대신하는 나만의 업무 파트너";
 const desc =
-  "고객 문의부터 예약 조율까지. 원장님이 시술하는 동안 Call2Me가 대신합니다. 1인 네일·속눈썹·에스테틱샵을 위한 예약 서비스.";
+  "고객 문의부터 예약 조율까지. 원장님이 시술하는 동안 CheckOn가 대신합니다. 1인 네일·속눈썹·에스테틱샵을 위한 예약 서비스.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -38,7 +38,7 @@ function Home() {
       <main className="flex-1">
         <section className="mx-auto grid max-w-6xl gap-16 px-5 pt-16 pb-24 sm:px-8 sm:pt-24 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-10 lg:pb-32">
           <Reveal>
-            <p className="eyebrow">Call2Me</p>
+            <p className="eyebrow">CheckOn</p>
             <h1 className="display-xl mt-6">
               예약 업무를 대신하는
               <br />
@@ -47,7 +47,7 @@ function Home() {
             <p className="mt-7 max-w-md text-base leading-[1.85] text-body sm:text-lg">
               고객 문의부터 예약 조율까지.
               <br />
-              원장님이 시술하는 동안 Call2Me가 대신합니다.
+              원장님이 시술하는 동안 CheckOn가 대신합니다.
             </p>
             <div className="mt-11 flex flex-col gap-3 sm:flex-row">
               <Link
@@ -60,7 +60,7 @@ function Home() {
                 to="/about"
                 className="inline-flex h-14 items-center justify-center rounded-md border border-input px-8 text-[0.9375rem] font-medium text-foreground transition-colors hover:border-foreground"
               >
-                Call2Me 알아보기
+                CheckOn 알아보기
               </Link>
             </div>
           </Reveal>
@@ -85,7 +85,7 @@ function Home() {
               직접 처리하지 않아도 되도록.
             </h2>
             <p className="mt-7 max-w-md text-base leading-[1.85] text-body sm:text-lg">
-              원장님이 시술에 집중하는 동안 Call2Me가 고객과 예약을 조율합니다.
+              원장님이 시술에 집중하는 동안 CheckOn가 고객과 예약을 조율합니다.
             </p>
             <div className="mt-11 flex flex-col gap-3 sm:flex-row">
               <Link

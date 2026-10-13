@@ -4,9 +4,9 @@ import { formatPrice, menuItems } from "@/lib/demo-data";
 
 export const Route = createFileRoute("/admin/settings")({
   head: () => ({ meta: [
-    { title: "설정 — Call2Me 사업자" },
+    { title: "설정 — CheckOn 사업자" },
     { name: "description", content: "영업시간, 예약 간격과 메뉴를 관리합니다." },
-    { property: "og:title", content: "설정 — Call2Me 사업자" },
+    { property: "og:title", content: "설정 — CheckOn 사업자" },
     { property: "og:description", content: "가게 규칙과 메뉴를 한 화면에서 설정합니다." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },

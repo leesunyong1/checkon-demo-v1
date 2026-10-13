@@ -8,9 +8,9 @@ import introPt from "@/assets/intro-pt.jpg";
 import { LogoMark } from "@/components/Logo";
 import { usePrefersReducedMotion } from "@/components/home/motion";
 
-const title = "Call2Me — 1인샵을 위한 예약 업무 파트너";
+const title = "CheckOn — 1인샵을 위한 예약 업무 파트너";
 const desc =
-  "시술에 집중하는 동안, 예약은 Call2Me가 끝냅니다. 1인 헤어·네일·에스테틱·PT샵을 위한 예약 서비스.";
+  "시술에 집중하는 동안, 예약은 CheckOn가 끝냅니다. 1인 헤어·네일·에스테틱·PT샵을 위한 예약 서비스.";
 
 export const Route = createFileRoute("/intro")({
   head: () => ({
@@ -139,9 +139,9 @@ function IntroPage() {
 
       {/* Top bar */}
       <header className="relative z-10 mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-5 sm:px-8">
-        <Link to="/" aria-label="Call2Me 홈" className="flex items-center gap-2.5">
+        <Link to="/" aria-label="CheckOn 홈" className="flex items-center gap-2.5">
           <LogoMark className="h-6 w-6" />
-          <span className="text-sm font-semibold tracking-normal text-foreground">CALL2ME</span>
+          <span className="text-sm font-semibold tracking-normal text-foreground">CheckOn</span>
         </Link>
         <Link
           to="/"
@@ -193,7 +193,7 @@ function IntroPage() {
               to="/"
               className="inline-flex h-14 items-center justify-center rounded-md bg-primary px-8 py-3.5 text-[0.9375rem] font-medium text-primary-foreground transition-opacity hover:opacity-90"
             >
-              Call2Me 시작하기
+              CheckOn 시작하기
             </Link>
             <Link
               to="/about"

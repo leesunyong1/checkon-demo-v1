@@ -262,7 +262,7 @@ export function BookingFlow({ shop }: { shop: Shop }) {
         </div>
       </main>
       <p className="pb-6 text-center text-[0.6875rem] tracking-normal text-subtle">
-        Powered by Call2Me
+        Powered by CheckOn
       </p>
     </div>
   );

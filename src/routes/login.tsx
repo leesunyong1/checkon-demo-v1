@@ -7,12 +7,12 @@ export const Route = createFileRoute("/login")({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { title: "사업자 로그인 — Call2Me" },
+      { title: "사업자 로그인 — CheckOn" },
       {
         name: "description",
-        content: "Call2Me 사업자 관리자 화면 로그인. 오늘의 예약과 AI 조율 현황을 확인하세요.",
+        content: "CheckOn 사업자 관리자 화면 로그인. 오늘의 예약과 AI 조율 현황을 확인하세요.",
       },
-      { property: "og:title", content: "사업자 로그인 — Call2Me" },
+      { property: "og:title", content: "사업자 로그인 — CheckOn" },
       {
         property: "og:description",
         content: "오늘의 예약과 AI 조율 현황을 확인하세요.",

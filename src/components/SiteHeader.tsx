@@ -27,12 +27,12 @@ export function SiteHeader() {
           : "border-transparent bg-background"
       }`}
     >
-      <div className="mx-auto flex h-18 max-w-6xl items-center justify-between px-5 sm:px-8">
+      <div className="mx-auto flex h-18 max-w-7xl items-center justify-between px-5 sm:px-8">
         <Link to="/" onClick={() => setOpen(false)}>
           <Logo />
         </Link>
 
-        <nav className="hidden items-center gap-8 text-[0.8125rem] sm:flex">
+        <nav className="hidden items-center gap-10 text-[0.8125rem] sm:flex">
           {links.map((l) => (
             <Link
               key={l.to}
@@ -45,7 +45,7 @@ export function SiteHeader() {
           ))}
           <Link
             to="/login"
-            className="inline-flex h-8 items-center rounded-md border border-input px-3.5 text-foreground transition-colors hover:border-foreground"
+            className="inline-flex h-10 items-center rounded-full bg-primary px-5 text-primary-foreground transition-opacity hover:opacity-85"
           >
             사업자 로그인
           </Link>

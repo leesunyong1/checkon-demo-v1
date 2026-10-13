@@ -4,3 +4,6 @@
 - [x] Intro page v2: 4 industry photos (hair/nail/esthetic/PT), interactive deck, brighter visuals
 - [x] Apply selected white editorial design across customer and admin screens
 - [x] Verify settings layout, navigation and booking flow
+- [ ] Apply CheckOn reference branding and renew homepage presentation while preserving copy and flows
+- [ ] Move administrator navigation into a collapsible black left sidebar and renew the workboard
+- [ ] Verify customer and administrator navigation and booking flow

@@ -138,7 +138,7 @@ export function WorkflowSection() {
         className="mx-auto grid max-w-6xl gap-16 px-5 py-24 sm:px-8 sm:py-32 lg:grid-cols-2 lg:items-center"
       >
         <Reveal>
-          <p className="eyebrow">Call2Me</p>
+          <p className="eyebrow">CheckOn</p>
           <h2 className="display-xl mt-6">
             대답만 하는 것이 아니라,
             <br />
@@ -216,7 +216,7 @@ export function EngineSection() {
             </dl>
           </Node>
           <Arrow on={i >= 2} />
-          <Node label="Call2Me Engine · 결정" on={i >= 2}>
+          <Node label="CheckOn Engine · 결정" on={i >= 2}>
             <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
               {engine.map((e, k) => (
                 <li key={e} className="flex items-center gap-2">

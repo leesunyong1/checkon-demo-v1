@@ -6,12 +6,12 @@ import { todayReservations } from "@/lib/demo-data";
 export const Route = createFileRoute("/admin/")({
   head: () => ({
     meta: [
-      { title: "오늘의 업무판 — Call2Me 사업자" },
+      { title: "오늘의 업무판 — CheckOn 사업자" },
       {
         name: "description",
         content: "오늘 예약, 조율 중인 문의, 원장님 확인이 필요한 예약을 한 화면에서 확인합니다.",
       },
-      { property: "og:title", content: "오늘의 업무판 — Call2Me 사업자" },
+      { property: "og:title", content: "오늘의 업무판 — CheckOn 사업자" },
       {
         property: "og:description",
         content: "오늘 예약과 확인이 필요한 예약을 한 화면에서.",

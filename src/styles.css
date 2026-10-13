@@ -5,7 +5,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Call2Me design system.
+ * CheckOn design system.
  * Charcoal / paper / muted green. Typography + spacing carry the brand.
  */
 
@@ -18,8 +18,8 @@
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
 
-  --font-sans: "Manrope", "IBM Plex Sans KR", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Sora", "IBM Plex Sans KR", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Pretendard", "IBM Plex Sans KR", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Pretendard", "IBM Plex Sans KR", ui-sans-serif, system-ui, sans-serif;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -38,6 +38,13 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-brand: var(--brand);
+  --color-canvas: var(--canvas);
+  --color-status-info: var(--status-info);
+  --color-status-info-soft: var(--status-info-soft);
+  --color-status-warning: var(--status-warning);
+  --color-status-warning-soft: var(--status-warning-soft);
+  --shadow-device: var(--shadow-device);
+  --shadow-panel: var(--shadow-panel);
   --color-brand-foreground: var(--brand-foreground);
   --color-brand-soft: var(--brand-soft);
   --color-destructive: var(--destructive);
@@ -57,16 +64,23 @@
 }
 
 :root {
-  --radius: 0.375rem;
+  --radius: 0.5rem;
+  --canvas: oklch(0.97 0.003 265);
+  --status-info: oklch(0.6 0.16 255);
+  --status-info-soft: oklch(0.95 0.024 255);
+  --status-warning: oklch(0.68 0.14 70);
+  --status-warning-soft: oklch(0.96 0.036 80);
+  --shadow-device: 0 24px 65px color-mix(in oklab, var(--foreground) 14%, transparent);
+  --shadow-panel: 0 4px 24px color-mix(in oklab, var(--foreground) 4%, transparent);
 
   /* #F7F7F5 */
-  --background: oklch(1 0 0);
+  --background: oklch(0.989 0.002 100);
   /* #111111 */
   --foreground: oklch(0.185 0 0);
   /* #3F3F3F */
   --body: oklch(0.386 0 0);
   /* #7C7C7C */
-  --subtle: oklch(0.627 0 0);
+  --subtle: oklch(0.551 0.019 264);
 
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.185 0 0);
@@ -83,24 +97,24 @@
   --accent-foreground: oklch(0.185 0 0);
 
   /* #78A889 */
-  --brand: oklch(0.672 0.055 154);
+  --brand: oklch(0.696 0.17 162);
   --brand-foreground: oklch(0.99 0 0);
-  --brand-soft: oklch(0.955 0.017 154);
+  --brand-soft: oklch(0.957 0.027 162);
 
   --destructive: oklch(0.55 0.17 27);
   --destructive-foreground: oklch(0.99 0 0);
 
-  --border: oklch(0.967 0 0);
-  --input: oklch(0.872 0.01 258);
+  --border: oklch(0.928 0.006 265);
+  --input: oklch(0.9 0.005 265);
   --ring: oklch(0.672 0.055 154);
 
-  --sidebar: oklch(1 0 0);
-  --sidebar-foreground: oklch(0.185 0 0);
+  --sidebar: oklch(0.185 0.005 165);
+  --sidebar-foreground: oklch(0.78 0.006 165);
   --sidebar-primary: oklch(0.185 0 0);
   --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.955 0.002 106);
-  --sidebar-accent-foreground: oklch(0.185 0 0);
-  --sidebar-border: oklch(0.905 0.002 106);
+  --sidebar-accent: oklch(0.27 0.006 165);
+  --sidebar-accent-foreground: oklch(0.99 0 0);
+  --sidebar-border: oklch(0.3 0.005 165);
   --sidebar-ring: oklch(0.672 0.055 154);
 }
 
@@ -226,4 +240,24 @@
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* CheckOn brand presentation */
+.checkon-hero { min-height: 570px; }
+.checkon-headline { font-size: 3.25rem; line-height: 1.22; font-weight: 700; }
+.home-sections > section:nth-child(even) { background: var(--card); }
+.home-sections > section:first-child { background: var(--brand-soft); }
+.home-sections > section:first-child > div { padding-top: 5rem; padding-bottom: 5rem; }
+.home-sections .display-xl { font-size: 2.75rem; }
+.admin-content > div > .display-lg, .admin-content header .display-lg { font-size: 1.875rem; }
+.admin-content .editorial-section-title { border-color: var(--border); font-size: 0.875rem; }
+.admin-content .editorial-input { background: var(--card); border: 1px solid var(--input); border-radius: 6px; padding: 0 0.65rem; }
+.admin-content .editorial-page { background: var(--card); padding: 2rem; border: 1px solid var(--border); border-radius: 8px; }
+.admin-content ul.border-t { background: var(--card); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.admin-content ul.border-t > li { padding-left: 1.25rem; padding-right: 1.25rem; }
+@media (max-width: 767px) {
+  .checkon-hero { min-height: 690px; }
+  .checkon-headline { font-size: 2.375rem; }
+  .home-sections .display-xl { font-size: 2rem; }
+  .admin-content .editorial-page { padding: 1.25rem; }
 }

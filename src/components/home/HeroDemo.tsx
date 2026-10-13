@@ -128,7 +128,7 @@ export function HeroDemo() {
   return (
     <div ref={containerRef} className="relative mx-auto w-full max-w-[400px]">
       {/* Outer Mobile Messenger Device Frame */}
-      <div className="relative overflow-hidden rounded-[32px] border border-border/80 bg-card shadow-[0_20px_50px_rgba(0,0,0,0.08)] ring-1 ring-border/40 transition-shadow">
+      <div className="relative overflow-hidden rounded-[32px] border border-border/80 bg-card shadow-device ring-1 ring-border/40 transition-shadow">
         
         {/* iOS-style Top Status Bar */}
         <div className="flex items-center justify-between px-6 pt-3 pb-1 text-foreground">
@@ -188,7 +188,7 @@ export function HeroDemo() {
                 </div>
                 <p className="flex items-center gap-1 text-[0.6875rem] text-subtle">
                   <span className="inline-block h-1.5 w-1.5 rounded-full bg-brand" />
-                  Call2Me AI 실시간 자동 응답 중
+                  CheckOn AI 실시간 자동 응답 중
                 </p>
               </div>
             </div>
@@ -201,7 +201,7 @@ export function HeroDemo() {
         </div>
 
         {/* Live Slot Availability Ribbon (메신저 상단 실시간 스케줄 현황 알림) */}
-        <div className="border-b border-border/60 bg-secondary/40 px-4 py-2.5 backdrop-blur-sm">
+        <div className="border-b border-border/60 bg-secondary/40 px-4 py-2.5 ">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1 text-[0.6875rem] font-medium text-foreground">
               <Calendar className="h-3 w-3 text-brand" />
@@ -256,7 +256,7 @@ export function HeroDemo() {
         {/* Main Messenger Chat Area */}
         <div
           ref={chatScrollRef}
-          className="relative h-[340px] overflow-y-auto bg-gradient-to-b from-secondary/15 via-background to-background p-4 scroll-smooth"
+          className="relative h-[340px] overflow-y-auto bg-background p-4 scroll-smooth"
         >
           {/* Date Divider Bubble */}
           <div className="my-2 flex justify-center">
@@ -296,7 +296,7 @@ export function HeroDemo() {
                   <div
                     className={`max-w-[78%] rounded-2xl px-3.5 py-2.5 text-[0.8125rem] leading-[1.55] shadow-xs transition-transform duration-300 ${
                       isCustomer
-                        ? "rounded-tr-xs bg-primary text-primary-foreground"
+                        ? "rounded-tr-xs bg-brand text-brand-foreground"
                         : "rounded-tl-xs border border-border/80 bg-card text-foreground"
                     }`}
                   >
@@ -346,7 +346,7 @@ export function HeroDemo() {
                       <span>[카카오 알림톡] 예약 확정 안내</span>
                     </div>
                     <span className="rounded-full bg-brand px-2 py-0.5 text-[0.5625rem] font-semibold text-brand-foreground">
-                      Call2Me 실시간 승인
+                      CheckOn 실시간 승인
                     </span>
                   </div>
 

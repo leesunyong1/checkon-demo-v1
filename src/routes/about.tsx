@@ -7,13 +7,13 @@ export const Route = createFileRoute("/about")({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { title: "서비스 소개 — Call2Me" },
+      { title: "서비스 소개 — CheckOn" },
       {
         name: "description",
         content:
-          "Call2Me는 시술 중에도 고객 문의를 받고 예약 조건을 조율해 예약 직전까지 정리해두는 예약 서비스입니다.",
+          "CheckOn는 시술 중에도 고객 문의를 받고 예약 조건을 조율해 예약 직전까지 정리해두는 예약 서비스입니다.",
       },
-      { property: "og:title", content: "서비스 소개 — Call2Me" },
+      { property: "og:title", content: "서비스 소개 — CheckOn" },
       {
         property: "og:description",
         content: "시술 중에도 문의를 받고 예약 조건을 조율해두는 예약 서비스.",
@@ -55,7 +55,7 @@ function About() {
             예약은 정리되어 있습니다.
           </h1>
           <p className="mt-7 max-w-lg text-base leading-[1.85] text-body sm:text-lg">
-            Call2Me는 고객 문의부터 예약 조건 조율까지 대신 처리하고, 원장님에게는 확인이 필요한
+            CheckOn는 고객 문의부터 예약 조건 조율까지 대신 처리하고, 원장님에게는 확인이 필요한
             것만 남깁니다.
           </p>
         </section>

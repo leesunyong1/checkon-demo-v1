@@ -78,16 +78,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Call2Me — 예약 업무를 끝내는 파트너" },
+      { title: "CheckOn — 예약 업무를 끝내는 파트너" },
       {
         name: "description",
         content:
-          "원장님이 시술에 집중하는 동안 Call2Me가 고객 문의부터 예약 조건 조율까지 대신 처리합니다.",
+          "원장님이 시술에 집중하는 동안 CheckOn가 고객 문의부터 예약 조건 조율까지 대신 처리합니다.",
       },
-      { property: "og:title", content: "Call2Me — 예약 업무를 끝내는 파트너" },
+      { property: "og:title", content: "CheckOn — 예약 업무를 끝내는 파트너" },
       {
         property: "og:description",
-        content: "고객 문의부터 예약 조건 조율까지, Call2Me가 대신 처리합니다.",
+        content: "고객 문의부터 예약 조건 조율까지, CheckOn가 대신 처리합니다.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -101,7 +101,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500;600;700&family=Manrope:wght@400;500;600;700&family=Sora:wght@400;500;600;700&display=swap",
+        href: "https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css",
       },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],

@@ -13,12 +13,12 @@ import {
 export const Route = createFileRoute("/admin/reservations")({
   head: () => ({
     meta: [
-      { title: "예약 관리 — Call2Me 사업자" },
+      { title: "예약 관리 — CheckOn 사업자" },
       {
         name: "description",
         content: "조율 중부터 예약 완료까지, 예약 상태를 한눈에 확인하고 관리합니다.",
       },
-      { property: "og:title", content: "예약 관리 — Call2Me 사업자" },
+      { property: "og:title", content: "예약 관리 — CheckOn 사업자" },
       { property: "og:description", content: "예약 상태를 한눈에 확인하고 관리합니다." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

@@ -7,12 +7,12 @@ export const Route = createFileRoute("/guide")({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { title: "이용안내 — Call2Me" },
+      { title: "이용안내 — CheckOn" },
       {
         name: "description",
-        content: "Call2Me 예약 방법, 예약금, 변경과 취소에 대한 안내입니다.",
+        content: "CheckOn 예약 방법, 예약금, 변경과 취소에 대한 안내입니다.",
       },
-      { property: "og:title", content: "이용안내 — Call2Me" },
+      { property: "og:title", content: "이용안내 — CheckOn" },
       {
         property: "og:description",
         content: "예약 방법, 예약금, 변경과 취소 안내.",

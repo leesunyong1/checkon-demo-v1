@@ -7,12 +7,12 @@ import { conversations, conversationStages } from "@/lib/demo-data";
 export const Route = createFileRoute("/admin/conversations")({
   head: () => ({
     meta: [
-      { title: "대화 관리 — Call2Me 사업자" },
+      { title: "대화 관리 — CheckOn 사업자" },
       {
         name: "description",
         content: "고객 대화와 예약 진행 단계를 함께 확인합니다.",
       },
-      { property: "og:title", content: "대화 관리 — Call2Me 사업자" },
+      { property: "og:title", content: "대화 관리 — CheckOn 사업자" },
       { property: "og:description", content: "고객 대화와 예약 진행 단계를 함께 확인합니다." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -93,7 +93,7 @@ function Conversations() {
               <div key={i} className={m.from === "ai" ? "" : "flex justify-end"}>
                 {m.from === "ai" ? (
                   <div className="max-w-[80%]">
-                    <p className="mb-1 text-[0.625rem] tracking-normal text-subtle">CALL2ME</p>
+                    <p className="mb-1 text-[0.625rem] tracking-normal text-subtle">CheckOn</p>
                     <p className="text-sm leading-[1.8] text-foreground">{m.text}</p>
                   </div>
                 ) : (

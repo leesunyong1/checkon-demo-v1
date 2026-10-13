@@ -1,8 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { HeroDemo } from "@/components/home/HeroDemo";
 import { Reveal } from "@/components/home/motion";
+import { IntroView } from "@/components/home/IntroView";
 import {
   AdminPreviewSection,
   BenefitsSection,
@@ -32,8 +34,14 @@ export const Route = createFileRoute("/")({
 });
 
 function Home() {
+  const [showIntro, setShowIntro] = useState(true);
+
+  if (showIntro) {
+    return <IntroView onEnter={() => setShowIntro(false)} />;
+  }
+
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col animate-in fade-in duration-300">
       <SiteHeader />
       <main className="flex-1">
         <section className="mx-auto grid max-w-6xl gap-16 px-5 pt-16 pb-24 sm:px-8 sm:pt-24 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-10 lg:pb-32">

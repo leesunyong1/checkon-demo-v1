@@ -7,12 +7,12 @@ import { conversations, conversationStages } from "@/lib/demo-data";
 export const Route = createFileRoute("/admin/conversations")({
   head: () => ({
     meta: [
-      { title: "대화 관리 — Call2Me 사업자" },
+      { title: "대화 관리 — CheckOn 사업자" },
       {
         name: "description",
         content: "고객 대화와 예약 진행 단계를 함께 확인합니다.",
       },
-      { property: "og:title", content: "대화 관리 — Call2Me 사업자" },
+      { property: "og:title", content: "대화 관리 — CheckOn 사업자" },
       { property: "og:description", content: "고객 대화와 예약 진행 단계를 함께 확인합니다." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -29,88 +29,127 @@ function Conversations() {
   if (!active) return null;
 
   return (
-    <div>
-      <h1 className="display-lg">대화</h1>
+    <div className="space-y-6">
+      <div className="border-b border-[#E5E7EB] pb-5">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111111]">고객 대화</h1>
+        <p className="mt-1 text-sm text-[#6B7280]">
+          고객 문의와 실시간 조건 조율 진행 상태를 확인합니다.
+        </p>
+      </div>
 
-      <div className="mt-8 grid min-w-0 gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]">
-        <ul className="min-w-0 divide-y divide-border border-t border-foreground">
-          {conversations.map((c) => (
-            <li key={c.id}>
-              <Button variant="plain"
-                type="button"
-                onClick={() => setActiveId(c.id)}
-                className={`block h-auto w-full min-w-0 whitespace-normal px-5 py-4 text-left transition-colors ${
-                  c.id === activeId ? "bg-accent" : "hover:bg-secondary"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-sm font-medium text-foreground">{c.customer}</span>
-                  <span className="text-xs text-subtle">{c.updatedAt}</span>
-                </div>
-                <p className="mt-1.5 truncate text-xs text-body">{c.preview}</p>
-                <div className="mt-2.5">
-                  <StatusPill status={c.status} />
-                </div>
-              </Button>
-            </li>
-          ))}
-        </ul>
+      <div className="grid min-w-0 gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
+        {/* Left Conversation List */}
+        <div className="rounded-2xl border border-[#E5E7EB] bg-white overflow-hidden shadow-2xs">
+          <div className="border-b border-[#E5E7EB] px-5 py-3.5 bg-zinc-50/50">
+            <span className="text-xs font-semibold text-[#374151]">대화 목록</span>
+          </div>
+          <ul className="divide-y divide-[#F3F4F6]">
+            {conversations.map((c) => (
+              <li key={c.id}>
+                <Button
+                  variant="plain"
+                  type="button"
+                  onClick={() => setActiveId(c.id)}
+                  className={`block h-auto w-full min-w-0 whitespace-normal p-4 text-left transition-colors ${
+                    c.id === activeId
+                      ? "bg-zinc-50 border-l-3 border-[#10B981]"
+                      : "hover:bg-zinc-50/50"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-sm font-semibold text-[#111111]">{c.customer}</span>
+                    <span className="text-xs text-[#9CA3AF] tabular-nums">{c.updatedAt}</span>
+                  </div>
+                  <p className="mt-1.5 truncate text-xs text-[#4B5563]">{c.preview}</p>
+                  <div className="mt-2.5">
+                    <StatusPill status={c.status} />
+                  </div>
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </div>
 
-        <div className="min-w-0 border-t border-foreground bg-card">
-          <div className="border-b border-border px-3 py-5 sm:px-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-lg font-medium text-foreground">{active.customer}</h2>
-              <StatusPill status={active.status} />
+        {/* Right Chat View */}
+        <div className="rounded-2xl border border-[#E5E7EB] bg-white overflow-hidden shadow-2xs flex flex-col justify-between">
+          <div>
+            {/* Header */}
+            <div className="border-b border-[#E5E7EB] px-5 py-4 sm:px-6 bg-zinc-50/40">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-100 font-semibold text-xs text-[#111111]">
+                    {active.customer.slice(0, 1)}
+                  </div>
+                  <h2 className="text-base sm:text-lg font-bold text-[#111111]">
+                    {active.customer}
+                  </h2>
+                </div>
+                <StatusPill status={active.status} />
+              </div>
+
+              {/* Progress Stage Tracker */}
+              <ol className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-2 pt-3 border-t border-[#E5E7EB]">
+                {conversationStages.map((stage, i) => {
+                  const reached = i <= active.stageIndex;
+                  return (
+                    <li key={stage} className="flex items-center gap-2">
+                      <span
+                        className={`text-xs ${
+                          i === active.stageIndex
+                            ? "font-semibold text-[#10B981]"
+                            : reached
+                              ? "text-[#111111] font-medium"
+                              : "text-[#9CA3AF]"
+                        }`}
+                      >
+                        {stage}
+                      </span>
+                      {i < conversationStages.length - 1 ? (
+                        <span className="text-xs text-[#D1D5DB]">→</span>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ol>
             </div>
 
-            <ol className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-2">
-              {conversationStages.map((stage, i) => {
-                const reached = i <= active.stageIndex;
-                return (
-                  <li key={stage} className="flex items-center gap-2">
-                    <span
-                      className={`text-xs ${
-                        i === active.stageIndex
-                          ? "font-medium text-brand"
-                          : reached
-                            ? "text-foreground"
-                            : "text-subtle"
-                      }`}
-                    >
-                      {stage}
-                    </span>
-                    {i < conversationStages.length - 1 ? (
-                      <span className="text-xs text-subtle">→</span>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ol>
+            {/* Messages Stream */}
+            <div className="space-y-4 p-5 sm:p-6 bg-zinc-50/20 max-h-[460px] overflow-y-auto">
+              {active.messages.map((m, i) => (
+                <div
+                  key={i}
+                  className={m.from === "ai" ? "flex justify-start" : "flex justify-end"}
+                >
+                  {m.from === "ai" ? (
+                    <div className="max-w-[85%] rounded-2xl rounded-tl-xs border border-[#E5E7EB] bg-white p-4 shadow-2xs">
+                      <p className="mb-1 text-[0.625rem] font-semibold tracking-wider text-[#10B981]">
+                        CHECKON AI
+                      </p>
+                      <p className="text-sm leading-relaxed text-[#111111]">{m.text}</p>
+                    </div>
+                  ) : (
+                    <div className="max-w-[85%] rounded-2xl rounded-tr-xs bg-[#111111] px-4 py-3 text-sm leading-relaxed text-white shadow-2xs">
+                      {m.text}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
 
-          <div className="space-y-5 px-3 py-7 sm:px-6">
-            {active.messages.map((m, i) => (
-              <div key={i} className={m.from === "ai" ? "" : "flex justify-end"}>
-                {m.from === "ai" ? (
-                  <div className="max-w-[80%]">
-                    <p className="mb-1 text-[0.625rem] tracking-normal text-subtle">CALL2ME</p>
-                    <p className="text-sm leading-[1.8] text-foreground">{m.text}</p>
-                  </div>
-                ) : (
-                  <p className="max-w-[80%] rounded-lg bg-secondary px-4 py-2.5 text-sm leading-[1.7] text-body">
-                    {m.text}
-                  </p>
-                )}
-              </div>
-            ))}
-          </div>
-
+          {/* Action Bottom */}
           {active.status === "owner-review" ? (
-            <div className="flex flex-wrap gap-2.5 border-t border-border px-3 py-5 sm:px-6">
-              <Button variant="plain" className="h-12 rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground">
-                예약 확정
+            <div className="flex flex-wrap gap-3 border-t border-[#E5E7EB] p-4 sm:px-6 bg-zinc-50/50">
+              <Button
+                variant="plain"
+                className="h-11 rounded-full bg-[#111111] px-6 text-sm font-medium text-white transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-black hover:text-white shadow-xs hover:shadow-md"
+              >
+                예약 확정하기
               </Button>
-              <Button variant="plain" className="h-12 rounded-md border border-input px-6 text-sm font-medium text-foreground">
+              <Button
+                variant="plain"
+                className="h-11 rounded-full border border-[#E5E7EB] bg-white px-6 text-sm font-medium text-[#111111] transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-[#111111] hover:text-white hover:border-[#111111] shadow-2xs hover:shadow-sm"
+              >
                 다른 시간 제안
               </Button>
             </div>

@@ -22,7 +22,7 @@ const industries: Industry[] = [
     label: "1인 헤어샵",
     image: introHair,
     status: "시술 중",
-    booking: "16:00 커트 & 다운펌 예약 조율 완료",
+    booking: "16:00 커트 & 다운펌 예약 완료",
   },
   {
     key: "nail",
@@ -36,7 +36,7 @@ const industries: Industry[] = [
     label: "에스테틱",
     image: introEsthetic,
     status: "관리 중",
-    booking: "11:00 프리미엄 윤곽 케어 예약 완료",
+    booking: "11:00 윤곽 케어 예약 완료",
   },
   {
     key: "pt",
@@ -47,7 +47,7 @@ const industries: Industry[] = [
   },
 ];
 
-const lines = ["시술에 집중하는 동안,", "예약은", "끝나 있습니다."];
+const lines = ["시술에 집중하는 동안,", "예약은 끝나 있습니다."];
 
 interface IntroViewProps {
   onEnter?: () => void;
@@ -93,15 +93,15 @@ export function IntroView({ onEnter }: IntroViewProps) {
   if (!current) return null;
 
   return (
-    <div className="relative flex min-h-screen flex-col overflow-hidden bg-background">
+    <div className="relative flex min-h-screen flex-col justify-between overflow-x-hidden bg-background">
       {/* Full-bleed background: active industry photo, crossfading */}
       <div
-        className="pointer-events-none absolute inset-0"
+        className="pointer-events-none absolute inset-0 overflow-hidden"
         style={
           reduced
             ? undefined
             : {
-                transform: `translate3d(${parallax.x * -12}px, ${parallax.y * -8}px, 0) scale(1.05)`,
+                transform: `translate3d(${parallax.x * -10}px, ${parallax.y * -6}px, 0) scale(1.04)`,
                 transition: "transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1)",
               }
         }
@@ -119,8 +119,8 @@ export function IntroView({ onEnter }: IntroViewProps) {
           />
         ))}
         {/* Readability veil — light, keeps photos clearly visible */}
-        <div className="absolute inset-0 bg-gradient-to-b from-background/55 via-background/35 to-background/85" />
-        <div className="absolute inset-0 bg-gradient-to-r from-background/60 via-transparent to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-b from-background/70 via-background/45 to-background/90" />
+        <div className="absolute inset-0 bg-gradient-to-r from-background/75 via-background/30 to-transparent" />
       </div>
 
       {/* Top bar */}
@@ -129,16 +129,20 @@ export function IntroView({ onEnter }: IntroViewProps) {
           <Button
             variant="plain"
             onClick={onEnter}
-            aria-label="Call2Me 홈"
-            className="flex items-center gap-2.5 p-0 hover:opacity-80"
+            aria-label="CheckOn 홈"
+            className="flex items-center gap-2 p-0 hover:opacity-80 transition-opacity"
           >
             <LogoMark className="h-6 w-6" />
-            <span className="text-sm font-semibold tracking-normal text-foreground">CALL2ME</span>
+            <span className="text-base font-bold tracking-tight text-foreground">
+              Check<span className="text-[#10B981]">On</span>
+            </span>
           </Button>
         ) : (
-          <Link to="/" aria-label="Call2Me 홈" className="flex items-center gap-2.5">
+          <Link to="/" aria-label="CheckOn 홈" className="flex items-center gap-2">
             <LogoMark className="h-6 w-6" />
-            <span className="text-sm font-semibold tracking-normal text-foreground">CALL2ME</span>
+            <span className="text-base font-bold tracking-tight text-foreground">
+              Check<span className="text-[#10B981]">On</span>
+            </span>
           </Link>
         )}
 
@@ -146,182 +150,222 @@ export function IntroView({ onEnter }: IntroViewProps) {
           <Button
             variant="plain"
             onClick={onEnter}
-            className="text-[0.8125rem] text-subtle transition-colors hover:text-foreground"
+            className="text-[0.8125rem] font-medium text-subtle transition-colors hover:text-foreground"
           >
-            건너뛰기
+            홈으로 건너뛰기 →
           </Button>
         ) : (
           <Link
             to="/"
-            className="text-[0.8125rem] text-subtle transition-colors hover:text-foreground"
+            className="text-[0.8125rem] font-medium text-subtle transition-colors hover:text-foreground"
           >
-            건너뛰기
+            홈으로 건너뛰기 →
           </Link>
         )}
       </header>
 
-      {/* Main: copy left, interactive deck right */}
-      <main className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center gap-12 px-5 py-10 sm:px-8 lg:flex-row lg:items-center lg:gap-16">
-        {/* Copy */}
-        <div className="max-w-xl">
-          <p
-            className={`inline-flex items-center gap-2 border-b border-foreground/20 py-2 text-[0.75rem] font-medium tracking-normal text-foreground ${ready ? "intro-rise" : "opacity-0"}`}
-            style={{ animationDelay: "0.1s" }}
-          >
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full rounded-full bg-brand opacity-60" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-brand" />
-            </span>
-            1인 매장을 위한 실시간 예약 자동화
-          </p>
-          <h1 className="display-xl mt-7">
-            {lines.map((line, i) => (
-              <span key={line} className="block overflow-hidden pb-[0.12em]">
-                <span
-                  className={`block ${ready ? "intro-line" : "translate-y-full"}`}
-                  style={{ animationDelay: `${0.25 + i * 0.16}s` }}
-                >
-                  {line}
+      {/* Main content: Responsive Grid Layout for Mobile / Tablet / PC */}
+      <main className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-center px-5 py-6 sm:px-8 sm:py-10 lg:py-12">
+        <div className="grid w-full grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+          {/* Left Column: Copy & Actions (7 Cols on Desktop) */}
+          <div className="flex flex-col justify-center lg:col-span-7">
+            {/* Tag Badge */}
+            <div>
+              <p
+                className={`inline-flex items-center gap-2 rounded-full border border-foreground/15 bg-background/80 px-3.5 py-1 text-xs font-semibold tracking-normal text-foreground shadow-2xs backdrop-blur-xs ${
+                  ready ? "intro-rise" : "opacity-0"
+                }`}
+                style={{ animationDelay: "0.1s" }}
+              >
+                <span className="relative flex h-2 w-2 shrink-0">
+                  <span className="absolute inline-flex h-full w-full rounded-full bg-brand opacity-60" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-brand" />
                 </span>
-              </span>
-            ))}
-          </h1>
-          <p
-            className={`mt-7 max-w-sm text-base leading-[1.85] text-body ${ready ? "intro-rise" : "opacity-0"}`}
-            style={{ animationDelay: "0.85s" }}
-          >
-            대답만 하는 것이 아니라,
-            <br />
-            예약 업무를 끝내는 파트너.
-          </p>
-          <div
-            className={`mt-10 flex flex-col gap-3 sm:flex-row ${ready ? "intro-rise" : "opacity-0"}`}
-            style={{ animationDelay: "1.05s" }}
-          >
-            {onEnter ? (
-              <Button
-                variant="plain"
-                onClick={onEnter}
-                className="inline-flex h-14 items-center justify-center rounded-md bg-primary px-8 py-3.5 text-[0.9375rem] font-medium text-primary-foreground transition-opacity hover:opacity-90"
-              >
-                Call2Me 시작하기
-              </Button>
-            ) : (
-              <Link
-                to="/"
-                className="inline-flex h-14 items-center justify-center rounded-md bg-primary px-8 py-3.5 text-[0.9375rem] font-medium text-primary-foreground transition-opacity hover:opacity-90"
-              >
-                Call2Me 시작하기
-              </Link>
-            )}
-            <Link
-              to="/about"
-              className="inline-flex h-14 items-center justify-center rounded-md border border-foreground/20 bg-card/70 px-8 py-3.5 text-[0.9375rem] font-medium text-foreground transition-colors hover:border-foreground"
-            >
-              서비스 소개
-            </Link>
-          </div>
-        </div>
+                <span className="whitespace-nowrap">
+                  <strong className="font-bold">1인 매장·1인 사업자</strong>를 위한 실시간 예약
+                  자동화
+                </span>
+              </p>
+            </div>
 
-        {/* Interactive industry deck */}
-        <div
-          className={`w-full max-w-md lg:flex-1 ${ready ? "intro-rise" : "opacity-0"}`}
-          style={{ animationDelay: "0.6s" }}
-        >
-          <p className="mb-3 text-[0.75rem] font-medium tracking-normal text-subtle">
-            이런 샵에서 쓰고 있어요
-          </p>
-          <div className="flex gap-2.5">
-            {industries.map((ind, i) => {
-              const isActive = i === active;
-              return (
+            {/* Headline with clean wrap and safe overflow */}
+            <h1 className="mt-5 text-[2rem] sm:text-4xl lg:text-[2.85rem] font-bold tracking-tight text-[#111111] leading-[1.22] break-keep">
+              {lines.map((line, i) => (
+                <span key={line} className="block overflow-hidden pb-1">
+                  <span
+                    className={`block ${ready ? "intro-line" : "translate-y-full"}`}
+                    style={{ animationDelay: `${0.25 + i * 0.18}s` }}
+                  >
+                    {line}
+                  </span>
+                </span>
+              ))}
+            </h1>
+
+            {/* Description */}
+            <p
+              className={`mt-4 sm:mt-5 max-w-lg text-base sm:text-lg leading-[1.75] text-[#374151] break-keep ${
+                ready ? "intro-rise" : "opacity-0"
+              }`}
+              style={{ animationDelay: "0.85s" }}
+            >
+              대답만 하는 챗봇이 아니라,
+              <br className="hidden sm:inline" /> 매장 규칙에 맞춰 예약 조건을 조율하고 끝내는
+              파트너.
+            </p>
+
+            {/* CTA Buttons */}
+            <div
+              className={`mt-8 sm:mt-10 flex flex-col gap-3 sm:flex-row sm:items-center ${
+                ready ? "intro-rise" : "opacity-0"
+              }`}
+              style={{ animationDelay: "1.05s" }}
+            >
+              {onEnter ? (
                 <Button
                   variant="plain"
-                  key={ind.key}
-                  type="button"
-                  onMouseEnter={() => setActive(i)}
-                  onFocus={() => setActive(i)}
-                  onClick={() => setActive(i)}
-                  aria-pressed={isActive}
-                  className={`group relative min-w-0 overflow-hidden rounded-md p-0 text-left transition-all duration-500 ease-out ${
-                    isActive ? "flex-[3.2]" : "flex-[1]"
-                  } h-64 sm:h-80`}
+                  onClick={onEnter}
+                  className="inline-flex h-12 sm:h-13 w-full sm:w-auto items-center justify-center rounded-full bg-[#111111] px-8 text-[0.9375rem] font-medium text-white transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-black hover:text-white shadow-sm hover:shadow-md"
                 >
-                  <img
-                    src={ind.image}
-                    alt={ind.label}
-                    width={1024}
-                    height={1280}
-                    loading="lazy"
-                    className={`absolute inset-0 h-full w-full object-cover transition-transform duration-700 ${
-                      isActive && !reduced ? "scale-105" : "scale-100"
-                    }`}
-                  />
-                  <div
-                    className={`absolute inset-0 transition-colors duration-500 ${
-                      isActive
-                        ? "bg-gradient-to-t from-foreground/55 via-foreground/10 to-transparent"
-                        : "bg-foreground/25 group-hover:bg-foreground/15"
-                    }`}
-                  />
-                  {/* Label */}
-                  <span
-                    className={`absolute left-3 top-3 whitespace-nowrap rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold transition-colors duration-500 ${
-                      isActive ? "bg-card/90 text-foreground" : "bg-foreground/30 text-background"
-                    }`}
-                  >
-                    {ind.label}
-                  </span>
-                  {/* Live booking badge on active card */}
-                  <span
-                    className={`absolute inset-x-3 bottom-3 rounded-lg bg-card/90 p-3 transition-all duration-500 ${
-                      isActive ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
-                    }`}
-                  >
-                    <span className="flex items-center gap-1.5 text-[0.6875rem] font-semibold text-brand">
-                      <span className="h-1.5 w-1.5 rounded-full bg-brand" />
-                      {ind.status}
-                    </span>
-                    <span className="mt-1 block text-[0.8125rem] font-medium leading-snug text-foreground">
-                      {ind.booking}
-                    </span>
-                  </span>
+                  CheckOn 둘러보기
                 </Button>
-              );
-            })}
+              ) : (
+                <Link
+                  to="/"
+                  className="inline-flex h-12 sm:h-13 w-full sm:w-auto items-center justify-center rounded-full bg-[#111111] px-8 text-[0.9375rem] font-medium text-white transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-black hover:text-white shadow-sm hover:shadow-md"
+                >
+                  CheckOn 둘러보기
+                </Link>
+              )}
+
+              <Link
+                to="/experience"
+                className="inline-flex h-12 sm:h-13 w-full sm:w-auto items-center justify-center rounded-full border border-emerald-600/40 bg-emerald-50 px-8 text-[0.9375rem] font-semibold text-emerald-800 transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-emerald-600 hover:text-white hover:border-emerald-600 shadow-2xs hover:shadow-md"
+              >
+                AI 예약 체험하기 →
+              </Link>
+            </div>
           </div>
-          {/* Progress dots */}
-          <div className="mt-4 flex items-center gap-1.5">
-            {industries.map((ind, i) => (
-              <Button
-                variant="plain"
-                key={ind.key}
-                type="button"
-                aria-label={`${ind.label} 보기`}
-                onClick={() => setActive(i)}
-                className={`h-1.5 rounded-full transition-all duration-500 ${
-                  i === active
-                    ? "w-6 bg-foreground"
-                    : "w-1.5 bg-foreground/25 hover:bg-foreground/40"
-                }`}
-              />
-            ))}
-            <span className="ml-auto text-[0.75rem] text-subtle">
-              {current.label} · 지금 처리 중
-            </span>
+
+          {/* Right Column: Interactive Industry Deck (5 Cols on Desktop) */}
+          <div
+            className={`w-full lg:col-span-5 ${ready ? "intro-rise" : "opacity-0"}`}
+            style={{ animationDelay: "0.6s" }}
+          >
+            <div className="rounded-2xl border border-white/60 bg-white/60 p-4 sm:p-5 shadow-sm backdrop-blur-md">
+              <div className="mb-3 flex items-center justify-between">
+                <p className="text-xs font-semibold text-[#111111]">실제 샵 적용 사례</p>
+                <span className="text-[0.6875rem] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/60">
+                  {current.label} 시뮬레이션
+                </span>
+              </div>
+
+              {/* Cards Deck */}
+              <div className="flex gap-2 sm:gap-2.5">
+                {industries.map((ind, i) => {
+                  const isActive = i === active;
+                  return (
+                    <Button
+                      variant="plain"
+                      key={ind.key}
+                      type="button"
+                      onMouseEnter={() => setActive(i)}
+                      onFocus={() => setActive(i)}
+                      onClick={() => setActive(i)}
+                      aria-pressed={isActive}
+                      className={`group relative min-w-0 overflow-hidden rounded-xl p-0 text-left transition-all duration-500 ease-out ${
+                        isActive ? "flex-[3.5]" : "flex-[1]"
+                      } h-56 sm:h-72 lg:h-80`}
+                    >
+                      <img
+                        src={ind.image}
+                        alt={ind.label}
+                        width={1024}
+                        height={1280}
+                        loading="lazy"
+                        className={`absolute inset-0 h-full w-full object-cover transition-transform duration-700 ${
+                          isActive && !reduced ? "scale-105" : "scale-100"
+                        }`}
+                      />
+                      <div
+                        className={`absolute inset-0 transition-colors duration-500 ${
+                          isActive
+                            ? "bg-gradient-to-t from-black/75 via-black/20 to-transparent"
+                            : "bg-black/35 group-hover:bg-black/25"
+                        }`}
+                      />
+
+                      {/* Top Label Tag */}
+                      <span
+                        className={`absolute left-2.5 top-2.5 whitespace-nowrap rounded-md px-2 py-0.5 text-[0.625rem] sm:text-[0.6875rem] font-bold transition-all duration-300 ${
+                          isActive
+                            ? "bg-white text-[#111111] shadow-2xs"
+                            : "bg-black/50 text-white/90 backdrop-blur-xs"
+                        }`}
+                      >
+                        {ind.label}
+                      </span>
+
+                      {/* Live Booking Badge on Active Card */}
+                      <span
+                        className={`absolute inset-x-2 bottom-2 rounded-lg bg-white/95 p-2.5 sm:p-3 shadow-md backdrop-blur-sm transition-all duration-500 ${
+                          isActive
+                            ? "translate-y-0 opacity-100"
+                            : "translate-y-3 opacity-0 pointer-events-none"
+                        }`}
+                      >
+                        <span className="flex items-center gap-1.5 text-[0.6875rem] font-bold text-emerald-700">
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                          {ind.status}
+                        </span>
+                        <span className="mt-1 block text-xs sm:text-[0.8125rem] font-semibold leading-tight text-[#111111] break-keep">
+                          {ind.booking}
+                        </span>
+                      </span>
+                    </Button>
+                  );
+                })}
+              </div>
+
+              {/* Progress dots & Active label */}
+              <div className="mt-3.5 flex items-center gap-1.5 pt-1">
+                {industries.map((ind, i) => (
+                  <Button
+                    variant="plain"
+                    key={ind.key}
+                    type="button"
+                    aria-label={`${ind.label} 보기`}
+                    onClick={() => setActive(i)}
+                    className={`h-1.5 rounded-full transition-all duration-300 ${
+                      i === active ? "w-6 bg-[#111111]" : "w-1.5 bg-zinc-300 hover:bg-zinc-400"
+                    }`}
+                  />
+                ))}
+                <span className="ml-auto text-xs font-medium text-[#6B7280]">
+                  카드를 터치하거나 마우스를 올려보세요
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       </main>
 
-      {/* Bottom hint */}
+      {/* Bottom Footer Info */}
       <footer
-        className={`relative z-10 pb-8 text-center ${ready ? "intro-rise" : "opacity-0"}`}
+        className={`relative z-10 px-5 pb-6 pt-2 text-center sm:px-8 ${
+          ready ? "intro-rise" : "opacity-0"
+        }`}
         style={{ animationDelay: "1.3s" }}
       >
-        <p className="text-xs tracking-normal text-subtle">
-          1인 헤어 · 네일 · 에스테틱 · 개인 PT — 혼자 운영하는 모든 예약제 매장을 위해
+        <p className="text-xs text-[#6B7280] break-keep">
+          <span className="whitespace-nowrap">1인 헤어</span> ·{" "}
+          <span className="whitespace-nowrap">네일</span> ·{" "}
+          <span className="whitespace-nowrap">에스테틱</span> ·{" "}
+          <span className="whitespace-nowrap">개인 PT</span> —{" "}
+          <span className="whitespace-nowrap">1인 사업자 및 혼자 운영하는</span>{" "}
+          <span className="whitespace-nowrap">모든 매장을 위한 자동화 파트너</span>
         </p>
-        <p className="mt-2 text-[0.6875rem] text-subtle">Call2Me · 이선용</p>
+        <p className="mt-1 text-[0.6875rem] text-[#9CA3AF]">© 2026 CheckOn · 대표 이선용</p>
       </footer>
     </div>
   );

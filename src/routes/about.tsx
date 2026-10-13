@@ -7,13 +7,13 @@ export const Route = createFileRoute("/about")({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { title: "서비스 소개 — Call2Me" },
+      { title: "서비스 소개 — CheckOn" },
       {
         name: "description",
         content:
-          "Call2Me는 시술 중에도 고객 문의를 받고 예약 조건을 조율해 예약 직전까지 정리해두는 예약 서비스입니다.",
+          "CheckOn은 시술 중에도 고객 문의를 받고 예약 조건을 조율해 예약 직전까지 정리해두는 예약 파트너 서비스입니다.",
       },
-      { property: "og:title", content: "서비스 소개 — Call2Me" },
+      { property: "og:title", content: "서비스 소개 — CheckOn" },
       {
         property: "og:description",
         content: "시술 중에도 문의를 받고 예약 조건을 조율해두는 예약 서비스.",
@@ -44,41 +44,49 @@ const points = [
 
 function About() {
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col bg-white">
       <SiteHeader />
       <main className="flex-1">
         <section className="mx-auto max-w-5xl px-5 pt-20 pb-16 sm:px-8 sm:pt-28 sm:pb-20">
-          <p className="eyebrow">서비스 소개</p>
-          <h1 className="display-xl mt-6 max-w-2xl">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-600/20">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+            서비스 소개
+          </div>
+          <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-[#111111] mt-6 max-w-2xl leading-tight break-keep">
             시술에 집중하는 동안
             <br />
             예약은 정리되어 있습니다.
           </h1>
-          <p className="mt-7 max-w-lg text-base leading-[1.85] text-body sm:text-lg">
-            Call2Me는 고객 문의부터 예약 조건 조율까지 대신 처리하고, 원장님에게는 확인이 필요한
+          <p className="mt-7 max-w-lg text-base leading-[1.85] text-[#4B5563] sm:text-lg break-keep">
+            CheckOn은 고객 문의부터 예약 조건 조율까지 대신 처리하고, 원장님에게는 확인이 필요한
             것만 남깁니다.
           </p>
         </section>
 
-        <section className="border-t border-border">
+        <section className="border-t border-[#E5E7EB] bg-zinc-50/50">
           <div className="mx-auto grid max-w-5xl gap-x-16 gap-y-12 px-5 py-20 sm:grid-cols-2 sm:px-8 sm:py-24">
             {points.map((p) => (
-              <div key={p.title}>
-                <h2 className="text-xl font-medium">{p.title}</h2>
-                <p className="mt-3 text-sm leading-[1.85] text-body">{p.body}</p>
+              <div
+                key={p.title}
+                className="rounded-2xl border border-[#E5E7EB] bg-white p-6 shadow-2xs"
+              >
+                <h2 className="text-lg font-bold text-[#111111] break-keep">{p.title}</h2>
+                <p className="mt-3 text-sm leading-[1.85] text-[#4B5563] break-keep">{p.body}</p>
               </div>
             ))}
           </div>
         </section>
 
-        <section className="border-t border-border">
+        <section className="border-t border-[#E5E7EB]">
           <div className="mx-auto max-w-5xl px-5 py-20 sm:px-8 sm:py-24">
-            <h2 className="display-lg max-w-md">먼저 예약 경험을 확인해보세요.</h2>
+            <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-[#111111] max-w-md">
+              먼저 예약 경험을 확인해보세요.
+            </h2>
             <Link
-              to="/$shopSlug" params={{ shopSlug: "momonail" }}
-              className="mt-10 inline-flex h-14 items-center justify-center rounded-md bg-primary px-8 text-[0.9375rem] font-medium text-primary-foreground transition-opacity hover:opacity-90"
+              to="/experience"
+              className="mt-8 inline-flex h-12 items-center justify-center rounded-full bg-[#111111] px-8 text-[0.9375rem] font-medium text-white transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-black hover:text-white shadow-sm hover:shadow-md"
             >
-              예약하기
+              AI 예약 체험하기 →
             </Link>
           </div>
         </section>

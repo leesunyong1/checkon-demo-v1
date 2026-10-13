@@ -17,6 +17,7 @@ import {
   Smile,
 } from "lucide-react";
 import { useInView, usePrefersReducedMotion } from "./motion";
+import { LogoMark } from "@/components/Logo";
 
 type Msg = {
   id: number;
@@ -129,7 +130,6 @@ export function HeroDemo() {
     <div ref={containerRef} className="relative mx-auto w-full max-w-[400px]">
       {/* Outer Mobile Messenger Device Frame */}
       <div className="relative overflow-hidden rounded-[32px] border border-border/80 bg-card shadow-[0_20px_50px_rgba(0,0,0,0.08)] ring-1 ring-border/40 transition-shadow">
-        
         {/* iOS-style Top Status Bar */}
         <div className="flex items-center justify-between px-6 pt-3 pb-1 text-foreground">
           <span className="text-[0.6875rem] font-semibold tracking-tight tabular-nums">09:41</span>
@@ -168,13 +168,13 @@ export function HeroDemo() {
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
-              
-              {/* Profile Avatar with Live Indicator */}
+
+              {/* Profile Avatar with CheckOn Live Indicator */}
               <div className="relative">
-                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-soft font-display text-xs font-bold text-foreground ring-1 ring-brand/20">
-                  MN
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#111111] text-white ring-1 ring-black/10">
+                  <LogoMark className="h-5 w-5" inverted />
                 </div>
-                <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-card bg-brand" />
+                <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-card bg-[#10B981]" />
               </div>
 
               <div>
@@ -182,13 +182,13 @@ export function HeroDemo() {
                   <h3 className="text-[0.875rem] font-semibold tracking-tight text-foreground">
                     모모네일 MOMO NAIL
                   </h3>
-                  <span className="inline-flex items-center rounded-full bg-brand/10 px-1.5 py-0.2 text-[0.625rem] font-medium text-brand">
-                    공식 채널
+                  <span className="inline-flex items-center rounded-full bg-emerald-50 px-1.5 py-0.2 text-[0.625rem] font-medium text-emerald-700 ring-1 ring-emerald-600/20">
+                    체크온 연결
                   </span>
                 </div>
                 <p className="flex items-center gap-1 text-[0.6875rem] text-subtle">
-                  <span className="inline-block h-1.5 w-1.5 rounded-full bg-brand" />
-                  Call2Me AI 실시간 자동 응답 중
+                  <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+                  CheckOn 실시간 조건 조율 중
                 </p>
               </div>
             </div>
@@ -204,8 +204,7 @@ export function HeroDemo() {
         <div className="border-b border-border/60 bg-secondary/40 px-4 py-2.5 backdrop-blur-sm">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1 text-[0.6875rem] font-medium text-foreground">
-              <Calendar className="h-3 w-3 text-brand" />
-              토 9/27 실시간 예약 슬롯
+              <Calendar className="h-3 w-3 text-brand" />토 9/27 실시간 예약 슬롯
             </span>
             <span className="text-[0.625rem] text-subtle">
               {removalActive ? "제거 포함 (2시간 필요)" : "단독 시술 (1시간)"}
@@ -345,8 +344,8 @@ export function HeroDemo() {
                       <Sparkles className="h-3.5 w-3.5 text-brand" />
                       <span>[카카오 알림톡] 예약 확정 안내</span>
                     </div>
-                    <span className="rounded-full bg-brand px-2 py-0.5 text-[0.5625rem] font-semibold text-brand-foreground">
-                      Call2Me 실시간 승인
+                    <span className="rounded-full bg-[#10B981] px-2 py-0.5 text-[0.5625rem] font-semibold text-white">
+                      CheckOn 실시간 조율
                     </span>
                   </div>
 
@@ -357,13 +356,16 @@ export function HeroDemo() {
                         <h4 className="text-[0.9375rem] font-bold text-foreground">
                           젤네일 + 쏙오프(제거)
                         </h4>
-                        <p className="mt-0.5 text-[0.6875rem] text-subtle">
-                          모모네일 신사본점 · 1인 전담 시술
+                        <p className="mt-0.5 text-[0.6875rem] text-subtle break-keep">
+                          모모네일 신사본점 ·{" "}
+                          <span className="whitespace-nowrap">1인 전담 시술</span>
                         </p>
                       </div>
                       <div
                         className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors duration-500 ${
-                          isConfirmed ? "bg-brand text-brand-foreground" : "bg-secondary text-subtle"
+                          isConfirmed
+                            ? "bg-brand text-brand-foreground"
+                            : "bg-secondary text-subtle"
                         }`}
                       >
                         <CheckCheck className="h-4 w-4" />
@@ -387,9 +389,7 @@ export function HeroDemo() {
                       </div>
                       <div className="flex items-center justify-between border-t border-border/60 pt-2">
                         <span className="text-subtle">예상 결제 금액</span>
-                        <span className="font-bold text-foreground tabular-nums">
-                          ₩70,000
-                        </span>
+                        <span className="font-bold text-foreground tabular-nums">₩70,000</span>
                       </div>
                     </div>
 
@@ -457,7 +457,6 @@ export function HeroDemo() {
             </button>
           </div>
         </div>
-
       </div>
 
       {/* Floating Interactive Controls & Caption */}

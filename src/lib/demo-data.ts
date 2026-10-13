@@ -1,10 +1,5 @@
 export type ReservationStatus =
-  | "ai-coordinating"
-  | "coordinated"
-  | "smart-handoff"
-  | "owner-review"
-  | "done"
-  | "failed";
+  "ai-coordinating" | "coordinated" | "smart-handoff" | "owner-review" | "done" | "failed";
 
 export const statusLabel: Record<ReservationStatus, string> = {
   "ai-coordinating": "업무 파트너 조율 중",

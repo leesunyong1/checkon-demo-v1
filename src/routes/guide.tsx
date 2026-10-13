@@ -7,15 +7,15 @@ export const Route = createFileRoute("/guide")({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { title: "이용안내 — Call2Me" },
+      { title: "FAQ — CheckOn" },
       {
         name: "description",
-        content: "Call2Me 예약 방법, 예약금, 변경과 취소에 대한 안내입니다.",
+        content: "CheckOn 자주 묻는 질문(FAQ) 및 예약 안내입니다.",
       },
-      { property: "og:title", content: "이용안내 — Call2Me" },
+      { property: "og:title", content: "FAQ — CheckOn" },
       {
         property: "og:description",
-        content: "예약 방법, 예약금, 변경과 취소 안내.",
+        content: "자주 묻는 질문, 예약 방법, 예약금, 변경과 취소 안내.",
       },
     ],
   }),
@@ -47,32 +47,38 @@ const items = [
 
 function Guide() {
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col bg-white">
       <SiteHeader />
       <main className="flex-1">
         <section className="mx-auto max-w-5xl px-5 pt-20 pb-12 sm:px-8 sm:pt-28 sm:pb-16">
-          <p className="eyebrow">이용안내</p>
-          <h1 className="display-xl mt-6 max-w-xl">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-600/20">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+            FAQ
+          </div>
+          <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-[#111111] mt-6 max-w-xl leading-tight break-keep">
             예약 전에 자주 묻는 것들,
             <br />
             짧게 정리했습니다.
           </h1>
         </section>
 
-        <section className="border-t border-border">
-          <div className="mx-auto max-w-3xl px-5 sm:px-8">
+        <section className="border-t border-[#E5E7EB] bg-zinc-50/50 py-12 sm:py-16">
+          <div className="mx-auto max-w-3xl px-5 sm:px-8 space-y-4">
             {items.map((it) => (
-              <div key={it.q} className="border-b border-border py-9">
-                <h2 className="text-lg font-medium">{it.q}</h2>
-                <p className="mt-3 text-sm leading-[1.85] text-body">{it.a}</p>
+              <div
+                key={it.q}
+                className="rounded-2xl border border-[#E5E7EB] bg-white p-6 sm:p-7 shadow-2xs"
+              >
+                <h2 className="text-base sm:text-lg font-bold text-[#111111] break-keep">{it.q}</h2>
+                <p className="mt-2.5 text-sm leading-[1.8] text-[#4B5563] break-keep">{it.a}</p>
               </div>
             ))}
-            <div className="py-16">
+            <div className="pt-8 text-center sm:text-left">
               <Link
-                to="/$shopSlug" params={{ shopSlug: "momonail" }}
-                className="inline-flex h-14 items-center justify-center rounded-md bg-primary px-8 text-[0.9375rem] font-medium text-primary-foreground transition-opacity hover:opacity-90"
+                to="/experience"
+                className="inline-flex h-12 items-center justify-center rounded-full bg-[#111111] px-8 text-[0.9375rem] font-medium text-white transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-black hover:text-white shadow-sm hover:shadow-md"
               >
-                예약 시작하기
+                AI 예약 체험하기 →
               </Link>
             </div>
           </div>

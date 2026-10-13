@@ -157,7 +157,8 @@ export function BookingFlow({ shop }: { shop: Shop }) {
                 </dl>
                 {step === "confirmed" ? (
                   <p className="mt-7 border-t border-border pt-5 text-sm leading-[1.8] text-brand">
-                    원장님께 예약 확인을 요청했습니다. 확인되면 {name}님께 안내 메시지를 보내드릴게요.
+                    원장님께 예약 확인을 요청했습니다. 확인되면 {name}님께 안내 메시지를
+                    보내드릴게요.
                   </p>
                 ) : null}
               </div>
@@ -171,7 +172,10 @@ export function BookingFlow({ shop }: { shop: Shop }) {
           {step === "service" ? (
             <Options
               options={services.map((s) => s.name)}
-              onPick={(name) => { const selected = services.find((s) => s.name === name); if (selected) pickService(selected); }}
+              onPick={(name) => {
+                const selected = services.find((s) => s.name === name);
+                if (selected) pickService(selected);
+              }}
             />
           ) : null}
           {step === "date" ? <Options options={dates} onPick={pickDate} /> : null}
@@ -201,7 +205,8 @@ export function BookingFlow({ shop }: { shop: Shop }) {
                 placeholder="연락처"
                 className="h-12 w-full rounded-none border-0 border-b border-input bg-background px-0 text-base text-foreground outline-none placeholder:text-subtle focus:border-foreground"
               />
-              <Button variant="plain"
+              <Button
+                variant="plain"
                 type="submit"
                 disabled={!name.trim() || !phone.trim()}
                 className="h-14 w-full rounded-md bg-primary text-[0.9375rem] font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-40"
@@ -212,7 +217,8 @@ export function BookingFlow({ shop }: { shop: Shop }) {
           ) : null}
 
           {step === "confirmed" ? (
-            <Button variant="plain"
+            <Button
+              variant="plain"
               type="button"
               onClick={() => window.location.reload()}
               className="flex h-14 w-full items-center justify-center rounded-md border border-input text-[0.9375rem] font-medium text-foreground"
@@ -223,46 +229,56 @@ export function BookingFlow({ shop }: { shop: Shop }) {
 
           {step !== "summary" && step !== "confirmed" ? (
             <>
-            <div className="mt-4 flex gap-2 overflow-x-auto">
-              {[
-                ["빠른 예약", "가장 빠른 시간은 9월 30일 오후 3:00이에요. 위에서 시술을 골라주세요."],
-                ["가격 문의", "젤 네일 60,000원, 속눈썹 55,000원, 에스테틱 80,000원이에요. 제거는 10,000원 추가됩니다."],
-                ["매장 위치", "매장 위치는 예약이 정리되면 안내 메시지로 함께 보내드릴게요."],
-              ].map(([q, a]) => (
-                <Button variant="plain"
-                  key={q}
+              <div className="mt-4 flex gap-2 overflow-x-auto">
+                {[
+                  [
+                    "빠른 예약",
+                    "가장 빠른 시간은 9월 30일 오후 3:00이에요. 위에서 시술을 골라주세요.",
+                  ],
+                  [
+                    "가격 문의",
+                    "젤 네일 60,000원, 속눈썹 55,000원, 에스테틱 80,000원이에요. 제거는 10,000원 추가됩니다.",
+                  ],
+                  ["매장 위치", "매장 위치는 예약이 정리되면 안내 메시지로 함께 보내드릴게요."],
+                ].map(([q, a]) => (
+                  <Button
+                    variant="plain"
+                    key={q}
+                    type="button"
+                    onClick={() =>
+                      say({ from: "customer", text: q ?? "" }, { from: "ai", text: a ?? "" })
+                    }
+                    className="h-9 shrink-0 rounded-none border-0 border-b border-input bg-background px-4 text-sm text-body transition-colors hover:border-foreground"
+                  >
+                    {q}
+                  </Button>
+                ))}
+              </div>
+              <div className="mt-3 flex items-end gap-2">
+                <input
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") sendFreeText();
+                  }}
+                  placeholder="원하시는 내용을 편하게 적어주세요"
+                  className="h-13 min-h-[3.25rem] flex-1 rounded-none border-0 border-b border-input bg-background px-0 text-[0.9375rem] text-foreground outline-none placeholder:text-subtle focus:border-foreground"
+                />
+                <Button
+                  variant="plain"
                   type="button"
-                  onClick={() => say({ from: "customer", text: q ?? "" }, { from: "ai", text: a ?? "" })}
-                  className="h-9 shrink-0 rounded-none border-0 border-b border-input bg-background px-4 text-sm text-body transition-colors hover:border-foreground"
+                  onClick={sendFreeText}
+                  className="h-13 min-h-[3.25rem] rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground"
                 >
-                  {q}
+                  보내기
                 </Button>
-              ))}
-            </div>
-            <div className="mt-3 flex items-end gap-2">
-              <input
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") sendFreeText();
-                }}
-                placeholder="원하시는 내용을 편하게 적어주세요"
-                className="h-13 min-h-[3.25rem] flex-1 rounded-none border-0 border-b border-input bg-background px-0 text-[0.9375rem] text-foreground outline-none placeholder:text-subtle focus:border-foreground"
-              />
-              <Button variant="plain"
-                type="button"
-                onClick={sendFreeText}
-                className="h-13 min-h-[3.25rem] rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground"
-              >
-                보내기
-              </Button>
-            </div>
+              </div>
             </>
           ) : null}
         </div>
       </main>
       <p className="pb-6 text-center text-[0.6875rem] tracking-normal text-subtle">
-        Powered by Call2Me
+        Powered by CheckOn
       </p>
     </div>
   );
@@ -272,7 +288,8 @@ function Options({ options, onPick }: { options: string[]; onPick: (v: string) =
   return (
     <div className="flex flex-wrap gap-2.5">
       {options.map((o) => (
-        <Button variant="plain"
+        <Button
+          variant="plain"
           key={o}
           type="button"
           onClick={() => onPick(o)}

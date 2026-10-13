@@ -1,0 +1,185 @@
+export type MenuItem = {
+  id: string;
+  name: string;
+  price: number;
+  durationMinutes: number;
+  description: string;
+};
+
+export type AddonOption = {
+  id: string;
+  name: string;
+  price: number;
+  durationMinutes: number;
+};
+
+export type ShopInfo = {
+  name: string;
+  category: string;
+  location: string;
+  hours: string;
+  breakTime: string;
+  closedDay: string;
+  notice: string;
+};
+
+export const virtualShopInfo: ShopInfo = {
+  name: "모모네일 (MOMO NAIL) 신사본점",
+  category: "1인 전담 프리미엄 네일샵",
+  location: "서울 강남구 신사동 540-1 2층",
+  hours: "10:00 ~ 20:00 (마지막 시술 시작 18:30)",
+  breakTime: "13:00 ~ 14:00 (점심 및 기구 소독 시간)",
+  closedDay: "매주 일요일 정기 휴무",
+  notice: "1:1 꼼꼼 시술을 위해 100% 예약제로 운영되며, 예약 슬롯 단위로 조율됩니다.",
+};
+
+export const virtualMenuItems: MenuItem[] = [
+  {
+    id: "gel-basic",
+    name: "기본 젤네일 (원톤)",
+    price: 50000,
+    durationMinutes: 60,
+    description: "컬러 2회 도포 + 큐티클 오버레이 케어 포함",
+  },
+  {
+    id: "art-month",
+    name: "이달의 아트",
+    price: 70000,
+    durationMinutes: 90,
+    description: "시즌 맞춤 디자인 아트 10종 중 택1",
+  },
+  {
+    id: "french-gradation",
+    name: "프렌치 / 그라데이션",
+    price: 65000,
+    durationMinutes: 80,
+    description: "깔끔하고 세련된 프렌치 또는 그러데이션",
+  },
+  {
+    id: "care-basic",
+    name: "기본 네일 케어",
+    price: 30000,
+    durationMinutes: 40,
+    description: "쉐입 정리 + 큐티클 제거 + 프리미엄 영양제 도포 (젤 미포함)",
+  },
+  {
+    id: "pedi-gel",
+    name: "패디 기본 젤",
+    price: 60000,
+    durationMinutes: 70,
+    description: "발톱 쉐입 정리 + 큐티클 케어 + 원톤 젤",
+  },
+];
+
+export const virtualAddonOptions: AddonOption[] = [
+  {
+    id: "removal-other",
+    name: "타샵 쏙오프 (젤 제거)",
+    price: 15000,
+    durationMinutes: 30,
+  },
+  {
+    id: "removal-self",
+    name: "자샵 쏙오프 (젤 제거)",
+    price: 10000,
+    durationMinutes: 20,
+  },
+  {
+    id: "addon-parts",
+    name: "파츠 / 스톤 추가",
+    price: 10000,
+    durationMinutes: 15,
+  },
+  {
+    id: "addon-callus",
+    name: "굳은살 케어 추가",
+    price: 15000,
+    durationMinutes: 20,
+  },
+];
+
+// 가상 이미 예약된 스케줄 (오늘 / 내일)
+export const virtualBookedSlots = {
+  today: [
+    { start: "11:00", end: "12:00", customer: "김*진", menu: "기본 젤네일" },
+    { start: "14:00", end: "15:30", customer: "박*연", menu: "이달의 아트" },
+    { start: "16:30", end: "17:30", customer: "이*은", menu: "기본 젤네일" },
+  ],
+  tomorrow: [
+    { start: "10:00", end: "11:30", customer: "최*아", menu: "이달의 아트" },
+    { start: "14:30", end: "16:00", customer: "정*원", menu: "프렌치 젤" },
+    { start: "17:00", end: "18:30", customer: "한*미", menu: "젤네일+제거" },
+  ],
+};
+
+// 영업 시간 기본 슬롯 (10:00 ~ 18:30)
+export const allBusinessSlots = [
+  "10:00",
+  "10:30",
+  "11:00",
+  "11:30",
+  "12:00",
+  // 13:00~14:00 브레이크타임 제외
+  "14:00",
+  "14:30",
+  "15:00",
+  "15:30",
+  "16:00",
+  "16:30",
+  "17:00",
+  "17:30",
+  "18:00",
+  "18:30",
+];
+
+export type BookingSummaryData = {
+  customerName?: string | undefined;
+  menuName?: string | undefined;
+  addons?: string[] | undefined;
+  date?: string | undefined;
+  time?: string | undefined;
+  durationMinutes?: number | undefined;
+  totalPrice?: number | undefined;
+  isComplete: boolean;
+  notes?: string | undefined;
+};
+
+/**
+ * 특정 날짜에 가능한 슬롯 반환
+ */
+export function getAvailableSlotsForDay(day: "today" | "tomorrow" | string): string[] {
+  if (day.includes("일요일") || day.toLowerCase().includes("sun")) {
+    return []; // 휴무일
+  }
+
+  const booked =
+    day.includes("내일") || day.includes("tomorrow")
+      ? virtualBookedSlots.tomorrow
+      : virtualBookedSlots.today;
+
+  // 예약된 시간대와 겹치지 않는 슬롯 필터링
+  return allBusinessSlots.filter((slot) => {
+    // 13:00~14:00 브레이크
+    const parts = slot.split(":");
+    const h = Number(parts[0] ?? 0);
+    const m = Number(parts[1] ?? 0);
+    const timeVal = h * 60 + m;
+    if (timeVal >= 13 * 60 && timeVal < 14 * 60) return false;
+
+    // 예약 충돌 확인
+    for (const b of booked) {
+      const startParts = b.start.split(":");
+      const endParts = b.end.split(":");
+      const sh = Number(startParts[0] ?? 0);
+      const sm = Number(startParts[1] ?? 0);
+      const eh = Number(endParts[0] ?? 0);
+      const em = Number(endParts[1] ?? 0);
+      const startVal = sh * 60 + sm;
+      const endVal = eh * 60 + em;
+      if (timeVal >= startVal && timeVal < endVal) {
+        return false;
+      }
+    }
+    return true;
+  });
+}

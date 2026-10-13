@@ -30,7 +30,8 @@ export function StepsSection() {
         <div className="mt-16 grid gap-12 lg:grid-cols-[1fr_420px] lg:gap-20">
           <div className="divide-y divide-border border-y border-border">
             {steps.map((s, i) => (
-              <Button variant="plain"
+              <Button
+                variant="plain"
                 key={s.n}
                 type="button"
                 onMouseEnter={() => setHover(i)}
@@ -52,7 +53,9 @@ export function StepsSection() {
                   <span
                     className={`grid transition-all duration-500 ${active === i ? "mt-3 grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
                   >
-                    <span className="overflow-hidden text-sm leading-[1.8] text-body">{s.body}</span>
+                    <span className="overflow-hidden text-sm leading-[1.8] text-body">
+                      {s.body}
+                    </span>
                   </span>
                 </span>
               </Button>
@@ -138,7 +141,7 @@ export function WorkflowSection() {
         className="mx-auto grid max-w-6xl gap-16 px-5 py-24 sm:px-8 sm:py-32 lg:grid-cols-2 lg:items-center"
       >
         <Reveal>
-          <p className="eyebrow">Call2Me</p>
+          <p className="eyebrow">CheckOn</p>
           <h2 className="display-xl mt-6">
             대답만 하는 것이 아니라,
             <br />
@@ -216,7 +219,7 @@ export function EngineSection() {
             </dl>
           </Node>
           <Arrow on={i >= 2} />
-          <Node label="Call2Me Engine · 결정" on={i >= 2}>
+          <Node label="CheckOn Engine · 결정" on={i >= 2}>
             <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
               {engine.map((e, k) => (
                 <li key={e} className="flex items-center gap-2">
@@ -466,7 +469,9 @@ export function AdminPreviewSection() {
               })}
             </ul>
           </div>
-          <p className="mt-4 text-xs text-subtle">항목에 마우스를 올리면 상태가 바뀌는 흐름을 볼 수 있어요.</p>
+          <p className="mt-4 text-xs text-subtle">
+            항목에 마우스를 올리면 상태가 바뀌는 흐름을 볼 수 있어요.
+          </p>
         </Reveal>
       </div>
     </section>
@@ -476,8 +481,16 @@ export function AdminPreviewSection() {
 /* ---------- 08 For who ---------- */
 
 const verticals = [
-  { name: "1인 네일샵", q: "제거 포함하면 얼마나 걸려요?", a: "제거 포함 약 2시간이에요. 오늘은 17:30이 가능합니다." },
-  { name: "1인 속눈썹샵", q: "리터치 가능한 시간이 있을까요?", a: "지난 시술 3주 이내라 리터치로 안내드려요. 내일 11:00 가능합니다." },
+  {
+    name: "1인 네일샵",
+    q: "제거 포함하면 얼마나 걸려요?",
+    a: "제거 포함 약 2시간이에요. 오늘은 17:30이 가능합니다.",
+  },
+  {
+    name: "1인 속눈썹샵",
+    q: "리터치 가능한 시간이 있을까요?",
+    a: "지난 시술 3주 이내라 리터치로 안내드려요. 내일 11:00 가능합니다.",
+  },
   {
     name: "1인 에스테틱샵",
     q: "등 관리 받고 얼굴 관리도 같이 가능할까요?",
@@ -494,10 +507,14 @@ export function ForWhoSection() {
       <div className="mx-auto grid max-w-6xl gap-14 px-5 py-24 sm:px-8 sm:py-32 lg:grid-cols-2">
         <Reveal>
           <p className="eyebrow">Who is it for</p>
-          <h2 className="display-lg mt-5">예약 문의가 많은 1인 뷰티샵을 위해.</h2>
+          <h2 className="display-lg mt-5 break-keep">
+            예약 문의가 많은 <span className="whitespace-nowrap">1인 뷰티샵·1인 사업자</span>를
+            위해.
+          </h2>
           <div className="mt-10 flex flex-col">
             {verticals.map((x, k) => (
-              <Button variant="plain"
+              <Button
+                variant="plain"
                 key={x.name}
                 type="button"
                 onMouseEnter={() => setV(k)}
@@ -505,7 +522,7 @@ export function ForWhoSection() {
                 onClick={() => setV(k)}
                 className={`flex h-auto items-center justify-between rounded-none border-b border-input px-0 py-5 text-left text-2xl font-medium transition-colors ${k === v ? "text-foreground" : "text-subtle"}`}
               >
-                {x.name}
+                <span className="whitespace-nowrap">{x.name}</span>
                 <span
                   className={`h-2 w-2 rounded-full bg-brand transition-opacity ${k === v ? "opacity-100" : "opacity-0"}`}
                 />

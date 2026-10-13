@@ -1,83 +1,186 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { formatPrice, menuItems } from "@/lib/demo-data";
 
 export const Route = createFileRoute("/admin/settings")({
-  head: () => ({ meta: [
-    { title: "설정 — Call2Me 사업자" },
-    { name: "description", content: "영업시간, 예약 간격과 메뉴를 관리합니다." },
-    { property: "og:title", content: "설정 — Call2Me 사업자" },
-    { property: "og:description", content: "가게 규칙과 메뉴를 한 화면에서 설정합니다." },
-    { property: "og:type", content: "website" },
-    { name: "twitter:card", content: "summary_large_image" },
-    { name: "robots", content: "noindex" },
-  ] }),
+  head: () => ({
+    meta: [
+      { title: "매장 규칙 및 설정 — CheckOn 사업자" },
+      { name: "description", content: "영업시간, 예약 간격과 메뉴를 관리합니다." },
+      { property: "og:title", content: "매장 규칙 및 설정 — CheckOn 사업자" },
+      { property: "og:description", content: "가게 규칙과 메뉴를 한 화면에서 설정합니다." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
   component: Settings,
 });
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
-  return <div>
-    <div className="flex min-h-11 items-end justify-between gap-3">
-      <span className="pb-2 text-[0.9375rem] font-medium text-foreground">{label}</span>
-      <div className="flex shrink-0 items-center gap-2">{children}</div>
+function Field({
+  label,
+  hint,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="py-3.5 border-b border-[#F3F4F6] last:border-b-0">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <span className="text-sm font-semibold text-[#111111]">{label}</span>
+          {hint && <p className="text-xs text-[#6B7280] mt-0.5">{hint}</p>}
+        </div>
+        <div className="flex shrink-0 items-center gap-2">{children}</div>
+      </div>
     </div>
-    {hint && <p className="editorial-caption mt-2">{hint}</p>}
-  </div>;
+  );
 }
 
 function Settings() {
-  return <div className="editorial-page max-w-3xl">
-    <header className="mb-10">
-      <h1 className="display-lg">설정</h1>
-      <p className="mt-3 text-sm leading-relaxed text-body">고객에게 안내할 운영 규칙과 메뉴 정보를<br />정밀하게 구성합니다.</p>
-    </header>
-    <section>
-      <h2 className="editorial-section-title eyebrow">운영 설정</h2>
-      <div className="mt-6 space-y-5">
-        <Field label="영업시간">
-          <input aria-label="영업 시작 시간" className="editorial-input" defaultValue="10:00" />
-          <span className="text-subtle">—</span>
-          <input aria-label="영업 종료 시간" className="editorial-input" defaultValue="20:00" />
-        </Field>
-        <Field label="브레이크타임">
-          <input aria-label="브레이크 시작 시간" className="editorial-input" defaultValue="13:00" />
-          <span className="text-subtle">—</span>
-          <input aria-label="브레이크 종료 시간" className="editorial-input" defaultValue="14:00" />
-        </Field>
-        <Field label="예약 간격" hint="고객에게 노출되는 예약 단위입니다.">
-          <input aria-label="예약 간격" className="editorial-input" defaultValue="15분" />
-        </Field>
-        <Field label="버퍼 타임" hint="시술 사이 정리를 위한 최소 확보 시간입니다.">
-          <input aria-label="버퍼 타임" className="editorial-input" defaultValue="10분" />
-        </Field>
-        <Field label="신규 고객 예약금">
-          <label className="flex h-11 items-center gap-3 text-sm text-body">필수
-            <input type="checkbox" aria-label="신규 고객 예약금 필수" defaultChecked className="size-5 accent-primary" />
-          </label>
-        </Field>
-        <div className="pt-2">
-          <p className="editorial-caption mb-3">휴무일 선택</p>
-          <div className="grid grid-cols-7 gap-1">
-            {["월", "화", "수", "목", "금", "토", "일"].map(d => <Button key={d} variant="plain" type="button" className={`h-11 rounded-none border p-0 ${d === "일" ? "border-foreground bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground" : "border-border text-body hover:border-input"}`}>{d}</Button>)}
+  const [closedDay, setClosedDay] = useState("일");
+  const [saved, setSaved] = useState(false);
+
+  return (
+    <div className="max-w-3xl space-y-8 animate-in fade-in duration-300">
+      <div className="border-b border-[#E5E7EB] pb-5">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111111]">
+          매장 규칙 및 설정
+        </h1>
+        <p className="mt-1 text-sm text-[#6B7280]">
+          고객에게 자동 안내할 운영 규칙과 메뉴 정보를 설정합니다.
+        </p>
+      </div>
+
+      {/* Operating Rules Section */}
+      <div className="rounded-2xl border border-[#E5E7EB] bg-white p-5 sm:p-7 shadow-2xs space-y-4">
+        <h2 className="text-base font-bold text-[#111111] border-b border-[#E5E7EB] pb-3">
+          운영 시간 및 예약 규칙
+        </h2>
+
+        <div>
+          <Field label="영업시간" hint="예약 가능한 시작과 종료 시간입니다.">
+            <input
+              aria-label="영업 시작 시간"
+              className="h-10 w-20 rounded-lg border border-[#E5E7EB] bg-white text-center text-sm font-semibold text-[#111111] focus:border-[#111111] focus:outline-none"
+              defaultValue="10:00"
+            />
+            <span className="text-[#9CA3AF]">—</span>
+            <input
+              aria-label="영업 종료 시간"
+              className="h-10 w-20 rounded-lg border border-[#E5E7EB] bg-white text-center text-sm font-semibold text-[#111111] focus:border-[#111111] focus:outline-none"
+              defaultValue="20:00"
+            />
+          </Field>
+
+          <Field label="브레이크타임" hint="휴게 및 식사 시간으로 예약이 제외됩니다.">
+            <input
+              aria-label="브레이크 시작 시간"
+              className="h-10 w-20 rounded-lg border border-[#E5E7EB] bg-white text-center text-sm font-semibold text-[#111111] focus:border-[#111111] focus:outline-none"
+              defaultValue="13:00"
+            />
+            <span className="text-[#9CA3AF]">—</span>
+            <input
+              aria-label="브레이크 종료 시간"
+              className="h-10 w-20 rounded-lg border border-[#E5E7EB] bg-white text-center text-sm font-semibold text-[#111111] focus:border-[#111111] focus:outline-none"
+              defaultValue="14:00"
+            />
+          </Field>
+
+          <Field label="예약 간격" hint="고객에게 안내할 예약 슬롯 단위입니다.">
+            <input
+              aria-label="예약 간격"
+              className="h-10 w-20 rounded-lg border border-[#E5E7EB] bg-white text-center text-sm font-semibold text-[#111111] focus:border-[#111111] focus:outline-none"
+              defaultValue="15분"
+            />
+          </Field>
+
+          <Field label="버퍼 타임" hint="시술 사이 위생 관리 및 정리 시간입니다.">
+            <input
+              aria-label="버퍼 타임"
+              className="h-10 w-20 rounded-lg border border-[#E5E7EB] bg-white text-center text-sm font-semibold text-[#111111] focus:border-[#111111] focus:outline-none"
+              defaultValue="10분"
+            />
+          </Field>
+
+          <Field label="신규 고객 예약금" hint="노쇼 방지를 위한 필수 예약금 안내입니다.">
+            <label className="flex items-center gap-2 text-sm text-[#111111] font-medium cursor-pointer">
+              <input
+                type="checkbox"
+                aria-label="신규 고객 예약금 필수"
+                defaultChecked
+                className="size-4.5 rounded accent-[#10B981]"
+              />
+              필수 안내
+            </label>
+          </Field>
+
+          <div className="pt-3">
+            <p className="text-sm font-semibold text-[#111111]">정기 휴무일</p>
+            <p className="text-xs text-[#6B7280] mb-3">휴무일에는 예약 제안이 생성되지 않습니다.</p>
+            <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+              {["월", "화", "수", "목", "금", "토", "일"].map((d) => (
+                <Button
+                  key={d}
+                  variant="plain"
+                  type="button"
+                  onClick={() => setClosedDay(d)}
+                  className={`h-10 rounded-xl text-xs font-semibold transition-all ${
+                    closedDay === d
+                      ? "bg-[#111111] text-white shadow-xs"
+                      : "border border-[#E5E7EB] bg-white text-[#4B5563] hover:border-[#111111]"
+                  }`}
+                >
+                  {d}
+                </Button>
+              ))}
+            </div>
           </div>
         </div>
       </div>
-    </section>
-    <section className="mt-10">
-      <div className="editorial-section-title flex items-end justify-between">
-        <h2 className="eyebrow">메뉴 구성</h2>
-        <Button variant="plain" className="h-auto p-0 text-xs font-semibold text-subtle">메뉴 추가</Button>
+
+      {/* Menu Management Section */}
+      <div className="rounded-2xl border border-[#E5E7EB] bg-white p-5 sm:p-7 shadow-2xs">
+        <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-3">
+          <h2 className="text-base font-bold text-[#111111]">메뉴 및 시술 항목</h2>
+          <Button
+            variant="plain"
+            className="h-8 rounded-full border border-[#E5E7EB] px-3.5 text-xs font-medium text-[#111111] hover:border-[#111111]"
+          >
+            + 메뉴 추가
+          </Button>
+        </div>
+
+        <ul className="divide-y divide-[#F3F4F6] mt-1">
+          {menuItems.map((m) => (
+            <li key={m.name} className="flex items-center justify-between py-3.5">
+              <span className="text-sm font-semibold text-[#111111]">{m.name}</span>
+              <div className="text-right">
+                <p className="text-sm font-bold tabular-nums text-[#111111]">
+                  {formatPrice(m.price)}
+                </p>
+                <p className="text-xs text-[#6B7280] tabular-nums">{m.minutes}분 소요</p>
+              </div>
+            </li>
+          ))}
+        </ul>
       </div>
-      <ul className="divide-y divide-border">
-        {menuItems.map(m => <li key={m.name} className="flex items-start justify-between gap-3 py-4">
-          <span className="text-[0.9375rem] text-foreground">{m.name}</span>
-          <div className="shrink-0 text-right tabular-nums">
-            <p className="text-[0.9375rem] font-medium text-foreground">{formatPrice(m.price)}</p>
-            <p className="editorial-caption mt-1">{m.minutes}분</p>
-          </div>
-        </li>)}
-      </ul>
-    </section>
-    <div className="mt-10 pt-4"><Button className="h-13 w-full rounded-none font-semibold">설정 저장하기</Button></div>
-  </div>;
+
+      {/* Submit Button */}
+      <div>
+        <Button
+          onClick={() => {
+            setSaved(true);
+            setTimeout(() => setSaved(false), 2000);
+          }}
+          className="h-12 w-full rounded-full bg-[#111111] text-sm font-semibold text-white transition-all duration-200 ease-out hover:scale-[1.02] active:scale-[0.98] hover:bg-black hover:text-white shadow-sm hover:shadow-md"
+        >
+          {saved ? "설정이 저장되었습니다 ✓" : "설정 저장하기"}
+        </Button>
+      </div>
+    </div>
+  );
 }

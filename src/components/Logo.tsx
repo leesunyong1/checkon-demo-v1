@@ -1,56 +1,92 @@
 type LogoProps = {
   className?: string;
   withWordmark?: boolean;
+  inverted?: boolean;
+  size?: "sm" | "md" | "lg";
 };
 
 /**
- * C2M monogram: a clear C, a geometric 2, an M, and the brand dot.
- * Drawn with straight strokes and one arc so it never reads as 8 or ∞.
+ * CheckOn brand mark:
+ * Bold 'C' arc with an emerald green checkmark (#10B981) inside.
+ * Faithfully matches the CheckOn brand identity.
  */
-export function LogoMark({ className }: { className?: string }) {
+export function LogoMark({
+  className = "h-7 w-7",
+  inverted = false,
+}: {
+  className?: string;
+  inverted?: boolean;
+}) {
   return (
     <svg
-      viewBox="0 0 64 32"
+      viewBox="0 0 32 32"
       role="img"
-      aria-label="Call2Me"
-      className={className}
+      aria-label="CheckOn"
+      className={`shrink-0 ${className}`}
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
     >
-      {/* C */}
+      {/* C Arc */}
       <path
-        d="M16 7.5a9 9 0 1 0 0 17"
-        stroke="currentColor"
-        strokeWidth="3"
-        strokeLinecap="square"
+        d="M 23.5 10.2 A 10.5 10.5 0 1 0 23.5 21.8"
+        stroke={inverted ? "#FFFFFF" : "currentColor"}
+        strokeWidth="3.6"
+        strokeLinecap="round"
       />
-      {/* 2 */}
+      {/* Green Checkmark */}
       <path
-        d="M23 9.5c0-2 1.9-3.5 4.2-3.5 2.4 0 4.3 1.6 4.3 3.7 0 1.5-.9 2.6-2.4 4L23 20.5v0h8.8"
-        stroke="currentColor"
-        strokeWidth="3"
-        strokeLinecap="square"
+        d="M 11.5 16.2 L 15.2 19.8 L 21.8 12.2"
+        stroke="#10B981"
+        strokeWidth="3.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
-      {/* M */}
-      <path
-        d="M38 25V7.5l7 9.5 7-9.5V25"
-        stroke="currentColor"
-        strokeWidth="3"
-        strokeLinecap="square"
-      />
-      {/* brand dot */}
-      <circle cx="58" cy="24" r="2.6" fill="var(--color-brand)" />
     </svg>
   );
 }
 
-export function Logo({ className, withWordmark = true }: LogoProps) {
+/**
+ * CheckOn squircle badge variation (as seen in Logo Variations guide)
+ */
+export function LogoBadge({
+  className = "h-10 w-10",
+  dark = false,
+}: {
+  className?: string;
+  dark?: boolean;
+}) {
   return (
-    <span className={`inline-flex items-center gap-2.5 text-foreground ${className ?? ""}`}>
-      <LogoMark className="h-5 w-auto sm:h-6" />
+    <div
+      className={`flex items-center justify-center rounded-2xl p-2 transition-transform ${
+        dark
+          ? "bg-[#111111] text-white shadow-md ring-1 ring-white/10"
+          : "bg-white text-[#111111] shadow-md ring-1 ring-black/5"
+      } ${className}`}
+    >
+      <LogoMark className="h-full w-full" inverted={dark} />
+    </div>
+  );
+}
+
+export function Logo({
+  className = "",
+  withWordmark = true,
+  inverted = false,
+  size = "md",
+}: LogoProps) {
+  const markSize = size === "sm" ? "h-6 w-6" : size === "lg" ? "h-8 w-8" : "h-7 w-7";
+  const textSize = size === "sm" ? "text-base" : size === "lg" ? "text-xl" : "text-lg";
+
+  return (
+    <span
+      className={`inline-flex items-center gap-2.5 font-sans font-bold tracking-tight select-none ${
+        inverted ? "text-white" : "text-foreground"
+      } ${className}`}
+    >
+      <LogoMark className={markSize} inverted={inverted} />
       {withWordmark ? (
-        <span className="text-[0.8125rem] font-semibold tracking-[0.2em] text-foreground">
-          CALL2ME
+        <span className={`${textSize} font-bold tracking-tight leading-none`}>
+          Check<span className="text-[#10B981]">On</span>
         </span>
       ) : null}
     </span>

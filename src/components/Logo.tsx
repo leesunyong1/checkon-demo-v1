@@ -1,3 +1,6 @@
+import checkonLogo from "@/assets/checkon-logo.png";
+import checkonLogoWhite from "@/assets/checkon-logo-white.png";
+
 type LogoProps = {
   className?: string;
   withWordmark?: boolean;
@@ -7,8 +10,8 @@ type LogoProps = {
 
 /**
  * CheckOn brand mark:
- * Bold 'C' arc with an emerald green checkmark (#10B981) inside.
- * Faithfully matches the CheckOn brand identity.
+ * Uses the ultra-high-definition official brand logo asset.
+ * Bold charcoal 'C' with emerald-green checkmark.
  */
 export function LogoMark({
   className = "h-7 w-7",
@@ -18,35 +21,19 @@ export function LogoMark({
   inverted?: boolean;
 }) {
   return (
-    <svg
-      viewBox="0 0 32 32"
-      role="img"
-      aria-label="CheckOn"
-      className={`shrink-0 ${className}`}
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      {/* C Arc */}
-      <path
-        d="M 23.5 10.2 A 10.5 10.5 0 1 0 23.5 21.8"
-        stroke={inverted ? "#FFFFFF" : "currentColor"}
-        strokeWidth="3.6"
-        strokeLinecap="round"
-      />
-      {/* Green Checkmark */}
-      <path
-        d="M 11.5 16.2 L 15.2 19.8 L 21.8 12.2"
-        stroke="#10B981"
-        strokeWidth="3.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+    <img
+      src={inverted ? checkonLogoWhite : checkonLogo}
+      alt="CheckOn Logo"
+      width={128}
+      height={128}
+      loading="eager"
+      className={`shrink-0 object-contain select-none ${className}`}
+    />
   );
 }
 
 /**
- * CheckOn squircle badge variation (as seen in Logo Variations guide)
+ * CheckOn squircle badge variation
  */
 export function LogoBadge({
   className = "h-10 w-10",
@@ -57,7 +44,7 @@ export function LogoBadge({
 }) {
   return (
     <div
-      className={`flex items-center justify-center rounded-2xl p-2 transition-transform ${
+      className={`flex items-center justify-center rounded-2xl p-1.5 transition-transform ${
         dark
           ? "bg-[#111111] text-white shadow-md ring-1 ring-white/10"
           : "bg-white text-[#111111] shadow-md ring-1 ring-black/5"
@@ -74,12 +61,13 @@ export function Logo({
   inverted = false,
   size = "md",
 }: LogoProps) {
-  const markSize = size === "sm" ? "h-6 w-6" : size === "lg" ? "h-8 w-8" : "h-7 w-7";
-  const textSize = size === "sm" ? "text-base" : size === "lg" ? "text-xl" : "text-lg";
+  const markSize = size === "sm" ? "h-6 w-6" : size === "lg" ? "h-8.5 w-8.5" : "h-7.5 w-7.5";
+  const textSize =
+    size === "sm" ? "text-[0.9375rem]" : size === "lg" ? "text-xl" : "text-[1.125rem]";
 
   return (
     <span
-      className={`inline-flex items-center gap-2.5 font-sans font-bold tracking-tight select-none ${
+      className={`inline-flex items-center gap-1.5 font-sans font-bold tracking-tight select-none ${
         inverted ? "text-white" : "text-foreground"
       } ${className}`}
     >

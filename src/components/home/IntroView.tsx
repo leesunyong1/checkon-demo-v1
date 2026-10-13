@@ -130,16 +130,16 @@ export function IntroView({ onEnter }: IntroViewProps) {
             variant="plain"
             onClick={onEnter}
             aria-label="CheckOn 홈"
-            className="flex items-center gap-2 p-0 hover:opacity-80 transition-opacity"
+            className="flex items-center gap-1.5 p-0 hover:opacity-80 transition-opacity"
           >
-            <LogoMark className="h-6 w-6" />
+            <LogoMark className="h-6.5 w-6.5" />
             <span className="text-base font-bold tracking-tight text-foreground">
               Check<span className="text-[#10B981]">On</span>
             </span>
           </Button>
         ) : (
-          <Link to="/" aria-label="CheckOn 홈" className="flex items-center gap-2">
-            <LogoMark className="h-6 w-6" />
+          <Link to="/" aria-label="CheckOn 홈" className="flex items-center gap-1.5">
+            <LogoMark className="h-6.5 w-6.5" />
             <span className="text-base font-bold tracking-tight text-foreground">
               Check<span className="text-[#10B981]">On</span>
             </span>

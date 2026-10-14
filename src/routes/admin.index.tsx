@@ -115,7 +115,7 @@ function Overview() {
               8건
             </p>
             <p className="mt-2 flex items-center justify-between text-xs text-[#6B7280] dark:text-zinc-400">
-              <span>Smart Handoff</span>
+              <span>예약 조율 완료</span>
               <span className="font-medium text-[#10B981]">상세보기 →</span>
             </p>
           </div>

@@ -101,7 +101,7 @@ function getDeterministicFallbackResponse(question: string): AdminAssistantRespo
   if (q.includes("몇 건") || q.includes("몇건") || (q.includes("오늘") && q.includes("건수"))) {
     return {
       success: true,
-      message: `원장님, 오늘 등록된 예약은 총 ${today.totalCount}건입니다.\n\n• 예약 완료: ${today.byStatus.done}건\n• 원장 확인 필요: ${today.byStatus.ownerReview}건 (15:30 이○○ 고객님)\n• Smart Handoff: ${today.byStatus.smartHandoff}건\n• AI 조건 조율 중: ${today.byStatus.coordinating}건`,
+      message: `원장님, 오늘 등록된 예약은 총 ${today.totalCount}건입니다.\n\n• 예약 완료: ${today.byStatus.done}건\n• 원장 확인 필요: ${today.byStatus.ownerReview}건 (15:30 이○○ 고객님)\n• 조율 완료: ${today.byStatus.coordinated}건\n• AI 조건 조율 중: ${today.byStatus.coordinating}건`,
       relatedAction: {
         label: "오늘 예약 목록 보기",
         link: "/admin/reservations",

@@ -1,10 +1,9 @@
 export type ReservationStatus =
-  "ai-coordinating" | "coordinated" | "smart-handoff" | "owner-review" | "done" | "failed";
+  "ai-coordinating" | "coordinated" | "owner-review" | "done" | "failed";
 
 export const statusLabel: Record<ReservationStatus, string> = {
   "ai-coordinating": "업무 파트너 조율 중",
   coordinated: "조율 완료",
-  "smart-handoff": "Smart Handoff",
   "owner-review": "원장 확인 필요",
   done: "예약 완료",
   failed: "예약 실패",
@@ -13,7 +12,6 @@ export const statusLabel: Record<ReservationStatus, string> = {
 export const statusTone: Record<ReservationStatus, string> = {
   "ai-coordinating": "border-border text-body",
   coordinated: "border-brand/40 text-brand",
-  "smart-handoff": "border-brand/40 text-brand",
   "owner-review": "border-foreground text-foreground",
   done: "border-border text-subtle",
   failed: "border-destructive/40 text-destructive",
@@ -66,7 +64,7 @@ export const todayReservations: Reservation[] = [
     customer: "정○○",
     menu: "속눈썹 연장",
     price: 55000,
-    status: "smart-handoff",
+    status: "coordinated",
   },
   {
     id: "r5",
@@ -124,7 +122,6 @@ export const conversationStages = [
   "문의",
   "예약 의사",
   "조건 조율",
-  "Smart Handoff",
   "원장 확인",
   "예약 완료",
 ] as const;
@@ -144,7 +141,7 @@ export const conversations: Conversation[] = [
     id: "c1",
     customer: "이○○",
     preview: "젤 제거하고 다시 하고 싶어요.",
-    stageIndex: 4,
+    stageIndex: 3,
     status: "owner-review",
     updatedAt: "9분 전",
     messages: [
@@ -178,8 +175,8 @@ export const conversations: Conversation[] = [
     id: "c3",
     customer: "정○○",
     preview: "속눈썹 연장 처음인데 얼마나 걸려요?",
-    stageIndex: 3,
-    status: "smart-handoff",
+    stageIndex: 2,
+    status: "coordinated",
     updatedAt: "32분 전",
     messages: [
       { from: "customer", text: "속눈썹 연장 처음인데 얼마나 걸려요?" },

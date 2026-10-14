@@ -223,6 +223,13 @@ export function IntroView({ onEnter }: IntroViewProps) {
 
               <Link
                 to="/experience"
+                onClick={() => {
+                  try {
+                    localStorage.setItem("checkon_intro_seen", "true");
+                  } catch {
+                    // ignore
+                  }
+                }}
                 className="inline-flex h-12 sm:h-13 w-full sm:w-auto items-center justify-center rounded-full border border-emerald-600/40 bg-emerald-50 px-8 text-[0.9375rem] font-semibold text-emerald-800 transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-emerald-600 hover:text-white hover:border-emerald-600 shadow-2xs hover:shadow-md"
               >
                 AI 예약 체험하기 →

@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   MessageSquare,
   Calendar,
@@ -17,11 +17,9 @@ import { IntroView } from "@/components/home/IntroView";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import checkonHeroWide from "@/assets/checkon-hero-wide.jpg";
 import {
-  AdminPreviewSection,
   BenefitsSection,
   EngineSection,
   ForWhoSection,
-  HandoffSection,
   StepsSection,
   WorkflowSection,
 } from "@/components/home/Sections";
@@ -44,11 +42,33 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 
+const INTRO_SEEN_KEY = "checkon_intro_seen";
+
 function Home() {
-  const [showIntro, setShowIntro] = useState(true);
+  const [showIntro, setShowIntro] = useState(false);
+
+  useEffect(() => {
+    try {
+      const hasSeen = localStorage.getItem(INTRO_SEEN_KEY);
+      if (!hasSeen) {
+        setShowIntro(true);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const handleEnter = () => {
+    try {
+      localStorage.setItem(INTRO_SEEN_KEY, "true");
+    } catch {
+      // ignore
+    }
+    setShowIntro(false);
+  };
 
   if (showIntro) {
-    return <IntroView onEnter={() => setShowIntro(false)} />;
+    return <IntroView onEnter={handleEnter} />;
   }
 
   return (
@@ -181,7 +201,7 @@ function Home() {
                       예약 확인 링크
                     </p>
                     <p className="text-[0.6875rem] sm:text-xs text-[#6B7280] dark:text-zinc-400 truncate">
-                      Smart Handoff
+                      일정 조율 완료
                     </p>
                   </div>
                 </div>
@@ -274,8 +294,6 @@ function Home() {
         <WorkflowSection />
         <EngineSection />
         <BenefitsSection />
-        <HandoffSection />
-        <AdminPreviewSection />
         <ForWhoSection />
 
         {/* Bottom CTA */}

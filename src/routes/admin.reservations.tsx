@@ -32,7 +32,6 @@ const filters: ("all" | ReservationStatus)[] = [
   "all",
   "ai-coordinating",
   "coordinated",
-  "smart-handoff",
   "owner-review",
   "done",
   "failed",

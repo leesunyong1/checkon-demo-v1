@@ -6,7 +6,7 @@ export interface AdminReservationSummary {
   byStatus: {
     done: number;
     ownerReview: number;
-    smartHandoff: number;
+    coordinated: number;
     coordinating: number;
     failed: number;
   };
@@ -22,7 +22,7 @@ export function getTodayAdminSummary(): AdminReservationSummary {
   const sorted = [...todayReservations].sort((a, b) => a.time.localeCompare(b.time));
   const done = sorted.filter((r) => r.status === "done");
   const ownerReview = sorted.filter((r) => r.status === "owner-review");
-  const smartHandoff = sorted.filter((r) => r.status === "smart-handoff");
+  const coordinated = sorted.filter((r) => r.status === "coordinated");
   const coordinating = sorted.filter((r) => r.status === "ai-coordinating");
   const failed = sorted.filter((r) => r.status === "failed");
 
@@ -31,7 +31,7 @@ export function getTodayAdminSummary(): AdminReservationSummary {
     byStatus: {
       done: done.length,
       ownerReview: ownerReview.length,
-      smartHandoff: smartHandoff.length,
+      coordinated: coordinated.length,
       coordinating: coordinating.length,
       failed: failed.length,
     },
@@ -48,7 +48,7 @@ export function getTomorrowAdminSummary(): AdminReservationSummary {
   const sorted = [...upcomingReservations].sort((a, b) => a.time.localeCompare(b.time));
   const done = sorted.filter((r) => r.status === "done" || r.status === "coordinated");
   const ownerReview = sorted.filter((r) => r.status === "owner-review");
-  const smartHandoff = sorted.filter((r) => r.status === "smart-handoff");
+  const coordinated = sorted.filter((r) => r.status === "coordinated");
   const coordinating = sorted.filter((r) => r.status === "ai-coordinating");
   const failed = sorted.filter((r) => r.status === "failed");
 
@@ -57,7 +57,7 @@ export function getTomorrowAdminSummary(): AdminReservationSummary {
     byStatus: {
       done: done.length,
       ownerReview: ownerReview.length,
-      smartHandoff: smartHandoff.length,
+      coordinated: coordinated.length,
       coordinating: coordinating.length,
       failed: failed.length,
     },
@@ -122,7 +122,7 @@ export function buildAdminFactSheet(): string {
 
 [오늘 예약 현황 (기준일: 9월 30일 화요일)]
 - 오늘 총 예약 건수: ${today.totalCount}건
-- 상태별 건수: 완료 ${today.byStatus.done}건, 원장 확인 필요 ${today.byStatus.ownerReview}건, Smart Handoff ${today.byStatus.smartHandoff}건, 조율 중 ${today.byStatus.coordinating}건, 취소(실패) ${today.byStatus.failed}건
+- 상태별 건수: 완료 ${today.byStatus.done}건, 원장 확인 필요 ${today.byStatus.ownerReview}건, 조율 완료 ${today.byStatus.coordinated}건, 조율 중 ${today.byStatus.coordinating}건, 취소(실패) ${today.byStatus.failed}건
 - 오늘 예약 시간순 목록:
 ${todayListStr}
 - 오늘 마지막 예약: ${today.lastReservation ? `${today.lastReservation.time} (${today.lastReservation.customer}님 - ${today.lastReservation.menu})` : "없음"}

@@ -1,7 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, useRef, useEffect } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { useAuth } from "@/lib/auth-store";
 import { ChatMessage, sendBookingChatMessage } from "@/lib/gemini-booking-service";
 import {
   virtualShopInfo,
@@ -68,6 +69,19 @@ const SUGGESTED_PROMPTS = [
 ];
 
 function ExperiencePage() {
+  const { user, loading } = useAuth();
+  const navigate = useNavigate();
+
+  // Authentication Guard: Redirect to login if not authenticated
+  useEffect(() => {
+    if (!loading && !user) {
+      navigate({
+        to: "/login",
+        search: { redirect: "/experience" },
+      });
+    }
+  }, [loading, user, navigate]);
+
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
   const [summary, setSummary] = useState<BookingSummaryData>(INITIAL_SUMMARY);
   const [inputText, setInputText] = useState("");
@@ -94,6 +108,25 @@ function ExperiencePage() {
     }
     scrollToBottom();
   }, [messages, isLoading]);
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen flex-col bg-white dark:bg-[#09090b]">
+        <SiteHeader />
+        <div className="flex flex-1 items-center justify-center">
+          <div className="flex flex-col items-center gap-3">
+            <span className="h-8 w-8 animate-spin rounded-full border-3 border-[#10B981] border-t-transparent" />
+            <p className="text-xs text-subtle font-medium">예약 프로그램 권한 확인 중...</p>
+          </div>
+        </div>
+        <SiteFooter />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return null;
+  }
 
   const handleSendMessage = async (textToSend?: string) => {
     const text = (textToSend ?? inputText).trim();

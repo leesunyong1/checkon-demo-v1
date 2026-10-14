@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
+import { useAuth } from "@/lib/auth-store";
 
 const links = [
   { to: "/about", label: "서비스" },
@@ -13,6 +14,7 @@ const links = [
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const { user } = useAuth();
 
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 8);
@@ -49,12 +51,21 @@ export function SiteHeader() {
           {/* Theme Toggle Button */}
           <ThemeToggle />
 
-          <Link
-            to="/login"
-            className="inline-flex h-9 items-center justify-center rounded-full bg-[#111111] dark:bg-white px-5 text-[0.8125rem] font-medium text-white dark:text-zinc-900 shadow-xs transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-black dark:hover:bg-zinc-200 hover:text-white dark:hover:text-zinc-900 hover:shadow-sm"
-          >
-            관리자 로그인
-          </Link>
+          {user ? (
+            <Link
+              to="/admin"
+              className="inline-flex h-9 items-center justify-center rounded-full bg-brand px-5 text-[0.8125rem] font-medium text-brand-foreground shadow-xs transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-emerald-600 hover:shadow-sm"
+            >
+              관리자 홈
+            </Link>
+          ) : (
+            <Link
+              to="/login"
+              className="inline-flex h-9 items-center justify-center rounded-full bg-[#111111] dark:bg-white px-5 text-[0.8125rem] font-medium text-white dark:text-zinc-900 shadow-xs transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-black dark:hover:bg-zinc-200 hover:text-white dark:hover:text-zinc-900 hover:shadow-sm"
+            >
+              로그인 / 가입
+            </Link>
+          )}
         </nav>
 
         <Button
@@ -72,6 +83,11 @@ export function SiteHeader() {
               }`}
             />
             <span
+              className={`absolute left-0 top-1.5 h-px w-5 bg-foreground transition-opacity ${
+                open ? "opacity-0" : "opacity-100"
+              }`}
+            />
+            <span
               className={`absolute left-0 h-px w-5 bg-foreground transition-transform ${
                 open ? "top-1.5 -rotate-45" : "top-3"
               }`}
@@ -86,7 +102,12 @@ export function SiteHeader() {
             <span className="text-xs font-semibold text-subtle">화면 테마</span>
             <ThemeToggle size="sm" />
           </div>
-          {[...links, { to: "/login", label: "관리자 로그인" } as const].map((l) => (
+          {[
+            ...links,
+            user
+              ? ({ to: "/admin", label: "관리자 홈" } as const)
+              : ({ to: "/login", label: "로그인 / 회원가입" } as const),
+          ].map((l) => (
             <Link
               key={l.to}
               to={l.to}

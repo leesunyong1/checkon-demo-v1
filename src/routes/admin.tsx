@@ -1,5 +1,5 @@
-import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
-import { useState } from "react";
+import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
+import { useState, useEffect } from "react";
 import {
   Home,
   MessageSquare,
@@ -9,10 +9,12 @@ import {
   ExternalLink,
   Menu,
   X,
+  User as UserIcon,
 } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { AdminFloatingWidget } from "@/components/admin/AdminFloatingWidget";
+import { useAuth } from "@/lib/auth-store";
 
 export const Route = createFileRoute("/admin")({
   component: AdminLayout,
@@ -27,6 +29,40 @@ const navItems = [
 
 function AdminLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { user, loading, logout } = useAuth();
+  const navigate = useNavigate();
+
+  // Authentication Guard: Redirect to login if not authenticated
+  useEffect(() => {
+    if (!loading && !user) {
+      navigate({
+        to: "/login",
+        search: { redirect: "/admin" },
+      });
+    }
+  }, [loading, user, navigate]);
+
+  const handleLogout = async () => {
+    await logout();
+    navigate({ to: "/login" });
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F9FAFB] dark:bg-[#09090b]">
+        <div className="flex flex-col items-center gap-3">
+          <span className="h-8 w-8 animate-spin rounded-full border-3 border-[#10B981] border-t-transparent" />
+          <p className="text-xs text-[#6B7280] dark:text-zinc-400 font-medium">
+            관리자 인증 확인 중...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return null;
+  }
 
   return (
     <div className="min-h-screen bg-[#F9FAFB] dark:bg-[#09090b] text-[#111111] dark:text-zinc-100 flex flex-col lg:flex-row font-sans transition-colors">
@@ -59,24 +95,13 @@ function AdminLayout() {
           <Link to="/admin" onClick={() => setMobileOpen(false)}>
             <Logo inverted size="md" />
           </Link>
-          <div className="flex items-center gap-2">
-            <ThemeToggle
-              size="sm"
-              className="bg-white/10 border-white/20 text-white hover:bg-white/20"
-            />
-            <button
-              type="button"
-              aria-label="사이드바 닫기"
-              onClick={() => setMobileOpen(false)}
-              className="lg:hidden text-zinc-400 hover:text-white"
-            >
-              <X className="h-5 w-5" />
-            </button>
+          <div className="hidden lg:block">
+            <ThemeToggle size="sm" className="bg-white/10 border-white/20 text-white" />
           </div>
         </div>
 
-        {/* Navigation Menu */}
-        <nav className="flex-1 space-y-1.5 px-3.5 py-6">
+        {/* Navigation Links */}
+        <nav className="flex-1 space-y-1.5 px-4 py-6">
           {navItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -85,27 +110,27 @@ function AdminLayout() {
                 to={item.to}
                 activeOptions={{ exact: item.exact }}
                 onClick={() => setMobileOpen(false)}
-                className="group flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-[#9CA3AF] transition-all hover:bg-white/5 hover:text-white"
+                className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-[#9CA3AF] transition-all hover:bg-white/5 hover:text-white"
                 activeProps={{
-                  className: "bg-white/10 text-white font-semibold shadow-xs ring-1 ring-white/10",
+                  className: "bg-[#10B981] text-white font-semibold shadow-xs hover:bg-[#10B981]",
                 }}
               >
-                <Icon className="h-4 w-4 shrink-0 transition-colors group-hover:text-white" />
+                <Icon className="h-4.5 w-4.5 shrink-0" />
                 <span>{item.label}</span>
               </Link>
             );
           })}
         </nav>
 
-        {/* Store Profile & Actions at Bottom */}
-        <div className="border-t border-white/10 p-4">
-          <div className="mb-3 flex items-center gap-3 rounded-xl bg-white/5 p-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#10B981] text-xs font-bold text-white shadow-xs">
-              MN
+        {/* Sidebar Footer with Logged In User Profile & Logout */}
+        <div className="border-t border-white/10 p-4 space-y-3">
+          <div className="flex items-center gap-3 rounded-2xl bg-white/5 p-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#10B981] text-white text-xs font-bold shadow-xs">
+              <UserIcon className="h-4 w-4" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold text-white">모모네일</p>
-              <p className="truncate text-[0.6875rem] text-[#9CA3AF]">신사본점 · 원장님</p>
+              <p className="truncate text-xs font-semibold text-white">{user.name}</p>
+              <p className="truncate text-[0.6875rem] text-[#9CA3AF]">{user.email}</p>
             </div>
           </div>
 
@@ -114,13 +139,14 @@ function AdminLayout() {
               <ExternalLink className="h-3.5 w-3.5" />
               <span>고객 사이트</span>
             </Link>
-            <Link
-              to="/login"
-              className="flex items-center gap-1 hover:text-red-400 transition-colors"
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex items-center gap-1 hover:text-red-400 transition-colors cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" />
               <span>로그아웃</span>
-            </Link>
+            </button>
           </div>
         </div>
       </aside>

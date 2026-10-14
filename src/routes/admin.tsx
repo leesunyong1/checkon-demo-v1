@@ -60,7 +60,10 @@ function AdminLayout() {
             <Logo inverted size="md" />
           </Link>
           <div className="flex items-center gap-2">
-            <ThemeToggle size="sm" className="bg-white/10 border-white/20 text-white hover:bg-white/20" />
+            <ThemeToggle
+              size="sm"
+              className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+            />
             <button
               type="button"
               aria-label="사이드바 닫기"

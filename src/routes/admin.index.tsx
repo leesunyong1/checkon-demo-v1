@@ -170,7 +170,9 @@ function Overview() {
         {/* Recent Inquiries (최근 문의 Table - Matching Ref) */}
         <div className="rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] p-5 sm:p-6 shadow-2xs">
           <div className="flex items-center justify-between border-b border-[#E5E7EB] dark:border-zinc-800 pb-4">
-            <h2 className="text-base sm:text-lg font-bold text-[#111111] dark:text-white">최근 문의</h2>
+            <h2 className="text-base sm:text-lg font-bold text-[#111111] dark:text-white">
+              최근 문의
+            </h2>
             <Link
               to="/admin/conversations"
               className="text-xs font-medium text-[#6B7280] dark:text-zinc-400 hover:text-[#111111] dark:hover:text-white flex items-center gap-1 transition-colors"
@@ -190,13 +192,19 @@ function Overview() {
                     {inq.avatar}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-[#111111] dark:text-zinc-100">{inq.customer}</p>
-                    <p className="truncate text-xs text-[#6B7280] dark:text-zinc-400">{inq.preview}</p>
+                    <p className="text-sm font-semibold text-[#111111] dark:text-zinc-100">
+                      {inq.customer}
+                    </p>
+                    <p className="truncate text-xs text-[#6B7280] dark:text-zinc-400">
+                      {inq.preview}
+                    </p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3 shrink-0 pl-3">
-                  <span className="text-xs text-[#9CA3AF] dark:text-zinc-500 tabular-nums">{inq.time}</span>
+                  <span className="text-xs text-[#9CA3AF] dark:text-zinc-500 tabular-nums">
+                    {inq.time}
+                  </span>
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-[0.6875rem] font-semibold whitespace-nowrap ${
                       inq.statusType === "done"
@@ -235,7 +243,9 @@ function Overview() {
                   <span className="rounded-md bg-zinc-100 dark:bg-zinc-800 px-2.5 py-1 text-xs font-medium text-[#374151] dark:text-zinc-300">
                     15:30 · 이○○ 고객님
                   </span>
-                  <span className="text-xs font-semibold text-amber-600 dark:text-amber-400">예약금 확인</span>
+                  <span className="text-xs font-semibold text-amber-600 dark:text-amber-400">
+                    예약금 확인
+                  </span>
                 </div>
 
                 <p className="text-lg font-bold text-[#111111] dark:text-white">제거 + 젤 네일</p>
@@ -247,7 +257,9 @@ function Overview() {
                 <div className="rounded-xl border border-[#E5E7EB] dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 p-3 text-xs text-[#6B7280] dark:text-zinc-400 space-y-1">
                   <div className="flex justify-between">
                     <span>희망 시간</span>
-                    <span className="font-semibold text-[#111111] dark:text-zinc-100">9월 30일 (화) 15:30</span>
+                    <span className="font-semibold text-[#111111] dark:text-zinc-100">
+                      9월 30일 (화) 15:30
+                    </span>
                   </div>
                   <div className="flex justify-between">
                     <span>예상 시술 시간</span>
@@ -255,7 +267,9 @@ function Overview() {
                   </div>
                   <div className="flex justify-between">
                     <span>예약금 필요</span>
-                    <span className="font-semibold text-amber-600 dark:text-amber-400">₩20,000</span>
+                    <span className="font-semibold text-amber-600 dark:text-amber-400">
+                      ₩20,000
+                    </span>
                   </div>
                 </div>
               </div>
@@ -264,7 +278,9 @@ function Overview() {
                 <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-[#10B981]">
                   <CheckCircle2 className="h-6 w-6" />
                 </div>
-                <p className="mt-3 text-sm font-semibold text-[#111111] dark:text-white">예약이 확정되었습니다</p>
+                <p className="mt-3 text-sm font-semibold text-[#111111] dark:text-white">
+                  예약이 확정되었습니다
+                </p>
                 <p className="mt-1 text-xs text-[#6B7280] dark:text-zinc-400">
                   고객님께 예약 확정 알림톡이 전송되었습니다.
                 </p>
@@ -306,7 +322,9 @@ function Overview() {
       <div className="rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] p-5 sm:p-6 shadow-2xs">
         <div className="flex items-center justify-between border-b border-[#E5E7EB] dark:border-zinc-800 pb-4">
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-[#111111] dark:text-white">오늘 예약 현황</h2>
+            <h2 className="text-base sm:text-lg font-bold text-[#111111] dark:text-white">
+              오늘 예약 현황
+            </h2>
             <p className="text-xs text-[#6B7280] dark:text-zinc-400">
               총 {todayReservations.length}건의 예약이 등록되어 있습니다.
             </p>
@@ -329,7 +347,9 @@ function Overview() {
                 <span className="w-14 text-sm font-semibold tabular-nums text-[#111111] dark:text-zinc-100">
                   {r.time}
                 </span>
-                <span className="w-16 text-sm font-medium text-[#111111] dark:text-zinc-100">{r.customer}</span>
+                <span className="w-16 text-sm font-medium text-[#111111] dark:text-zinc-100">
+                  {r.customer}
+                </span>
                 <span className="text-sm text-[#4B5563] dark:text-zinc-300">{r.menu}</span>
               </div>
 

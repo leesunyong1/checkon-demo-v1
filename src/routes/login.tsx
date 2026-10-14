@@ -67,7 +67,9 @@ function Login() {
             }}
           >
             <label className="block">
-              <span className="text-xs font-semibold text-[#374151] dark:text-zinc-300">이메일 아이디</span>
+              <span className="text-xs font-semibold text-[#374151] dark:text-zinc-300">
+                이메일 아이디
+              </span>
               <input
                 type="email"
                 defaultValue="owner@checkon.kr"
@@ -75,7 +77,9 @@ function Login() {
               />
             </label>
             <label className="block">
-              <span className="text-xs font-semibold text-[#374151] dark:text-zinc-300">비밀번호</span>
+              <span className="text-xs font-semibold text-[#374151] dark:text-zinc-300">
+                비밀번호
+              </span>
               <input
                 type="password"
                 defaultValue="demo1234"

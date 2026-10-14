@@ -69,8 +69,12 @@ function Guide() {
                 key={it.q}
                 className="rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] p-6 sm:p-7 shadow-2xs"
               >
-                <h2 className="text-base sm:text-lg font-bold text-[#111111] dark:text-zinc-100 break-keep">{it.q}</h2>
-                <p className="mt-2.5 text-sm leading-[1.8] text-[#4B5563] dark:text-zinc-400 break-keep">{it.a}</p>
+                <h2 className="text-base sm:text-lg font-bold text-[#111111] dark:text-zinc-100 break-keep">
+                  {it.q}
+                </h2>
+                <p className="mt-2.5 text-sm leading-[1.8] text-[#4B5563] dark:text-zinc-400 break-keep">
+                  {it.a}
+                </p>
               </div>
             ))}
             <div className="pt-8 text-center sm:text-left">

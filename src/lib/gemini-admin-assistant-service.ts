@@ -11,10 +11,12 @@ export type AdminChatMessage = {
   role: "user" | "assistant";
   content: string;
   timestamp: string;
-  relatedAction?: {
-    label: string;
-    link: string;
-  } | undefined;
+  relatedAction?:
+    | {
+        label: string;
+        link: string;
+      }
+    | undefined;
 };
 
 export interface AdminAssistantInput {
@@ -25,10 +27,12 @@ export interface AdminAssistantInput {
 export interface AdminAssistantResponsePayload {
   success: boolean;
   message: string;
-  relatedAction?: {
-    label: string;
-    link: string;
-  } | undefined;
+  relatedAction?:
+    | {
+        label: string;
+        link: string;
+      }
+    | undefined;
   error?: string | undefined;
 }
 
@@ -106,9 +110,16 @@ function getDeterministicFallbackResponse(question: string): AdminAssistantRespo
   }
 
   // 오늘 예약 순서 / 목록
-  if (q.includes("순서") || q.includes("시간순") || (q.includes("오늘") && (q.includes("목록") || q.includes("현황") || q.includes("일정")))) {
+  if (
+    q.includes("순서") ||
+    q.includes("시간순") ||
+    (q.includes("오늘") && (q.includes("목록") || q.includes("현황") || q.includes("일정")))
+  ) {
     const listText = today.sortedByTime
-      .map((r) => `• ${r.time} — ${r.customer}님 (${r.menu}, 상태: ${r.status === "owner-review" ? "⚠️ 확인 필요" : r.status === "done" ? "완료" : "조율 중"})`)
+      .map(
+        (r) =>
+          `• ${r.time} — ${r.customer}님 (${r.menu}, 상태: ${r.status === "owner-review" ? "⚠️ 확인 필요" : r.status === "done" ? "완료" : "조율 중"})`,
+      )
       .join("\n");
     return {
       success: true,
@@ -136,7 +147,10 @@ function getDeterministicFallbackResponse(question: string): AdminAssistantRespo
   // 내일 예약
   if (q.includes("내일")) {
     const tomorrowList = tomorrow.sortedByTime
-      .map((r) => `• ${r.time} — ${r.customer}님 (${r.menu}${r.status === "failed" ? " [취소]" : " [조율 완료]"})`)
+      .map(
+        (r) =>
+          `• ${r.time} — ${r.customer}님 (${r.menu}${r.status === "failed" ? " [취소]" : " [조율 완료]"})`,
+      )
       .join("\n");
     return {
       success: true,
@@ -206,7 +220,7 @@ function getDeterministicFallbackResponse(question: string): AdminAssistantRespo
 export const sendAdminAssistantMessage = createServerFn({ method: "POST" })
   .validator((d: AdminAssistantInput) => d)
   .handler(async ({ data }): Promise<AdminAssistantResponsePayload> => {
-    const apiKey = process.env["GEMINI_API_KEY"];
+    const apiKey = process.env["GEMINI_API_KEY"] || process.env["VITE_GEMINI_API_KEY"];
     const userQuestion = data.question.trim();
 
     // 1. 실행(Mutation) 요청 사전 차단 가드 (LLM 호출 전 즉각 거부)
@@ -270,25 +284,39 @@ export const sendAdminAssistantMessage = createServerFn({ method: "POST" })
           });
 
           if (!response.ok) {
-            console.warn(`Admin Assistant Gemini model ${modelToUse} returned status: ${response.status}`);
+            console.warn(
+              `Admin Assistant Gemini model ${modelToUse} returned status: ${response.status}`,
+            );
             continue;
           }
 
           const resData = (await response.json()) as {
             candidates?: Array<{
               content?: {
-                parts?: Array<{ text?: string }>;
+                parts?: Array<{ text?: string; thought?: boolean }>;
               };
             }>;
           };
 
-          const rawText = resData.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+          const textParts = (resData.candidates?.[0]?.content?.parts || [])
+            .filter((p) => p.text && !p.thought)
+            .map((p) => p.text || "");
+
+          const rawText =
+            (textParts.length > 0
+              ? textParts.join("\n").trim()
+              : resData.candidates?.[0]?.content?.parts?.[0]?.text?.trim()) || "";
           if (rawText) {
             // 관련 액션 추천 생성 (질문 키워드에 따라 스마트하게 매핑)
             let relatedAction: { label: string; link: string } | undefined;
             if (lowerQ.includes("확인") || lowerQ.includes("문의") || lowerQ.includes("대화")) {
               relatedAction = { label: "문의 대화 확인하기", link: "/admin/conversations" };
-            } else if (lowerQ.includes("예약") || lowerQ.includes("일정") || lowerQ.includes("취소") || lowerQ.includes("매출")) {
+            } else if (
+              lowerQ.includes("예약") ||
+              lowerQ.includes("일정") ||
+              lowerQ.includes("취소") ||
+              lowerQ.includes("매출")
+            ) {
               relatedAction = { label: "예약 관리 바로가기", link: "/admin/reservations" };
             }
 

@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import { useState, useRef, useEffect } from "react";
 import { Link } from "@tanstack/react-router";
@@ -16,10 +16,7 @@ import {
 } from "lucide-react";
 import { LogoMark } from "@/components/Logo";
 import { todayReservations } from "@/lib/demo-data";
-import {
-  AdminChatMessage,
-  sendAdminAssistantMessage,
-} from "@/lib/gemini-admin-assistant-service";
+import { AdminChatMessage, sendAdminAssistantMessage } from "@/lib/gemini-admin-assistant-service";
 
 const INITIAL_MESSAGES: AdminChatMessage[] = [
   {
@@ -50,7 +47,7 @@ export function AdminFloatingWidget() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const widgetRef = useRef<HTMLDivElement>(null);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const chatScrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   // 확인 필요 예약 건수 (뱃지용)
@@ -85,15 +82,20 @@ export function AdminFloatingWidget() {
   useEffect(() => {
     if (isOpen) {
       setTimeout(() => {
-        inputRef.current?.focus();
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+        inputRef.current?.focus({ preventScroll: true });
+        if (chatScrollRef.current) {
+          chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
+        }
       }, 100);
     }
   }, [isOpen]);
 
   useEffect(() => {
-    if (isOpen) {
-      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (isOpen && chatScrollRef.current) {
+      chatScrollRef.current.scrollTo({
+        top: chatScrollRef.current.scrollHeight,
+        behavior: "smooth",
+      });
     }
   }, [messages, isLoading, isOpen]);
 
@@ -167,7 +169,11 @@ export function AdminFloatingWidget() {
   };
 
   return (
-    <aside aria-label="체크온 AI 운영 비서" ref={widgetRef} className="fixed bottom-6 right-6 z-50 font-sans">
+    <aside
+      aria-label="체크온 AI 운영 비서"
+      ref={widgetRef}
+      className="fixed bottom-6 right-6 z-50 font-sans"
+    >
       {/* 팝오버 패널 (열렸을 때) */}
       {isOpen && (
         <div
@@ -233,7 +239,10 @@ export function AdminFloatingWidget() {
           </div>
 
           {/* Messages Stream */}
-          <div className="flex-1 space-y-3.5 p-4 overflow-y-auto bg-zinc-50/20 dark:bg-zinc-950/20">
+          <div
+            ref={chatScrollRef}
+            className="flex-1 space-y-3.5 p-4 overflow-y-auto bg-zinc-50/20 dark:bg-zinc-950/20 scroll-smooth"
+          >
             {messages.map((m) => (
               <div
                 key={m.id}
@@ -295,17 +304,26 @@ export function AdminFloatingWidget() {
                   </div>
                   <div className="rounded-2xl rounded-tl-xs border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181b] px-3.5 py-2.5 shadow-2xs">
                     <div className="flex items-center gap-1.5">
-                      <span className="h-1.5 w-1.5 rounded-full bg-indigo-600 animate-bounce" style={{ animationDelay: "0ms" }} />
-                      <span className="h-1.5 w-1.5 rounded-full bg-indigo-600 animate-bounce" style={{ animationDelay: "150ms" }} />
-                      <span className="h-1.5 w-1.5 rounded-full bg-indigo-600 animate-bounce" style={{ animationDelay: "300ms" }} />
-                      <span className="ml-1.5 text-[0.6875rem] text-zinc-500">매장 현황 확인 중...</span>
+                      <span
+                        className="h-1.5 w-1.5 rounded-full bg-indigo-600 animate-bounce"
+                        style={{ animationDelay: "0ms" }}
+                      />
+                      <span
+                        className="h-1.5 w-1.5 rounded-full bg-indigo-600 animate-bounce"
+                        style={{ animationDelay: "150ms" }}
+                      />
+                      <span
+                        className="h-1.5 w-1.5 rounded-full bg-indigo-600 animate-bounce"
+                        style={{ animationDelay: "300ms" }}
+                      />
+                      <span className="ml-1.5 text-[0.6875rem] text-zinc-500">
+                        매장 현황 확인 중...
+                      </span>
                     </div>
                   </div>
                 </div>
               </div>
             )}
-
-            <div ref={messagesEndRef} />
           </div>
 
           {/* Input Form at Bottom */}
@@ -353,7 +371,10 @@ export function AdminFloatingWidget() {
         {isOpen ? (
           <X className="h-6 w-6 transition-transform duration-200 group-hover:rotate-90" />
         ) : (
-          <LogoMark className="h-8 w-8 transition-transform duration-200 group-hover:scale-110 drop-shadow-sm" inverted />
+          <LogoMark
+            className="h-8 w-8 transition-transform duration-200 group-hover:scale-110 drop-shadow-sm"
+            inverted
+          />
         )}
 
         {/* 대기/확인 필요 예약 알림 숫자 뱃지 */}

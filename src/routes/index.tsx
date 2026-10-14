@@ -80,8 +80,10 @@ function Home() {
                   <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#10B981]" />
                   <span className="whitespace-nowrap">
                     AI가 대신하는{" "}
-                    <strong className="font-bold text-[#111111] dark:text-zinc-100">1인 매장·1인 사업자</strong> 예약
-                    관리
+                    <strong className="font-bold text-[#111111] dark:text-zinc-100">
+                      1인 매장·1인 사업자
+                    </strong>{" "}
+                    예약 관리
                   </span>
                 </div>
 
@@ -204,7 +206,10 @@ function Home() {
         </section>
 
         {/* ================= 02 CONVERSATION TO RESERVATION (REF BOTTOM-LEFT) ================= */}
-        <section id="demo-section" className="border-b border-[#E5E7EB] dark:border-zinc-800 bg-linear-to-b from-white dark:from-[#09090b] to-zinc-50/50 dark:to-zinc-950/50 py-20 sm:py-28">
+        <section
+          id="demo-section"
+          className="border-b border-[#E5E7EB] dark:border-zinc-800 bg-linear-to-b from-white dark:from-[#09090b] to-zinc-50/50 dark:to-zinc-950/50 py-20 sm:py-28"
+        >
           <div className="mx-auto grid max-w-6xl gap-14 px-5 sm:px-8 lg:grid-cols-[1fr_1.1fr] lg:items-center lg:gap-16">
             {/* Left: Mobile Demo Mockup */}
             <Reveal>

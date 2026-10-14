@@ -11,16 +11,28 @@ export function SiteFooter() {
             <Logo size="md" />
           </Link>
           <nav className="flex flex-wrap gap-x-8 gap-y-2 text-sm font-medium text-[#6B7280] dark:text-zinc-400">
-            <Link to="/about" className="transition-colors hover:text-[#111111] dark:hover:text-white">
+            <Link
+              to="/about"
+              className="transition-colors hover:text-[#111111] dark:hover:text-white"
+            >
               서비스
             </Link>
-            <Link to="/guide" className="transition-colors hover:text-[#111111] dark:hover:text-white">
+            <Link
+              to="/guide"
+              className="transition-colors hover:text-[#111111] dark:hover:text-white"
+            >
               FAQ
             </Link>
-            <Link to="/experience" className="transition-colors hover:text-[#111111] dark:hover:text-white">
+            <Link
+              to="/experience"
+              className="transition-colors hover:text-[#111111] dark:hover:text-white"
+            >
               체험하기
             </Link>
-            <Link to="/login" className="transition-colors hover:text-[#111111] dark:hover:text-white">
+            <Link
+              to="/login"
+              className="transition-colors hover:text-[#111111] dark:hover:text-white"
+            >
               관리자 로그인
             </Link>
           </nav>

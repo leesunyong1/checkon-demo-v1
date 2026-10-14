@@ -1,9 +1,4 @@
-import {
-  todayReservations,
-  upcomingReservations,
-  Reservation,
-  statusLabel,
-} from "./demo-data";
+import { todayReservations, upcomingReservations, Reservation, statusLabel } from "./demo-data";
 import { virtualShopInfo } from "./virtual-shop-data";
 
 export interface AdminReservationSummary {
@@ -86,7 +81,12 @@ export function getAvailableAdminSlots(day: "today" | "tomorrow" = "today"): str
     return ["11:30 ~ 12:30 (오전)", "14:30 ~ 15:00 (오후)", "16:30 (약 30분 가능)"];
   } else {
     // 내일 11:00, 14:00, 16:00(취소) 예약 감안
-    return ["10:00 ~ 11:00 (오전)", "12:00 ~ 13:00 (점심 전)", "15:00 ~ 16:00 (오후)", "17:00 이후 (저녁 타임)"];
+    return [
+      "10:00 ~ 11:00 (오전)",
+      "12:00 ~ 13:00 (점심 전)",
+      "15:00 ~ 16:00 (오후)",
+      "17:00 이후 (저녁 타임)",
+    ];
   }
 }
 
@@ -129,7 +129,10 @@ ${todayListStr}
 - 오늘 확인이 필요한 예약: ${
     today.needsReviewList.length > 0
       ? today.needsReviewList
-          .map((r) => `${r.time} ${r.customer}님 (${r.menu}, ${r.price.toLocaleString()}원) - 사유: ${r.note || "원장 확인 필요"}`)
+          .map(
+            (r) =>
+              `${r.time} ${r.customer}님 (${r.menu}, ${r.price.toLocaleString()}원) - 사유: ${r.note || "원장 확인 필요"}`,
+          )
           .join(", ")
       : "없음 (모두 처리됨)"
   }

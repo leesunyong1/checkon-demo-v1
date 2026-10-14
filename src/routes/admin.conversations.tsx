@@ -31,7 +31,9 @@ function Conversations() {
   return (
     <div className="space-y-6">
       <div className="border-b border-[#E5E7EB] dark:border-zinc-800 pb-5">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111111] dark:text-zinc-100">고객 대화</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111111] dark:text-zinc-100">
+          고객 대화
+        </h1>
         <p className="mt-1 text-sm text-[#6B7280] dark:text-zinc-400">
           고객 문의와 실시간 조건 조율 진행 상태를 확인합니다.
         </p>
@@ -41,7 +43,9 @@ function Conversations() {
         {/* Left Conversation List */}
         <div className="rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden shadow-2xs">
           <div className="border-b border-[#E5E7EB] dark:border-zinc-800 px-5 py-3.5 bg-zinc-50/50 dark:bg-zinc-950/40">
-            <span className="text-xs font-semibold text-[#374151] dark:text-zinc-300">대화 목록</span>
+            <span className="text-xs font-semibold text-[#374151] dark:text-zinc-300">
+              대화 목록
+            </span>
           </div>
           <ul className="divide-y divide-[#F3F4F6] dark:divide-zinc-800">
             {conversations.map((c) => (
@@ -57,10 +61,16 @@ function Conversations() {
                   }`}
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <span className="text-sm font-semibold text-[#111111] dark:text-zinc-100">{c.customer}</span>
-                    <span className="text-xs text-[#9CA3AF] dark:text-zinc-500 tabular-nums">{c.updatedAt}</span>
+                    <span className="text-sm font-semibold text-[#111111] dark:text-zinc-100">
+                      {c.customer}
+                    </span>
+                    <span className="text-xs text-[#9CA3AF] dark:text-zinc-500 tabular-nums">
+                      {c.updatedAt}
+                    </span>
                   </div>
-                  <p className="mt-1.5 truncate text-xs text-[#4B5563] dark:text-zinc-400">{c.preview}</p>
+                  <p className="mt-1.5 truncate text-xs text-[#4B5563] dark:text-zinc-400">
+                    {c.preview}
+                  </p>
                   <div className="mt-2.5">
                     <StatusPill status={c.status} />
                   </div>
@@ -125,7 +135,9 @@ function Conversations() {
                       <p className="mb-1 text-[0.625rem] font-semibold tracking-wider text-[#10B981]">
                         CHECKON AI
                       </p>
-                      <p className="text-sm leading-relaxed text-[#111111] dark:text-zinc-200">{m.text}</p>
+                      <p className="text-sm leading-relaxed text-[#111111] dark:text-zinc-200">
+                        {m.text}
+                      </p>
                     </div>
                   ) : (
                     <div className="max-w-[85%] rounded-2xl rounded-tr-xs bg-[#111111] dark:bg-emerald-600 px-4 py-3 text-sm leading-relaxed text-white shadow-2xs">

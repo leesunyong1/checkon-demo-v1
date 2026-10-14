@@ -74,14 +74,24 @@ function ExperiencePage() {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const chatScrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const isFirstRender = useRef(true);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  const scrollToBottom = (behavior: ScrollBehavior = "smooth") => {
+    if (chatScrollRef.current) {
+      chatScrollRef.current.scrollTo({
+        top: chatScrollRef.current.scrollHeight,
+        behavior,
+      });
+    }
   };
 
   useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
     scrollToBottom();
   }, [messages, isLoading]);
 
@@ -144,7 +154,7 @@ function ExperiencePage() {
       setErrorMessage("네트워크 또는 서버 통신 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
     } finally {
       setIsLoading(false);
-      setTimeout(() => inputRef.current?.focus(), 100);
+      setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 100);
     }
   };
 
@@ -219,15 +229,25 @@ function ExperiencePage() {
 
             {/* 대표 메뉴 & 옵션 태그 요약 */}
             <div className="mt-3.5 flex flex-wrap items-center gap-1.5 border-t border-zinc-100 dark:border-zinc-800 pt-3 text-xs">
-              <span className="font-semibold text-zinc-500 dark:text-zinc-400 mr-1">주요 메뉴:</span>
+              <span className="font-semibold text-zinc-500 dark:text-zinc-400 mr-1">
+                주요 메뉴:
+              </span>
               {virtualMenuItems.map((m) => (
-                <span key={m.id} className="rounded-md bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-zinc-700 dark:text-zinc-300">
+                <span
+                  key={m.id}
+                  className="rounded-md bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-zinc-700 dark:text-zinc-300"
+                >
                   {m.name} ({m.price.toLocaleString()}원)
                 </span>
               ))}
-              <span className="font-semibold text-zinc-500 dark:text-zinc-400 ml-2 mr-1">옵션:</span>
+              <span className="font-semibold text-zinc-500 dark:text-zinc-400 ml-2 mr-1">
+                옵션:
+              </span>
               {virtualAddonOptions.slice(0, 2).map((a) => (
-                <span key={a.id} className="rounded-md bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-zinc-700 dark:text-zinc-300">
+                <span
+                  key={a.id}
+                  className="rounded-md bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-zinc-700 dark:text-zinc-300"
+                >
                   {a.name} (+{a.price.toLocaleString()}원)
                 </span>
               ))}
@@ -271,7 +291,10 @@ function ExperiencePage() {
               </div>
 
               {/* 메시지 리스트 */}
-              <div className="flex h-[420px] flex-col space-y-4 overflow-y-auto p-4 sm:p-5">
+              <div
+                ref={chatScrollRef}
+                className="flex h-[420px] flex-col space-y-4 overflow-y-auto p-4 sm:p-5 scroll-smooth"
+              >
                 {messages.map((msg) => (
                   <div
                     key={msg.id}
@@ -293,7 +316,9 @@ function ExperiencePage() {
                         {msg.content}
                       </div>
                     </div>
-                    <span className="mt-1 text-[10px] text-zinc-400 dark:text-zinc-500 px-1">{msg.timestamp}</span>
+                    <span className="mt-1 text-[10px] text-zinc-400 dark:text-zinc-500 px-1">
+                      {msg.timestamp}
+                    </span>
                   </div>
                 ))}
 
@@ -314,8 +339,6 @@ function ExperiencePage() {
                     </div>
                   </div>
                 )}
-
-                <div ref={messagesEndRef} />
               </div>
 
               {/* 추천 질문 칩 (클릭 시 전송) */}
@@ -391,7 +414,9 @@ function ExperiencePage() {
                 <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 pb-4">
                   <div className="flex items-center gap-2">
                     <ShoppingBag className="h-4 w-4 text-zinc-500 dark:text-zinc-400" />
-                    <h3 className="text-base font-bold text-[#111111] dark:text-white">실시간 예약 조율 요약</h3>
+                    <h3 className="text-base font-bold text-[#111111] dark:text-white">
+                      실시간 예약 조율 요약
+                    </h3>
                   </div>
 
                   {summary.isComplete ? (
@@ -412,7 +437,9 @@ function ExperiencePage() {
                   {summary.customerName && (
                     <div className="flex items-center justify-between border-b border-zinc-50 dark:border-zinc-800 pb-2">
                       <span className="text-zinc-500 dark:text-zinc-400">고객명</span>
-                      <span className="font-semibold text-zinc-900 dark:text-zinc-100">{summary.customerName}</span>
+                      <span className="font-semibold text-zinc-900 dark:text-zinc-100">
+                        {summary.customerName}
+                      </span>
                     </div>
                   )}
 
@@ -420,7 +447,9 @@ function ExperiencePage() {
                     <span className="text-zinc-500 dark:text-zinc-400">예약 메뉴</span>
                     <span className="font-semibold text-zinc-900 dark:text-zinc-100">
                       {summary.menuName || (
-                        <span className="text-zinc-400 dark:text-zinc-500 font-normal">대화 중 확인 예정</span>
+                        <span className="text-zinc-400 dark:text-zinc-500 font-normal">
+                          대화 중 확인 예정
+                        </span>
                       )}
                     </span>
                   </div>
@@ -442,7 +471,9 @@ function ExperiencePage() {
                       {summary.date || summary.time ? (
                         `${summary.date || ""} ${summary.time || ""}`.trim()
                       ) : (
-                        <span className="text-zinc-400 dark:text-zinc-500 font-normal">조율 대기 중</span>
+                        <span className="text-zinc-400 dark:text-zinc-500 font-normal">
+                          조율 대기 중
+                        </span>
                       )}
                     </span>
                   </div>
@@ -464,7 +495,9 @@ function ExperiencePage() {
                       {summary.totalPrice ? (
                         `${summary.totalPrice.toLocaleString()}원`
                       ) : (
-                        <span className="text-zinc-400 dark:text-zinc-500 font-normal text-sm">-</span>
+                        <span className="text-zinc-400 dark:text-zinc-500 font-normal text-sm">
+                          -
+                        </span>
                       )}
                     </span>
                   </div>
@@ -473,7 +506,9 @@ function ExperiencePage() {
                 {/* 조율 메모 */}
                 {summary.notes && (
                   <div className="mt-4 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 p-3 text-xs text-zinc-600 dark:text-zinc-300">
-                    <span className="font-semibold text-zinc-800 dark:text-zinc-100">진행 메모: </span>
+                    <span className="font-semibold text-zinc-800 dark:text-zinc-100">
+                      진행 메모:{" "}
+                    </span>
                     {summary.notes}
                   </div>
                 )}

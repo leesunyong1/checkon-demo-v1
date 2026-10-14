@@ -70,8 +70,12 @@ function About() {
                 key={p.title}
                 className="rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] p-6 shadow-2xs"
               >
-                <h2 className="text-lg font-bold text-[#111111] dark:text-zinc-100 break-keep">{p.title}</h2>
-                <p className="mt-3 text-sm leading-[1.85] text-[#4B5563] dark:text-zinc-400 break-keep">{p.body}</p>
+                <h2 className="text-lg font-bold text-[#111111] dark:text-zinc-100 break-keep">
+                  {p.title}
+                </h2>
+                <p className="mt-3 text-sm leading-[1.85] text-[#4B5563] dark:text-zinc-400 break-keep">
+                  {p.body}
+                </p>
               </div>
             ))}
           </div>

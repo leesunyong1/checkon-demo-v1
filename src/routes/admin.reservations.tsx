@@ -46,7 +46,9 @@ function Reservations() {
   return (
     <div className="space-y-6">
       <div className="border-b border-[#E5E7EB] dark:border-zinc-800 pb-5">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111111] dark:text-zinc-100">예약 관리</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111111] dark:text-zinc-100">
+          예약 관리
+        </h1>
         <p className="mt-1 text-sm text-[#6B7280] dark:text-zinc-400">
           조율 단계에 따라 상태가 구분됩니다. 확인이 필요한 예약부터 처리해주세요.
         </p>
@@ -77,14 +79,21 @@ function Reservations() {
       <div className="rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden shadow-2xs">
         <ul className="divide-y divide-[#F3F4F6] dark:divide-zinc-800">
           {rows.map((r) => (
-            <li key={r.id} className="p-4 sm:p-5 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/40 transition-colors">
+            <li
+              key={r.id}
+              className="p-4 sm:p-5 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/40 transition-colors"
+            >
               <div className="flex flex-wrap items-center justify-between gap-y-2">
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-                  <span className="w-20 text-xs font-medium text-[#6B7280] dark:text-zinc-400">{r.date}</span>
+                  <span className="w-20 text-xs font-medium text-[#6B7280] dark:text-zinc-400">
+                    {r.date}
+                  </span>
                   <span className="w-14 text-sm font-semibold tabular-nums text-[#111111] dark:text-zinc-100">
                     {r.time}
                   </span>
-                  <span className="w-16 text-sm font-medium text-[#111111] dark:text-zinc-100">{r.customer}</span>
+                  <span className="w-16 text-sm font-medium text-[#111111] dark:text-zinc-100">
+                    {r.customer}
+                  </span>
                   <span className="text-sm text-[#4B5563] dark:text-zinc-300">{r.menu}</span>
                 </div>
 
@@ -96,7 +105,9 @@ function Reservations() {
                 </div>
               </div>
               {r.note && (
-                <p className="mt-2 text-xs text-[#9CA3AF] dark:text-zinc-500 pl-0 sm:pl-39">메모: {r.note}</p>
+                <p className="mt-2 text-xs text-[#9CA3AF] dark:text-zinc-500 pl-0 sm:pl-39">
+                  메모: {r.note}
+                </p>
               )}
             </li>
           ))}

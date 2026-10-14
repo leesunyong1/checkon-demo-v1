@@ -12,10 +12,7 @@ import {
   Calendar,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  AdminChatMessage,
-  sendAdminAssistantMessage,
-} from "@/lib/gemini-admin-assistant-service";
+import { AdminChatMessage, sendAdminAssistantMessage } from "@/lib/gemini-admin-assistant-service";
 
 const INITIAL_MESSAGES: AdminChatMessage[] = [
   {
@@ -44,14 +41,24 @@ export function AdminAIAssistant() {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const chatScrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const isFirstRender = useRef(true);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  const scrollToBottom = (behavior: ScrollBehavior = "smooth") => {
+    if (chatScrollRef.current) {
+      chatScrollRef.current.scrollTo({
+        top: chatScrollRef.current.scrollHeight,
+        behavior,
+      });
+    }
   };
 
   useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
     scrollToBottom();
   }, [messages, isLoading]);
 
@@ -185,7 +192,10 @@ export function AdminAIAssistant() {
       </div>
 
       {/* Chat Messages Stream */}
-      <div className="flex-1 space-y-4 p-5 sm:p-6 min-h-[300px] max-h-[460px] overflow-y-auto bg-zinc-50/10 dark:bg-zinc-950/10">
+      <div
+        ref={chatScrollRef}
+        className="flex-1 space-y-4 p-5 sm:p-6 min-h-[300px] max-h-[460px] overflow-y-auto bg-zinc-50/10 dark:bg-zinc-950/10 scroll-smooth"
+      >
         {messages.map((m) => (
           <div
             key={m.id}
@@ -246,17 +256,26 @@ export function AdminAIAssistant() {
               </div>
               <div className="rounded-2xl rounded-tl-xs border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#18181b] px-4 py-3 shadow-2xs">
                 <div className="flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500 animate-bounce" style={{ animationDelay: "0ms" }} />
-                  <span className="h-2 w-2 rounded-full bg-emerald-500 animate-bounce" style={{ animationDelay: "150ms" }} />
-                  <span className="h-2 w-2 rounded-full bg-emerald-500 animate-bounce" style={{ animationDelay: "300ms" }} />
-                  <span className="ml-2 text-xs text-[#6B7280] dark:text-zinc-400">매장 현황 확인 중...</span>
+                  <span
+                    className="h-2 w-2 rounded-full bg-emerald-500 animate-bounce"
+                    style={{ animationDelay: "0ms" }}
+                  />
+                  <span
+                    className="h-2 w-2 rounded-full bg-emerald-500 animate-bounce"
+                    style={{ animationDelay: "150ms" }}
+                  />
+                  <span
+                    className="h-2 w-2 rounded-full bg-emerald-500 animate-bounce"
+                    style={{ animationDelay: "300ms" }}
+                  />
+                  <span className="ml-2 text-xs text-[#6B7280] dark:text-zinc-400">
+                    매장 현황 확인 중...
+                  </span>
                 </div>
               </div>
             </div>
           </div>
         )}
-
-        <div ref={messagesEndRef} />
       </div>
 
       {/* Input Form at Bottom */}
@@ -292,7 +311,8 @@ export function AdminAIAssistant() {
           </Button>
         </form>
         <p className="mt-2 text-[0.6875rem] text-[#9CA3AF] dark:text-zinc-500 text-center">
-          💡 사실과 계산은 백엔드 데이터 기준이며, 예약 취소/변경 등 실제 실행은 '예약 관리' 메뉴에서 직접 처리됩니다.
+          💡 사실과 계산은 백엔드 데이터 기준이며, 예약 취소/변경 등 실제 실행은 '예약 관리'
+          메뉴에서 직접 처리됩니다.
         </p>
       </div>
     </div>

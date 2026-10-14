@@ -120,7 +120,9 @@ function Settings() {
 
           <div className="pt-3">
             <p className="text-sm font-semibold text-[#111111] dark:text-zinc-100">정기 휴무일</p>
-            <p className="text-xs text-[#6B7280] dark:text-zinc-400 mb-3">휴무일에는 예약 제안이 생성되지 않습니다.</p>
+            <p className="text-xs text-[#6B7280] dark:text-zinc-400 mb-3">
+              휴무일에는 예약 제안이 생성되지 않습니다.
+            </p>
             <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
               {["월", "화", "수", "목", "금", "토", "일"].map((d) => (
                 <button
@@ -144,7 +146,9 @@ function Settings() {
       {/* Menu Management Section */}
       <div className="rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 sm:p-7 shadow-2xs">
         <div className="flex items-center justify-between border-b border-[#E5E7EB] dark:border-zinc-800 pb-3">
-          <h2 className="text-base font-bold text-[#111111] dark:text-zinc-100">메뉴 및 시술 항목</h2>
+          <h2 className="text-base font-bold text-[#111111] dark:text-zinc-100">
+            메뉴 및 시술 항목
+          </h2>
           <Button
             variant="plain"
             className="h-8 rounded-full border border-[#E5E7EB] dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3.5 text-xs font-medium text-[#111111] dark:text-zinc-200 transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-zinc-100 dark:hover:bg-zinc-700 hover:border-zinc-400 dark:hover:border-zinc-500 hover:text-[#111111] dark:hover:text-white"
@@ -156,12 +160,16 @@ function Settings() {
         <ul className="divide-y divide-[#F3F4F6] dark:divide-zinc-800 mt-1">
           {menuItems.map((m) => (
             <li key={m.name} className="flex items-center justify-between py-3.5">
-              <span className="text-sm font-semibold text-[#111111] dark:text-zinc-100">{m.name}</span>
+              <span className="text-sm font-semibold text-[#111111] dark:text-zinc-100">
+                {m.name}
+              </span>
               <div className="text-right">
                 <p className="text-sm font-bold tabular-nums text-[#111111] dark:text-zinc-100">
                   {formatPrice(m.price)}
                 </p>
-                <p className="text-xs text-[#6B7280] dark:text-zinc-400 tabular-nums">{m.minutes}분 소요</p>
+                <p className="text-xs text-[#6B7280] dark:text-zinc-400 tabular-nums">
+                  {m.minutes}분 소요
+                </p>
               </div>
             </li>
           ))}

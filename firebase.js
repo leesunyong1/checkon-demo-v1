@@ -1,2 +1,2 @@
 // Re-export from src/lib/firebase.ts
-export { auth, googleProvider, default } from "./src/lib/firebase";
+export { auth, googleProvider, db, default } from "./src/lib/firebase";

@@ -90,7 +90,7 @@ function BetaPage() {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage("");
 
@@ -122,7 +122,7 @@ function BetaPage() {
 
     setSubmitting(true);
     try {
-      addBetaApplicant({
+      await addBetaApplicant({
         name: name.trim(),
         industry: finalIndustry,
         region: region.trim() || undefined,

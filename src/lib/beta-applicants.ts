@@ -1,3 +1,15 @@
+import {
+  collection,
+  addDoc,
+  getDocs,
+  query,
+  orderBy,
+  onSnapshot,
+  serverTimestamp,
+} from "firebase/firestore";
+import { db } from "./firebase";
+import { MASTER_ADMIN_EMAIL } from "./auth-store";
+
 export interface BetaApplicant {
   id: string;
   createdAt: string;
@@ -10,10 +22,15 @@ export interface BetaApplicant {
   contactMethod: "카카오톡" | "문자" | "전화" | "이메일"; // 선호 연락 방법
   contactInfo: string; // 연락처 (전화번호 또는 이메일) (필수)
   privacyAgreed: boolean; // 개인정보 수집·이용 동의 (필수)
+  syncedToFirestore?: boolean | undefined;
 }
 
 const STORAGE_KEY = "checkon_beta_applicants";
+const FIRESTORE_COLLECTION = "beta_applicants";
 
+/**
+ * 로컬 캐시에서 신청자 목록 가져오기 (오프라인/즉시 로딩용)
+ */
 export function getBetaApplicants(): BetaApplicant[] {
   if (typeof window === "undefined") return [];
   try {
@@ -26,22 +43,202 @@ export function getBetaApplicants(): BetaApplicant[] {
   }
 }
 
-export function addBetaApplicant(data: Omit<BetaApplicant, "id" | "createdAt">): BetaApplicant {
-  const newApplicant: BetaApplicant = {
-    ...data,
-    id: `applicant-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-    createdAt: new Date().toISOString(),
-  };
+/**
+ * 로컬 캐시 업데이트
+ */
+function updateLocalCache(newApplicant: BetaApplicant) {
+  if (typeof window === "undefined") return;
+  try {
+    const current = getBetaApplicants();
+    const updated = [newApplicant, ...current.filter((item) => item.id !== newApplicant.id)];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+  } catch (err) {
+    console.error("Failed to update localStorage", err);
+  }
+}
 
-  if (typeof window !== "undefined") {
-    try {
-      const current = getBetaApplicants();
-      const updated = [newApplicant, ...current];
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-    } catch (err) {
-      console.error("Failed to save beta applicant to localStorage", err);
-    }
+/**
+ * 마스터 계정으로 이메일 알림 자동 발송
+ */
+async function sendEmailNotificationToMaster(data: Omit<BetaApplicant, "id" | "createdAt">) {
+  try {
+    await fetch(`https://formsubmit.co/ajax/${MASTER_ADMIN_EMAIL}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({
+        _subject: `[CheckOn 1기 베타테스터 신청] ${data.name} 원장님 (${data.industry})`,
+        이름_호칭: data.name,
+        업종: data.industry,
+        지역: data.region || "미기재",
+        운영형태: data.operationType,
+        현재예약방식: data.bookingMethods.length > 0 ? data.bookingMethods.join(", ") : "없음",
+        가장_번거로운_업무: data.painPoint,
+        선호연락방법: data.contactMethod,
+        연락처: data.contactInfo,
+        신청일시: new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" }),
+      }),
+    });
+  } catch (error) {
+    console.warn("Email alert dispatch skipped/failed:", error);
+  }
+}
+
+/**
+ * 베타테스터 신청서 저장:
+ * 1) Firebase Firestore에 저장
+ * 2) 마스터 계정(run.baton@gmail.com)으로 이메일 알림 발송
+ * 3) 로컬 캐시 동기화
+ */
+export async function addBetaApplicant(
+  data: Omit<BetaApplicant, "id" | "createdAt">,
+): Promise<BetaApplicant> {
+  const nowIso = new Date().toISOString();
+  let assignedId = `applicant-${Date.now()}`;
+  let synced = false;
+
+  // 1. Firebase Firestore 저장 시도
+  try {
+    const docRef = await addDoc(collection(db, FIRESTORE_COLLECTION), {
+      ...data,
+      createdAt: nowIso,
+      timestamp: serverTimestamp(),
+    });
+    assignedId = docRef.id;
+    synced = true;
+  } catch (firestoreErr) {
+    console.warn("Firestore save warning (falling back to cache):", firestoreErr);
   }
 
-  return newApplicant;
+  const applicant: BetaApplicant = {
+    ...data,
+    id: assignedId,
+    createdAt: nowIso,
+    syncedToFirestore: synced,
+  };
+
+  // 2. 로컬 캐시 저장
+  updateLocalCache(applicant);
+
+  // 3. 마스터 계정으로 이메일 발송 (비동기 병렬 실행)
+  sendEmailNotificationToMaster(data).catch(() => {});
+
+  return applicant;
+}
+
+function parseApplicantDoc(id: string, d: Record<string, unknown>): BetaApplicant {
+  const createdAt = typeof d["createdAt"] === "string" ? d["createdAt"] : new Date().toISOString();
+  const name = typeof d["name"] === "string" ? d["name"] : "";
+  const industry = typeof d["industry"] === "string" ? d["industry"] : "";
+  const region = typeof d["region"] === "string" ? d["region"] : undefined;
+  const operationType = d["operationType"] === "직원과 함께 운영" ? "직원과 함께 운영" : "1인 운영";
+  const bookingMethods = Array.isArray(d["bookingMethods"])
+    ? (d["bookingMethods"] as string[])
+    : [];
+  const painPoint = typeof d["painPoint"] === "string" ? d["painPoint"] : "";
+  const contactMethod =
+    d["contactMethod"] === "문자" ||
+    d["contactMethod"] === "전화" ||
+    d["contactMethod"] === "이메일"
+      ? d["contactMethod"]
+      : "카카오톡";
+  const contactInfo = typeof d["contactInfo"] === "string" ? d["contactInfo"] : "";
+  const privacyAgreed = Boolean(d["privacyAgreed"]);
+
+  return {
+    id,
+    createdAt,
+    name,
+    industry,
+    region,
+    operationType,
+    bookingMethods,
+    painPoint,
+    contactMethod,
+    contactInfo,
+    privacyAgreed,
+    syncedToFirestore: true,
+  };
+}
+
+/**
+ * Firebase Firestore에서 실시간 신청자 목록 구독 (마스터 관리자용)
+ */
+export function subscribeBetaApplicants(
+  callback: (applicants: BetaApplicant[], fromFirestore: boolean) => void,
+) {
+  // 1. 로컬 캐시 데이터 우선 반환
+  const cached = getBetaApplicants();
+  if (cached.length > 0) {
+    callback(cached, false);
+  }
+
+  // 2. Firestore 실시간 리스너 연결
+  try {
+    const q = query(collection(db, FIRESTORE_COLLECTION), orderBy("createdAt", "desc"));
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        const firestoreList: BetaApplicant[] = [];
+        snapshot.forEach((docSnap) => {
+          firestoreList.push(
+            parseApplicantDoc(docSnap.id, docSnap.data() as Record<string, unknown>),
+          );
+        });
+
+        // 로컬 캐시도 함께 최신화
+        if (typeof window !== "undefined") {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(firestoreList));
+          } catch {
+            // ignore
+          }
+        }
+
+        callback(firestoreList, true);
+      },
+      (error) => {
+        console.warn("Firestore snapshot listener permission or network issue:", error);
+        callback(getBetaApplicants(), false);
+      },
+    );
+
+    return unsubscribe;
+  } catch (err) {
+    console.warn("Failed to subscribe Firestore:", err);
+    callback(cached, false);
+    return () => {};
+  }
+}
+
+/**
+ * Firestore에서 1회성 데이터 불러오기
+ */
+export async function fetchBetaApplicants(): Promise<{
+  applicants: BetaApplicant[];
+  fromFirestore: boolean;
+}> {
+  try {
+    const q = query(collection(db, FIRESTORE_COLLECTION), orderBy("createdAt", "desc"));
+    const snapshot = await getDocs(q);
+    const list: BetaApplicant[] = [];
+    snapshot.forEach((docSnap) => {
+      list.push(parseApplicantDoc(docSnap.id, docSnap.data() as Record<string, unknown>));
+    });
+
+    if (list.length > 0 && typeof window !== "undefined") {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      } catch {
+        // ignore
+      }
+    }
+
+    return { applicants: list, fromFirestore: true };
+  } catch (err) {
+    console.warn("Firestore getDocs fallback to local cache:", err);
+    return { applicants: getBetaApplicants(), fromFirestore: false };
+  }
 }

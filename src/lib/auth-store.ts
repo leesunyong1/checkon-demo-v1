@@ -10,11 +10,14 @@ import {
 } from "firebase/auth";
 import { auth, googleProvider } from "./firebase";
 
+export const MASTER_ADMIN_EMAIL = "run.baton@gmail.com";
+
 export interface CheckOnUser {
   uid: string;
   email: string;
   name: string;
   provider: "google" | "email" | "demo";
+  isMaster?: boolean | undefined;
 }
 
 const STORAGE_KEY = "checkon_auth_user";
@@ -192,10 +195,14 @@ export function useAuth() {
     setStoredUser(null);
   }, []);
 
+  const isMaster = user?.email?.toLowerCase() === MASTER_ADMIN_EMAIL.toLowerCase();
+
   return {
     user,
     loading,
     isAuthenticated: !!user,
+    isMaster,
+    masterEmail: MASTER_ADMIN_EMAIL,
     loginWithGoogle,
     signUpWithEmail,
     loginWithEmail,

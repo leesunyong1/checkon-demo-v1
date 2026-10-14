@@ -2,8 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { formatPrice, menuItems } from "@/lib/demo-data";
-import { getBetaApplicants, type BetaApplicant } from "@/lib/beta-applicants";
-import { Users, Phone, Mail, CheckCircle2, Copy } from "lucide-react";
+import { subscribeBetaApplicants, type BetaApplicant } from "@/lib/beta-applicants";
+import { useAuth } from "@/lib/auth-store";
+import { Users, Phone, Copy, Cloud, ShieldCheck } from "lucide-react";
 
 export const Route = createFileRoute("/admin/settings")({
   head: () => ({
@@ -43,13 +44,19 @@ function Field({
 }
 
 function Settings() {
+  const { isMaster, masterEmail } = useAuth();
   const [closedDay, setClosedDay] = useState("일");
   const [saved, setSaved] = useState(false);
   const [applicants, setApplicants] = useState<BetaApplicant[]>([]);
+  const [isLiveFromFirestore, setIsLiveFromFirestore] = useState(false);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    setApplicants(getBetaApplicants());
+    const unsubscribe = subscribeBetaApplicants((list, fromDb) => {
+      setApplicants(list);
+      setIsLiveFromFirestore(fromDb);
+    });
+    return () => unsubscribe();
   }, []);
 
   const handleCopyApplicants = () => {
@@ -194,7 +201,7 @@ function Settings() {
 
       {/* Beta Applicants Monitoring Section */}
       <div className="rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 sm:p-7 shadow-2xs space-y-4">
-        <div className="flex items-center justify-between border-b border-[#E5E7EB] dark:border-zinc-800 pb-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#E5E7EB] dark:border-zinc-800 pb-3 gap-2">
           <div className="flex items-center gap-2">
             <Users className="h-4 w-4 text-[#10B981]" />
             <h2 className="text-base font-bold text-[#111111] dark:text-zinc-100">
@@ -203,6 +210,17 @@ function Settings() {
             <span className="rounded-full bg-emerald-100 dark:bg-emerald-950/60 px-2 py-0.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
               {applicants.length}명
             </span>
+
+            {isLiveFromFirestore ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 text-[0.625rem] font-semibold text-emerald-700 dark:text-emerald-400">
+                <Cloud className="h-3 w-3" />
+                Firestore 실시간
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-[0.625rem] font-medium text-subtle">
+                로컬 캐시
+              </span>
+            )}
           </div>
 
           {applicants.length > 0 && (
@@ -215,6 +233,24 @@ function Settings() {
               <span>{copied ? "클립보드 복사됨!" : "JSON 복사"}</span>
             </button>
           )}
+        </div>
+
+        {/* Master Account Status Banner */}
+        <div className="rounded-xl border border-amber-200/80 dark:border-amber-900/50 bg-amber-50/70 dark:bg-amber-950/20 p-3 text-xs leading-relaxed">
+          <div className="flex items-center gap-2 font-bold text-amber-900 dark:text-amber-300">
+            <ShieldCheck className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+            <span>마스터 관리자: {masterEmail}</span>
+            {isMaster && (
+              <span className="rounded bg-amber-200/80 dark:bg-amber-800/60 px-1.5 py-0.5 text-[0.625rem] font-bold text-amber-950 dark:text-amber-200">
+                인증됨 ✓
+              </span>
+            )}
+          </div>
+          <p className="mt-1 text-[0.6875rem] text-amber-800/80 dark:text-amber-300/80">
+            신규 신청서가 접수되면 Firebase Firestore 데이터베이스에 자동 영구 보관되며, 마스터
+            이메일(
+            {masterEmail})로 알림 메일이 즉시 자동 발송됩니다.
+          </p>
         </div>
 
         {applicants.length === 0 ? (

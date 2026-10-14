@@ -29,7 +29,7 @@ const navItems = [
 
 function AdminLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { user, loading, logout } = useAuth();
+  const { user, loading, logout, isMaster } = useAuth();
   const navigate = useNavigate();
 
   // Authentication Guard: Redirect to login if not authenticated
@@ -129,7 +129,14 @@ function AdminLayout() {
               <UserIcon className="h-4 w-4" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold text-white">{user.name}</p>
+              <div className="flex items-center gap-1.5">
+                <p className="truncate text-xs font-semibold text-white">{user.name}</p>
+                {isMaster && (
+                  <span className="shrink-0 rounded bg-amber-400/20 px-1 py-0.2 text-[0.625rem] font-bold text-amber-300 ring-1 ring-amber-400/30">
+                    마스터
+                  </span>
+                )}
+              </div>
               <p className="truncate text-[0.6875rem] text-[#9CA3AF]">{user.email}</p>
             </div>
           </div>

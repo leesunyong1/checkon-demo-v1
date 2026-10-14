@@ -9,6 +9,7 @@ const links = [
   { to: "/about", label: "서비스" },
   { to: "/guide", label: "FAQ" },
   { to: "/experience", label: "체험하기" },
+  { to: "/beta", label: "베타테스터 모집" },
 ] as const;
 
 export function SiteHeader() {
@@ -63,7 +64,7 @@ export function SiteHeader() {
               to="/login"
               className="inline-flex h-9 items-center justify-center rounded-full bg-[#111111] dark:bg-white px-5 text-[0.8125rem] font-medium text-white dark:text-zinc-900 shadow-xs transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-black dark:hover:bg-zinc-200 hover:text-white dark:hover:text-zinc-900 hover:shadow-sm"
             >
-              로그인 / 가입
+              사업자 로그인
             </Link>
           )}
         </nav>
@@ -106,7 +107,7 @@ export function SiteHeader() {
             ...links,
             user
               ? ({ to: "/admin", label: "관리자 홈" } as const)
-              : ({ to: "/login", label: "로그인 / 회원가입" } as const),
+              : ({ to: "/login", label: "사업자 로그인" } as const),
           ].map((l) => (
             <Link
               key={l.to}

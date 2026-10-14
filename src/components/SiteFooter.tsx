@@ -30,10 +30,16 @@ export function SiteFooter() {
               체험하기
             </Link>
             <Link
+              to="/beta"
+              className="transition-colors hover:text-[#111111] dark:hover:text-white font-semibold text-emerald-600 dark:text-emerald-400"
+            >
+              베타테스터 모집
+            </Link>
+            <Link
               to="/login"
               className="transition-colors hover:text-[#111111] dark:hover:text-white"
             >
-              관리자 로그인
+              사업자 로그인
             </Link>
           </nav>
         </div>

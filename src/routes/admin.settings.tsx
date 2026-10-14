@@ -1,7 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { formatPrice, menuItems } from "@/lib/demo-data";
+import { getBetaApplicants, type BetaApplicant } from "@/lib/beta-applicants";
+import { Users, Phone, Mail, CheckCircle2, Copy } from "lucide-react";
 
 export const Route = createFileRoute("/admin/settings")({
   head: () => ({
@@ -43,6 +45,20 @@ function Field({
 function Settings() {
   const [closedDay, setClosedDay] = useState("일");
   const [saved, setSaved] = useState(false);
+  const [applicants, setApplicants] = useState<BetaApplicant[]>([]);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    setApplicants(getBetaApplicants());
+  }, []);
+
+  const handleCopyApplicants = () => {
+    if (applicants.length === 0) return;
+    const text = JSON.stringify(applicants, null, 2);
+    navigator.clipboard.writeText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
 
   return (
     <div className="max-w-3xl space-y-8 animate-in fade-in duration-300">
@@ -174,6 +190,92 @@ function Settings() {
             </li>
           ))}
         </ul>
+      </div>
+
+      {/* Beta Applicants Monitoring Section */}
+      <div className="rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 sm:p-7 shadow-2xs space-y-4">
+        <div className="flex items-center justify-between border-b border-[#E5E7EB] dark:border-zinc-800 pb-3">
+          <div className="flex items-center gap-2">
+            <Users className="h-4 w-4 text-[#10B981]" />
+            <h2 className="text-base font-bold text-[#111111] dark:text-zinc-100">
+              1기 베타테스터 신청 접수 현황
+            </h2>
+            <span className="rounded-full bg-emerald-100 dark:bg-emerald-950/60 px-2 py-0.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+              {applicants.length}명
+            </span>
+          </div>
+
+          {applicants.length > 0 && (
+            <button
+              type="button"
+              onClick={handleCopyApplicants}
+              className="flex items-center gap-1.5 text-xs text-[#6B7280] dark:text-zinc-400 hover:text-[#111111] dark:hover:text-white cursor-pointer"
+            >
+              <Copy className="h-3.5 w-3.5" />
+              <span>{copied ? "클립보드 복사됨!" : "JSON 복사"}</span>
+            </button>
+          )}
+        </div>
+
+        {applicants.length === 0 ? (
+          <div className="py-8 text-center text-xs text-[#6B7280] dark:text-zinc-400 space-y-1">
+            <p className="font-medium">아직 접수된 베타테스터 신청 내역이 없습니다.</p>
+            <p className="text-[0.6875rem] text-[#9CA3AF]">
+              고객용 사이트의 [베타테스터 모집] 페이지에서 원장님 신청서가 제출되면 이곳에 즉시
+              실시간으로 누적됩니다.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {applicants.map((app) => (
+              <div
+                key={app.id}
+                className="rounded-xl border border-border/80 bg-zinc-50/60 dark:bg-zinc-800/40 p-4 space-y-2 text-xs"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-sm text-[#111111] dark:text-white">
+                      {app.name}
+                    </span>
+                    <span className="rounded bg-zinc-200 dark:bg-zinc-700 px-2 py-0.5 text-[0.6875rem] font-medium text-body">
+                      {app.industry}
+                    </span>
+                    <span className="rounded bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 text-[0.6875rem] font-medium text-emerald-700 dark:text-emerald-400">
+                      {app.operationType}
+                    </span>
+                    {app.region && (
+                      <span className="text-subtle text-[0.6875rem]">{app.region}</span>
+                    )}
+                  </div>
+                  <span className="text-[0.6875rem] text-subtle">
+                    {new Date(app.createdAt).toLocaleString("ko-KR", {
+                      month: "2-digit",
+                      day: "2-digit",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-3 text-body font-medium">
+                  <span className="flex items-center gap-1">
+                    <Phone className="h-3 w-3 text-emerald-600" />
+                    <span>
+                      {app.contactMethod}: {app.contactInfo}
+                    </span>
+                  </span>
+                  {app.bookingMethods?.length > 0 && (
+                    <span className="text-subtle">현재 방식: {app.bookingMethods.join(", ")}</span>
+                  )}
+                </div>
+
+                <div className="rounded-lg bg-white dark:bg-zinc-900 p-2.5 text-body text-[0.6875rem] leading-relaxed border border-border/50">
+                  <strong className="text-foreground">고민/업무:</strong> {app.painPoint}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Submit Button */}

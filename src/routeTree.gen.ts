@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ShopSlugRouteImport } from './routes/$shopSlug'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as BetaRouteImport } from './routes/beta'
 import { Route as BookingRouteImport } from './routes/booking'
 import { Route as ExperienceRouteImport } from './routes/experience'
 import { Route as GuideRouteImport } from './routes/guide'
@@ -41,6 +42,11 @@ const AboutRoute = AboutRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BetaRoute = BetaRouteImport.update({
+  id: '/beta',
+  path: '/beta',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BookingRoute = BookingRouteImport.update({
@@ -94,6 +100,7 @@ export interface FileRoutesByFullPath {
   '/$shopSlug': typeof ShopSlugRoute
   '/about': typeof AboutRoute
   '/admin': typeof AdminRouteWithChildren
+  '/beta': typeof BetaRoute
   '/booking': typeof BookingRoute
   '/experience': typeof ExperienceRoute
   '/guide': typeof GuideRoute
@@ -108,6 +115,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$shopSlug': typeof ShopSlugRoute
   '/about': typeof AboutRoute
+  '/beta': typeof BetaRoute
   '/booking': typeof BookingRoute
   '/experience': typeof ExperienceRoute
   '/guide': typeof GuideRoute
@@ -124,6 +132,7 @@ export interface FileRoutesById {
   '/$shopSlug': typeof ShopSlugRoute
   '/about': typeof AboutRoute
   '/admin': typeof AdminRouteWithChildren
+  '/beta': typeof BetaRoute
   '/booking': typeof BookingRoute
   '/experience': typeof ExperienceRoute
   '/guide': typeof GuideRoute
@@ -141,6 +150,7 @@ export interface FileRouteTypes {
     | '/$shopSlug'
     | '/about'
     | '/admin'
+    | '/beta'
     | '/booking'
     | '/experience'
     | '/guide'
@@ -155,6 +165,7 @@ export interface FileRouteTypes {
     | '/'
     | '/$shopSlug'
     | '/about'
+    | '/beta'
     | '/booking'
     | '/experience'
     | '/guide'
@@ -170,6 +181,7 @@ export interface FileRouteTypes {
     | '/$shopSlug'
     | '/about'
     | '/admin'
+    | '/beta'
     | '/booking'
     | '/experience'
     | '/guide'
@@ -186,6 +198,7 @@ export interface RootRouteChildren {
   ShopSlugRoute: typeof ShopSlugRoute
   AboutRoute: typeof AboutRoute
   AdminRoute: typeof AdminRouteWithChildren
+  BetaRoute: typeof BetaRoute
   BookingRoute: typeof BookingRoute
   ExperienceRoute: typeof ExperienceRoute
   GuideRoute: typeof GuideRoute
@@ -221,6 +234,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/beta': {
+      id: '/beta'
+      path: '/beta'
+      fullPath: '/beta'
+      preLoaderRoute: typeof BetaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/booking': {
@@ -310,6 +330,7 @@ const rootRouteChildren: RootRouteChildren = {
   ShopSlugRoute: ShopSlugRoute,
   AboutRoute: AboutRoute,
   AdminRoute: AdminRouteWithChildren,
+  BetaRoute: BetaRoute,
   BookingRoute: BookingRoute,
   ExperienceRoute: ExperienceRoute,
   GuideRoute: GuideRoute,

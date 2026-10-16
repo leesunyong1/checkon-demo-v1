@@ -1,7 +1,9 @@
 import { createClient } from "@supabase/supabase-js";
 
 // Supabase environment variables
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://placeholder-project.supabase.co";
+const rawUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://placeholder-project.supabase.co";
+// Clean URL: strip /rest/v1 or trailing slashes so both root URL and rest URL work smoothly
+const supabaseUrl = rawUrl.replace(/\/rest\/v1\/?$/, "").replace(/\/+$/, "");
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "placeholder-anon-key";
 
 // Is Supabase configured with real credentials?

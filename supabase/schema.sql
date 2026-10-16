@@ -66,7 +66,7 @@ begin
     new.id,
     new.email,
     coalesce(new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'name', split_part(new.email, '@', 1)),
-    case when new.email = 'mac' or new.email = 'owner@checkon.kr' then 'master' else 'owner' end
+    case when new.email = 'mac' or new.email = 'owner@checkon.kr' or new.email = 'run.baton@gmail.com' then 'master' else 'owner' end
   );
   return new;
 end;

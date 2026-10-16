@@ -1,42 +1,19 @@
-import { useState } from "react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+"use client";
+
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { AuthButton } from "@/AuthButton";
 import { useAuth } from "@/lib/auth-store";
-import { Check, ChevronDown, ChevronUp, ShieldCheck, AlertCircle } from "lucide-react";
+import { ChevronDown, ChevronUp, ShieldCheck, AlertCircle } from "lucide-react";
 
-export const Route = createFileRoute("/login")({
-  validateSearch: (
-    search: Record<string, unknown>,
-  ): { redirect?: string | undefined; mode?: "login" | "signup" | undefined } => ({
-    redirect: typeof search["redirect"] === "string" ? (search["redirect"] as string) : undefined,
-    mode: search["mode"] === "signup" ? "signup" : "login",
-  }),
-  head: () => ({
-    meta: [
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { title: "로그인 / 회원가입 — CheckOn" },
-      {
-        name: "description",
-        content: "CheckOn 사업자 관리자 및 예약 프로그램 로그인. 1인샵을 위한 스마트 예약 관리.",
-      },
-      { property: "og:title", content: "로그인 / 회원가입 — CheckOn" },
-      {
-        property: "og:description",
-        content: "CheckOn 계정으로 로그인하고 예약 및 매장 관리 기능을 이용하세요.",
-      },
-    ],
-  }),
-  component: LoginPage,
-});
-
-function LoginPage() {
-  const navigate = useNavigate();
-  const search = Route.useSearch();
-  const redirectTarget = search.redirect || "/admin";
-  const initialMode = search.mode === "signup" ? "signup" : "login";
+function LoginForm() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirectTarget = searchParams.get("redirect") || "/admin";
+  const initialMode = searchParams.get("mode") === "signup" ? "signup" : "login";
 
   const [mode, setMode] = useState<"login" | "signup">(initialMode);
   const [submitting, setSubmitting] = useState(false);
@@ -76,7 +53,7 @@ function LoginPage() {
     setSubmitting(true);
     try {
       await loginWithEmail({ email: loginEmail, password: loginPassword });
-      navigate({ to: redirectTarget });
+      router.push(redirectTarget);
     } catch (err: unknown) {
       console.error("Login error:", err);
       const errorObj = err as { code?: string; message?: string };
@@ -127,7 +104,7 @@ function LoginPage() {
         email: signupEmail.trim(),
         password: signupPassword,
       });
-      navigate({ to: redirectTarget });
+      router.push(redirectTarget);
     } catch (err: unknown) {
       console.error("Signup error:", err);
       const errorObj = err as { code?: string; message?: string };
@@ -143,17 +120,20 @@ function LoginPage() {
     }
   };
 
+  const isRedirected = Boolean(searchParams.get("redirect"));
+  const redirectVal = searchParams.get("redirect") || "";
+
   return (
     <div className="flex min-h-screen flex-col bg-[#F9FAFB] dark:bg-[#09090b] text-[#111111] dark:text-zinc-100 transition-colors">
       <header className="border-b border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215]">
         <div className="mx-auto flex h-18 max-w-5xl items-center justify-between px-5 sm:px-8">
-          <Link to="/">
+          <Link href="/">
             <Logo size="md" />
           </Link>
           <div className="flex items-center gap-4">
             <ThemeToggle size="sm" />
             <Link
-              to="/"
+              href="/"
               className="text-xs sm:text-sm font-medium text-[#6B7280] dark:text-zinc-400 hover:text-[#111111] dark:hover:text-white transition-colors"
             >
               고객용 사이트 돌아가기
@@ -165,11 +145,11 @@ function LoginPage() {
       <main className="flex flex-1 items-center justify-center px-4 py-12 sm:px-8 sm:py-16">
         <div className="w-full max-w-md rounded-3xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] p-6 sm:p-9 shadow-sm transition-all duration-300">
           {/* Optional notice if redirected from protected routes */}
-          {search.redirect && (
+          {isRedirected && (
             <div className="mb-6 flex items-start gap-2.5 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/40 p-3.5 text-xs text-emerald-800 dark:text-emerald-300">
               <ShieldCheck className="h-4 w-4 shrink-0 text-brand mt-0.5" />
               <div className="leading-relaxed">
-                {search.redirect.includes("experience")
+                {redirectVal.includes("experience")
                   ? "AI 예약 프로그램 체험을 위해 로그인이 필요합니다."
                   : "관리자 페이지는 회원 전용 공간입니다. 로그인 또는 회원가입 후 이용해주세요."}
               </div>
@@ -415,7 +395,7 @@ function LoginPage() {
             </span>
           </div>
 
-          {/* Google Auth Button (works for both login & signup automatically) */}
+          {/* Google Auth Button */}
           <AuthButton redirectTo={redirectTarget} />
 
           {/* Toggle between Login and Signup */}
@@ -453,5 +433,19 @@ function LoginPage() {
         </div>
       </main>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-[#F9FAFB] dark:bg-[#09090b]">
+          <span className="h-8 w-8 animate-spin rounded-full border-3 border-[#10B981] border-t-transparent" />
+        </div>
+      }
+    >
+      <LoginForm />
+    </Suspense>
   );
 }

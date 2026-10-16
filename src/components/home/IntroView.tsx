@@ -1,5 +1,7 @@
+"use client";
+
 import { Button } from "@/components/ui/button";
-import { Link } from "@tanstack/react-router";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import introHair from "@/assets/intro-hair.jpg";
 import introNail from "@/assets/intro-nail.jpg";
@@ -16,32 +18,38 @@ type Industry = {
   booking: string;
 };
 
+const getStaticSrc = (img: unknown): string => {
+  if (typeof img === "string") return img;
+  if (img && typeof img === "object" && "src" in img) return (img as { src: string }).src;
+  return "";
+};
+
 const industries: Industry[] = [
   {
     key: "hair",
     label: "1인 헤어샵",
-    image: introHair,
+    image: getStaticSrc(introHair),
     status: "시술 중",
     booking: "16:00 커트 & 다운펌 예약 완료",
   },
   {
     key: "nail",
     label: "네일샵",
-    image: introNail,
+    image: getStaticSrc(introNail),
     status: "시술 중",
     booking: "14:30 젤 제거 + 아트 예약 완료",
   },
   {
     key: "esthetic",
     label: "에스테틱",
-    image: introEsthetic,
+    image: getStaticSrc(introEsthetic),
     status: "관리 중",
     booking: "11:00 윤곽 케어 예약 완료",
   },
   {
     key: "pt",
     label: "개인 PT",
-    image: introPt,
+    image: getStaticSrc(introPt),
     status: "수업 중",
     booking: "다음 주 화·목 저녁 타임 확정",
   },
@@ -138,7 +146,7 @@ export function IntroView({ onEnter }: IntroViewProps) {
             </span>
           </Button>
         ) : (
-          <Link to="/" aria-label="CheckOn 홈" className="flex items-center gap-1.5">
+          <Link href="/" aria-label="CheckOn 홈" className="flex items-center gap-1.5">
             <LogoMark className="h-6.5 w-6.5" />
             <span className="text-base font-bold tracking-tight text-foreground">
               Check<span className="text-[#10B981]">On</span>
@@ -214,7 +222,7 @@ export function IntroView({ onEnter }: IntroViewProps) {
                 </Button>
               ) : (
                 <Link
-                  to="/"
+                  href="/"
                   className="inline-flex h-12 sm:h-13 w-full sm:w-auto items-center justify-center rounded-full bg-[#111111] px-8 text-[0.9375rem] font-medium text-white transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-black hover:text-white shadow-sm hover:shadow-md"
                 >
                   CheckOn 둘러보기
@@ -222,7 +230,7 @@ export function IntroView({ onEnter }: IntroViewProps) {
               )}
 
               <Link
-                to="/experience"
+                href="/experience"
                 onClick={() => {
                   try {
                     localStorage.setItem("checkon_intro_seen", "true");
@@ -268,7 +276,7 @@ export function IntroView({ onEnter }: IntroViewProps) {
                       } h-64 sm:h-80 lg:h-[420px]`}
                     >
                       <img
-                        src={ind.image}
+                        src={typeof ind.image === "string" ? ind.image : (ind.image as { src: string }).src}
                         alt={ind.label}
                         width={1024}
                         height={1280}

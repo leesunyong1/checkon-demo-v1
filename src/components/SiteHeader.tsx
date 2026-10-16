@@ -1,4 +1,7 @@
-import { Link } from "@tanstack/react-router";
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "./Logo";
@@ -6,15 +9,16 @@ import { ThemeToggle } from "./ThemeToggle";
 import { useAuth } from "@/lib/auth-store";
 
 const links = [
-  { to: "/about", label: "서비스" },
-  { to: "/guide", label: "FAQ" },
-  { to: "/experience", label: "체험하기" },
-  { to: "/beta", label: "베타테스터 모집" },
+  { href: "/about", label: "서비스" },
+  { href: "/guide", label: "FAQ" },
+  { href: "/experience", label: "체험하기" },
+  { href: "/beta", label: "베타테스터 모집" },
 ] as const;
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const pathname = usePathname();
   const { user } = useAuth();
 
   useEffect(() => {
@@ -33,35 +37,41 @@ export function SiteHeader() {
       }`}
     >
       <div className="mx-auto flex h-18 max-w-6xl items-center justify-between px-5 sm:px-8">
-        <Link to="/" onClick={() => setOpen(false)} className="flex items-center">
+        <Link href="/" onClick={() => setOpen(false)} className="flex items-center">
           <Logo size="md" />
         </Link>
 
         <nav className="hidden items-center gap-7 text-[0.875rem] font-medium sm:flex">
-          {links.map((l) => (
-            <Link
-              key={l.to}
-              to={l.to}
-              className="text-[#6B7280] dark:text-zinc-400 transition-colors hover:text-[#111111] dark:hover:text-white"
-              activeProps={{ className: "text-[#111111] dark:text-white font-semibold" }}
-            >
-              {l.label}
-            </Link>
-          ))}
+          {links.map((l) => {
+            const isActive = pathname === l.href;
+            return (
+              <Link
+                key={l.href}
+                href={l.href}
+                className={`transition-colors hover:text-[#111111] dark:hover:text-white ${
+                  isActive
+                    ? "text-[#111111] dark:text-white font-semibold"
+                    : "text-[#6B7280] dark:text-zinc-400"
+                }`}
+              >
+                {l.label}
+              </Link>
+            );
+          })}
 
           {/* Theme Toggle Button */}
           <ThemeToggle />
 
           {user ? (
             <Link
-              to="/admin"
+              href="/admin"
               className="inline-flex h-9 items-center justify-center rounded-full bg-brand px-5 text-[0.8125rem] font-medium text-brand-foreground shadow-xs transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-emerald-600 hover:shadow-sm"
             >
               관리자 홈
             </Link>
           ) : (
             <Link
-              to="/login"
+              href="/login"
               className="inline-flex h-9 items-center justify-center rounded-full bg-[#111111] dark:bg-white px-5 text-[0.8125rem] font-medium text-white dark:text-zinc-900 shadow-xs transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-black dark:hover:bg-zinc-200 hover:text-white dark:hover:text-zinc-900 hover:shadow-sm"
             >
               사업자 로그인
@@ -106,12 +116,12 @@ export function SiteHeader() {
           {[
             ...links,
             user
-              ? ({ to: "/admin", label: "관리자 홈" } as const)
-              : ({ to: "/login", label: "사업자 로그인" } as const),
+              ? ({ href: "/admin", label: "관리자 홈" } as const)
+              : ({ href: "/login", label: "사업자 로그인" } as const),
           ].map((l) => (
             <Link
-              key={l.to}
-              to={l.to}
+              key={l.href}
+              href={l.href}
               onClick={() => setOpen(false)}
               className="block py-3.5 text-base text-body dark:text-zinc-200 hover:text-foreground dark:hover:text-white"
             >

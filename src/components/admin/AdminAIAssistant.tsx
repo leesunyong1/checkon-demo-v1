@@ -1,5 +1,7 @@
+"use client";
+
 import { useState, useRef, useEffect } from "react";
-import { Link } from "@tanstack/react-router";
+import Link from "next/link";
 import {
   Sparkles,
   Send,
@@ -224,7 +226,7 @@ export function AdminAIAssistant() {
                   {m.relatedAction && (
                     <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800">
                       <Link
-                        to={m.relatedAction.link}
+                        href={m.relatedAction.link}
                         className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 px-3 py-1.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors"
                       >
                         <span>{m.relatedAction.label}</span>

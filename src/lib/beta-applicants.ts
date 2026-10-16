@@ -8,6 +8,7 @@ import {
   serverTimestamp,
 } from "firebase/firestore";
 import { db } from "./firebase";
+import { supabase, isSupabaseConfigured } from "./supabase";
 import { MASTER_ADMIN_EMAIL } from "./auth-store";
 
 export interface BetaApplicant {
@@ -23,6 +24,7 @@ export interface BetaApplicant {
   contactInfo: string; // 연락처 (전화번호 또는 이메일) (필수)
   privacyAgreed: boolean; // 개인정보 수집·이용 동의 (필수)
   syncedToFirestore?: boolean | undefined;
+  syncedToSupabase?: boolean | undefined;
 }
 
 const STORAGE_KEY = "checkon_beta_applicants";
@@ -88,8 +90,8 @@ async function sendEmailNotificationToMaster(data: Omit<BetaApplicant, "id" | "c
 
 /**
  * 베타테스터 신청서 저장:
- * 1) Firebase Firestore에 저장
- * 2) 마스터 계정(run.baton@gmail.com)으로 이메일 알림 발송
+ * 1) Supabase (설정된 경우) or Firebase Firestore에 저장
+ * 2) 마스터 계정으로 이메일 알림 발송
  * 3) 로컬 캐시 동기화
  */
 export async function addBetaApplicant(
@@ -97,17 +99,49 @@ export async function addBetaApplicant(
 ): Promise<BetaApplicant> {
   const nowIso = new Date().toISOString();
   let assignedId = `applicant-${Date.now()}`;
-  let synced = false;
+  let syncedSb = false;
+  let syncedFb = false;
 
-  // 1. Firebase Firestore 저장 시도
+  // 1. Supabase 저장 시도
+  if (isSupabaseConfigured) {
+    try {
+      const { data: inserted, error } = await supabase
+        .from("beta_applicants")
+        .insert([
+          {
+            name: data.name,
+            industry: data.industry,
+            region: data.region || null,
+            operation_type: data.operationType,
+            booking_methods: data.bookingMethods,
+            pain_point: data.painPoint,
+            contact_method: data.contactMethod,
+            contact_info: data.contactInfo,
+            privacy_agreed: data.privacyAgreed,
+            created_at: nowIso,
+          },
+        ])
+        .select()
+        .single();
+
+      if (!error && inserted) {
+        assignedId = (inserted as { id: string }).id || assignedId;
+        syncedSb = true;
+      }
+    } catch (sbErr) {
+      console.warn("Supabase insert warning:", sbErr);
+    }
+  }
+
+  // 2. Firebase Firestore 백업 저장 시도
   try {
     const docRef = await addDoc(collection(db, FIRESTORE_COLLECTION), {
       ...data,
       createdAt: nowIso,
       timestamp: serverTimestamp(),
     });
-    assignedId = docRef.id;
-    synced = true;
+    if (!syncedSb) assignedId = docRef.id;
+    syncedFb = true;
   } catch (firestoreErr) {
     console.warn("Firestore save warning (falling back to cache):", firestoreErr);
   }
@@ -116,13 +150,14 @@ export async function addBetaApplicant(
     ...data,
     id: assignedId,
     createdAt: nowIso,
-    syncedToFirestore: synced,
+    syncedToFirestore: syncedFb,
+    syncedToSupabase: syncedSb,
   };
 
-  // 2. 로컬 캐시 저장
+  // 3. 로컬 캐시 저장
   updateLocalCache(applicant);
 
-  // 3. 마스터 계정으로 이메일 발송 (비동기 병렬 실행)
+  // 4. 마스터 계정으로 이메일 발송
   sendEmailNotificationToMaster(data).catch(() => {});
 
   return applicant;
@@ -164,10 +199,10 @@ function parseApplicantDoc(id: string, d: Record<string, unknown>): BetaApplican
 }
 
 /**
- * Firebase Firestore에서 실시간 신청자 목록 구독 (마스터 관리자용)
+ * 실시간 신청자 목록 구독 (마스터 관리자용)
  */
 export function subscribeBetaApplicants(
-  callback: (applicants: BetaApplicant[], fromFirestore: boolean) => void,
+  callback: (applicants: BetaApplicant[], fromDatabase: boolean) => void,
 ) {
   // 1. 로컬 캐시 데이터 우선 반환
   const cached = getBetaApplicants();
@@ -175,7 +210,34 @@ export function subscribeBetaApplicants(
     callback(cached, false);
   }
 
-  // 2. Firestore 실시간 리스너 연결
+  // 2. Supabase가 설정된 경우 Supabase Realtime/Fetch
+  if (isSupabaseConfigured) {
+    supabase
+      .from("beta_applicants")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .then(({ data, error }) => {
+        if (!error && data && data.length > 0) {
+          const mapped: BetaApplicant[] = (data as Record<string, unknown>[]).map((d) => ({
+            id: String(d["id"]),
+            createdAt: String(d["created_at"]),
+            name: String(d["name"]),
+            industry: String(d["industry"]),
+            region: d["region"] ? String(d["region"]) : undefined,
+            operationType: d["operation_type"] === "직원과 함께 운영" ? "직원과 함께 운영" : "1인 운영",
+            bookingMethods: Array.isArray(d["booking_methods"]) ? (d["booking_methods"] as string[]) : [],
+            painPoint: String(d["pain_point"]),
+            contactMethod: (d["contact_method"] as BetaApplicant["contactMethod"]) || "카카오톡",
+            contactInfo: String(d["contact_info"]),
+            privacyAgreed: Boolean(d["privacy_agreed"]),
+            syncedToSupabase: true,
+          }));
+          callback(mapped, true);
+        }
+      });
+  }
+
+  // 3. Firestore 실시간 리스너 연결
   try {
     const q = query(collection(db, FIRESTORE_COLLECTION), orderBy("createdAt", "desc"));
     const unsubscribe = onSnapshot(
@@ -188,7 +250,6 @@ export function subscribeBetaApplicants(
           );
         });
 
-        // 로컬 캐시도 함께 최신화
         if (typeof window !== "undefined") {
           try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(firestoreList));
@@ -200,7 +261,7 @@ export function subscribeBetaApplicants(
         callback(firestoreList, true);
       },
       (error) => {
-        console.warn("Firestore snapshot listener permission or network issue:", error);
+        console.warn("Firestore snapshot listener issue:", error);
         callback(getBetaApplicants(), false);
       },
     );
@@ -210,35 +271,5 @@ export function subscribeBetaApplicants(
     console.warn("Failed to subscribe Firestore:", err);
     callback(cached, false);
     return () => {};
-  }
-}
-
-/**
- * Firestore에서 1회성 데이터 불러오기
- */
-export async function fetchBetaApplicants(): Promise<{
-  applicants: BetaApplicant[];
-  fromFirestore: boolean;
-}> {
-  try {
-    const q = query(collection(db, FIRESTORE_COLLECTION), orderBy("createdAt", "desc"));
-    const snapshot = await getDocs(q);
-    const list: BetaApplicant[] = [];
-    snapshot.forEach((docSnap) => {
-      list.push(parseApplicantDoc(docSnap.id, docSnap.data() as Record<string, unknown>));
-    });
-
-    if (list.length > 0 && typeof window !== "undefined") {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-      } catch {
-        // ignore
-      }
-    }
-
-    return { applicants: list, fromFirestore: true };
-  } catch (err) {
-    console.warn("Firestore getDocs fallback to local cache:", err);
-    return { applicants: getBetaApplicants(), fromFirestore: false };
   }
 }

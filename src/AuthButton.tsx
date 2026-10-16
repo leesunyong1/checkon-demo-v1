@@ -1,5 +1,7 @@
+"use client";
+
 import { useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-store";
 
 export function AuthButton({
@@ -13,7 +15,7 @@ export function AuthButton({
 }) {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
-  const navigate = useNavigate();
+  const router = useRouter();
   const { loginWithGoogle } = useAuth();
 
   const handleGoogleLogin = async () => {
@@ -25,17 +27,17 @@ export function AuthButton({
       if (onSuccess) {
         onSuccess();
       } else {
-        navigate({ to: redirectTo || "/admin" });
+        router.push(redirectTo || "/admin");
       }
     } catch (err: unknown) {
-      console.error("Firebase Google login error:", err);
+      console.error("Google login error:", err);
       const errorObj = err as { code?: string; message?: string };
       if (errorObj.code === "auth/popup-closed-by-user") {
         return;
       }
       if (errorObj.code === "auth/unauthorized-domain") {
         setErrorMsg(
-          "파이어베이스 콘솔(Authentication > Settings > 승인된 도메인)에 현재 도메인이 등록되어 있지 않습니다.",
+          "인증 설정(승인된 도메인)에 현재 도메인이 등록되어 있지 않습니다.",
         );
       } else {
         setErrorMsg("로그인 중 문제가 발생했습니다. 다시 시도해주세요.");

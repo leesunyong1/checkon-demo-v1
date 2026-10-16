@@ -20,9 +20,12 @@ export function LogoMark({
   className?: string;
   inverted?: boolean;
 }) {
+  const chosen = inverted ? checkonLogoWhite : checkonLogo;
+  const imageSrc = typeof chosen === "string" ? chosen : (chosen as { src: string }).src;
+
   return (
     <img
-      src={inverted ? checkonLogoWhite : checkonLogo}
+      src={imageSrc}
       alt="CheckOn Logo"
       width={128}
       height={128}

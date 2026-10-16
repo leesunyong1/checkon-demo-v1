@@ -1,5 +1,7 @@
+"use client";
+
 import { useState, useMemo } from "react";
-import { Link } from "@tanstack/react-router";
+import Link from "next/link";
 import {
   Search,
   X,
@@ -407,14 +409,14 @@ export function FaqSection({ isStandalonePage = false }: { isStandalonePage?: bo
 
             <div className="flex flex-col sm:flex-row gap-3 md:justify-end">
               <Link
-                to="/experience"
+                href="/experience"
                 className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-brand px-6 text-sm font-semibold text-brand-foreground shadow-xs hover:bg-emerald-600 transition-all hover:scale-[1.02] active:scale-[0.98]"
               >
                 <Sparkles className="h-4 w-4" />
                 AI 고객 예약 체험하기
               </Link>
               <Link
-                to="/login"
+                href="/login"
                 className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-border bg-white dark:bg-zinc-800 px-6 text-sm font-semibold text-foreground hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-all hover:scale-[1.02] active:scale-[0.98]"
               >
                 사업자 로그인

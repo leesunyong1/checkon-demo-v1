@@ -1,4 +1,6 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+"use client";
+
+import { useRouter } from "next/navigation";
 import { useState, useRef, useEffect } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -24,27 +26,6 @@ import {
   ShieldAlert,
 } from "lucide-react";
 
-export const Route = createFileRoute("/experience")({
-  head: () => ({
-    meta: [
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { title: "체크온 AI 예약 체험 — CheckOn" },
-      {
-        name: "description",
-        content:
-          "AI 직원에게 직접 예약을 요청하고, 실제 매장 일정과 조건을 조율하는 과정을 경험해 보세요.",
-      },
-      { property: "og:title", content: "체크온 AI 예약 체험 — CheckOn" },
-      {
-        property: "og:description",
-        content: "AI 직원에게 직접 예약을 요청하고, 조건을 조율하는 과정을 경험해 보세요.",
-      },
-    ],
-  }),
-  component: ExperiencePage,
-});
-
 const INITIAL_MESSAGES: ChatMessage[] = [
   {
     id: "init-1",
@@ -68,19 +49,16 @@ const SUGGESTED_PROMPTS = [
   "젤네일 말고 케어만 받으면 얼마나 걸려요?",
 ];
 
-function ExperiencePage() {
+export default function ExperiencePage() {
   const { user, loading } = useAuth();
-  const navigate = useNavigate();
+  const router = useRouter();
 
   // Authentication Guard: Redirect to login if not authenticated
   useEffect(() => {
     if (!loading && !user) {
-      navigate({
-        to: "/login",
-        search: { redirect: "/experience" },
-      });
+      router.push("/login?redirect=/experience");
     }
-  }, [loading, user, navigate]);
+  }, [loading, user, router]);
 
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
   const [summary, setSummary] = useState<BookingSummaryData>(INITIAL_SUMMARY);
@@ -288,7 +266,7 @@ function ExperiencePage() {
           </div>
         </section>
 
-        {/* 메인 체험 레이아웃: 좌측 대화 인터페이스 vs 우측 실시간 예약 요약 */}
+        {/* 메인 체험 레이아웃 */}
         <section className="mx-auto max-w-6xl px-5 sm:px-8">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             {/* 좌측 채팅 인터페이스 (7열 / 12) */}
@@ -374,7 +352,7 @@ function ExperiencePage() {
                 )}
               </div>
 
-              {/* 추천 질문 칩 (클릭 시 전송) */}
+              {/* 추천 질문 칩 */}
               <div className="border-t border-zinc-100 dark:border-zinc-800 bg-[#FAFAFA] dark:bg-zinc-900/60 px-4 py-3">
                 <div className="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400 mb-2">
                   <HelpCircle className="h-3.5 w-3.5" />
@@ -440,7 +418,7 @@ function ExperiencePage() {
               </div>
             </div>
 
-            {/* 우측 실시간 예약 요약 카드 (5열 / 12) */}
+            {/* 우측 실시간 예약 요약 카드 */}
             <div className="flex flex-col gap-4 lg:col-span-5">
               <div className="sticky top-24 rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] p-5 sm:p-6 shadow-2xs">
                 {/* 상단 상태 뱃지 */}

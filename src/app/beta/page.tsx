@@ -1,4 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+"use client";
+
+import Link from "next/link";
 import { useState } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -10,33 +12,9 @@ import {
   Sparkles,
   Clock,
   HeartHandshake,
-  ShieldCheck,
   AlertCircle,
   Store,
-  MessageCircle,
 } from "lucide-react";
-
-export const Route = createFileRoute("/beta")({
-  head: () => ({
-    meta: [
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { title: "1기 베타테스터 원장님 모집 — CheckOn" },
-      {
-        name: "description",
-        content:
-          "고객 응대와 예약 조율 시간을 줄이고 본업에 집중할 수 있도록 돕는 AI 서비스 CheckOn. 개발 초기 검증에 함께해주실 원장님을 모십니다.",
-      },
-      { property: "og:title", content: "1기 베타테스터 원장님 모집 — CheckOn" },
-      {
-        property: "og:description",
-        content:
-          "고객 응대와 예약 조율 시간을 줄이고 본업에 집중할 수 있도록 돕는 AI 서비스 CheckOn. 개발 초기 검증에 함께해주실 원장님을 모십니다.",
-      },
-    ],
-  }),
-  component: BetaPage,
-});
 
 const INDUSTRIES = ["네일", "속눈썹", "피부 / 에스테틱", "헤어", "왁싱", "바디케어 / PT", "기타"];
 
@@ -57,7 +35,7 @@ const COMMON_PAIN_POINTS = [
   "예약금 확인 및 입금 대기 관리",
 ];
 
-function BetaPage() {
+export default function BetaPage() {
   // Form states
   const [name, setName] = useState("");
   const [industry, setIndustry] = useState("네일");
@@ -240,7 +218,7 @@ function BetaPage() {
                   추가 신청 또는 다시 작성
                 </button>
                 <Link
-                  to="/"
+                  href="/"
                   className="w-full sm:w-auto px-6 py-3 rounded-full bg-[#111111] dark:bg-white text-xs font-semibold text-white dark:text-zinc-900 hover:bg-black dark:hover:bg-zinc-200 transition-colors"
                 >
                   메인 화면으로 돌아가기
@@ -537,5 +515,3 @@ function BetaPage() {
     </div>
   );
 }
-
-export default BetaPage;

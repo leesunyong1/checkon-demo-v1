@@ -1,5 +1,7 @@
+"use client";
+
 import { useState, useEffect } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import Link from "next/link";
 import {
   Sparkles,
   Clock,
@@ -14,28 +16,6 @@ import {
 } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-
-export const Route = createFileRoute("/about")({
-  head: () => ({
-    meta: [
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { title: "서비스 소개 — CheckOn" },
-      {
-        name: "description",
-        content:
-          "매장에만 집중하세요. 고객 문의부터 예약 조건 조율, 확정 정리까지 대신 처리하는 원장님의 1인샵 맞춤 예약 파트너 CheckOn.",
-      },
-      { property: "og:title", content: "서비스 소개 — CheckOn" },
-      {
-        property: "og:description",
-        content:
-          "손이 비지 않는 시술 중에도 24시간 실시간 고객 응대 및 일정 자동 조율을 지원하는 올인원 예약 파트너.",
-      },
-    ],
-  }),
-  component: AboutPage,
-});
 
 /* ---------- Data Definitions ---------- */
 
@@ -143,7 +123,7 @@ const VALUES = [
   },
 ];
 
-function AboutPage() {
+export default function AboutPage() {
   const [activePipeline, setActivePipeline] = useState(0);
   const [activeIndustry, setActiveIndustry] = useState(0);
   const [compareMode, setCompareMode] = useState<"after" | "before">("after");
@@ -214,10 +194,11 @@ function AboutPage() {
               <p className="text-xs font-bold uppercase tracking-wider text-brand">
                 Interactive Pipeline
               </p>
-              <h1 className="mt-2 text-2xl sm:text-4xl font-bold text-foreground break-keep">
+              <h2 className="mt-2 text-2xl sm:text-4xl font-bold text-foreground break-keep">
                 대답만 하는 챗봇이 아닙니다.
                 <br />
-              </h1>
+                직접 조건을 계산하고 조율합니다
+              </h2>
               <p className="mt-3 text-sm sm:text-base text-subtle break-keep">
                 단계를 클릭해 CheckOn이 어떻게 복잡한 예약 조율을 완결하는지 확인해보세요.
               </p>
@@ -433,7 +414,6 @@ function AboutPage() {
                         title: "매장 일도 바쁜데..",
                         desc: "중복 예약을 방지하기 위해 사장님이 직접 30분 단위로 수동 개입하여 예약 창을 닫아두어야 합니다.",
                       },
-
                       {
                         title: "늦은 밤 문의를 놓쳐 타 샵으로 이탈",
                         desc: "시술 끝나고 답장하면 이미 다른 매장으로 예약해버린 고객들이 많습니다.",
@@ -594,14 +574,14 @@ function AboutPage() {
 
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <Link
-                to="/experience"
+                href="/experience"
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-brand px-8 text-sm font-semibold text-brand-foreground shadow-xs hover:bg-emerald-600 transition-all hover:scale-[1.03] active:scale-[0.98]"
               >
                 <Sparkles className="h-4 w-4" />
                 AI 예약 체험하기
               </Link>
               <Link
-                to="/login"
+                href="/login"
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-border bg-white dark:bg-zinc-800 px-8 text-sm font-semibold text-foreground hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-all hover:scale-[1.03] active:scale-[0.98]"
               >
                 사업자 로그인

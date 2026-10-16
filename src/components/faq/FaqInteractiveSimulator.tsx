@@ -1,5 +1,6 @@
+"use client";
+
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
 import { Bot, User, Sparkles, ArrowRight, Check } from "lucide-react";
 import { SIMULATOR_QUESTIONS } from "./faq-data";
 

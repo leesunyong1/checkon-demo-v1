@@ -1,5 +1,8 @@
-import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
-import { useState, useEffect } from "react";
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useState, useEffect, type ReactNode } from "react";
 import {
   Home,
   MessageSquare,
@@ -16,35 +19,29 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { AdminFloatingWidget } from "@/components/admin/AdminFloatingWidget";
 import { useAuth } from "@/lib/auth-store";
 
-export const Route = createFileRoute("/admin")({
-  component: AdminLayout,
-});
-
 const navItems = [
-  { to: "/admin", label: "홈", icon: Home, exact: true },
-  { to: "/admin/conversations", label: "문의", icon: MessageSquare, exact: false },
-  { to: "/admin/reservations", label: "예약", icon: Calendar, exact: false },
-  { to: "/admin/settings", label: "매장 규칙", icon: SettingsIcon, exact: false },
+  { href: "/admin", label: "홈", icon: Home, exact: true },
+  { href: "/admin/conversations", label: "문의", icon: MessageSquare, exact: false },
+  { href: "/admin/reservations", label: "예약", icon: Calendar, exact: false },
+  { href: "/admin/settings", label: "매장 규칙", icon: SettingsIcon, exact: false },
 ] as const;
 
-function AdminLayout() {
+export default function AdminLayout({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { user, loading, logout, isMaster } = useAuth();
-  const navigate = useNavigate();
+  const router = useRouter();
+  const pathname = usePathname();
 
   // Authentication Guard: Redirect to login if not authenticated
   useEffect(() => {
     if (!loading && !user) {
-      navigate({
-        to: "/login",
-        search: { redirect: "/admin" },
-      });
+      router.push("/login?redirect=/admin");
     }
-  }, [loading, user, navigate]);
+  }, [loading, user, router]);
 
   const handleLogout = async () => {
     await logout();
-    navigate({ to: "/login" });
+    router.push("/login");
   };
 
   if (loading) {
@@ -68,7 +65,7 @@ function AdminLayout() {
     <div className="min-h-screen bg-[#F9FAFB] dark:bg-[#09090b] text-[#111111] dark:text-zinc-100 flex flex-col lg:flex-row font-sans transition-colors">
       {/* Mobile Top Navbar */}
       <header className="lg:hidden sticky top-0 z-40 flex h-16 items-center justify-between border-b border-[#E5E7EB] dark:border-zinc-800 bg-[#111111] px-5 text-white">
-        <Link to="/admin" onClick={() => setMobileOpen(false)}>
+        <Link href="/admin" onClick={() => setMobileOpen(false)}>
           <Logo inverted size="sm" />
         </Link>
         <div className="flex items-center gap-2">
@@ -77,7 +74,7 @@ function AdminLayout() {
             type="button"
             aria-label="메뉴 열기"
             onClick={() => setMobileOpen(!mobileOpen)}
-            className="flex h-10 w-10 items-center justify-center rounded-lg text-white hover:bg-white/10"
+            className="flex h-10 w-10 items-center justify-center rounded-lg text-white hover:bg-white/10 cursor-pointer"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -92,7 +89,7 @@ function AdminLayout() {
       >
         {/* Sidebar Brand Header */}
         <div className="flex h-20 items-center justify-between px-6 border-b border-white/10">
-          <Link to="/admin" onClick={() => setMobileOpen(false)}>
+          <Link href="/admin" onClick={() => setMobileOpen(false)}>
             <Logo inverted size="md" />
           </Link>
           <div className="hidden lg:block">
@@ -104,16 +101,17 @@ function AdminLayout() {
         <nav className="flex-1 space-y-1.5 px-4 py-6">
           {navItems.map((item) => {
             const Icon = item.icon;
+            const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href);
             return (
               <Link
-                key={item.to}
-                to={item.to}
-                activeOptions={{ exact: item.exact }}
+                key={item.href}
+                href={item.href}
                 onClick={() => setMobileOpen(false)}
-                className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-[#9CA3AF] transition-all hover:bg-white/5 hover:text-white"
-                activeProps={{
-                  className: "bg-[#10B981] text-white font-semibold shadow-xs hover:bg-[#10B981]",
-                }}
+                className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all ${
+                  isActive
+                    ? "bg-[#10B981] text-white font-semibold shadow-xs hover:bg-[#10B981]"
+                    : "text-[#9CA3AF] hover:bg-white/5 hover:text-white"
+                }`}
               >
                 <Icon className="h-4.5 w-4.5 shrink-0" />
                 <span>{item.label}</span>
@@ -142,7 +140,7 @@ function AdminLayout() {
           </div>
 
           <div className="flex items-center justify-between px-1 text-xs text-[#9CA3AF]">
-            <Link to="/" className="flex items-center gap-1 hover:text-white transition-colors">
+            <Link href="/" className="flex items-center gap-1 hover:text-white transition-colors">
               <ExternalLink className="h-3.5 w-3.5" />
               <span>고객 사이트</span>
             </Link>
@@ -174,7 +172,7 @@ function AdminLayout() {
 
       {/* Main Content Area */}
       <main className="flex-1 min-w-0 px-5 py-8 sm:px-10 sm:py-10 max-w-7xl">
-        <Outlet />
+        {children}
       </main>
 
       {/* CheckOn Admin AI Assistant Floating Action Widget */}

@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import Link from "next/link";
 import { Logo } from "./Logo";
 
 export function SiteFooter() {
@@ -7,36 +7,36 @@ export function SiteFooter() {
       <div className="mx-auto flex max-w-6xl flex-col gap-8 px-5 py-12 sm:px-8">
         {/* Top row: Brand logo left, Navigation right */}
         <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-          <Link to="/" className="flex items-center">
+          <Link href="/" className="flex items-center">
             <Logo size="md" />
           </Link>
           <nav className="flex flex-wrap gap-x-8 gap-y-2 text-sm font-medium text-[#6B7280] dark:text-zinc-400">
             <Link
-              to="/about"
+              href="/about"
               className="transition-colors hover:text-[#111111] dark:hover:text-white"
             >
               서비스
             </Link>
             <Link
-              to="/guide"
+              href="/guide"
               className="transition-colors hover:text-[#111111] dark:hover:text-white"
             >
               FAQ
             </Link>
             <Link
-              to="/experience"
+              href="/experience"
               className="transition-colors hover:text-[#111111] dark:hover:text-white"
             >
               체험하기
             </Link>
             <Link
-              to="/beta"
+              href="/beta"
               className="transition-colors hover:text-[#111111] dark:hover:text-white font-semibold text-emerald-600 dark:text-emerald-400"
             >
               베타테스터 모집
             </Link>
             <Link
-              to="/login"
+              href="/login"
               className="transition-colors hover:text-[#111111] dark:hover:text-white"
             >
               사업자 로그인

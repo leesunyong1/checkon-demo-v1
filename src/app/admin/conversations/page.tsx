@@ -1,28 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router";
+"use client";
+
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/StatusPill";
 import { conversations, conversationStages } from "@/lib/demo-data";
 
-export const Route = createFileRoute("/admin/conversations")({
-  head: () => ({
-    meta: [
-      { title: "대화 관리 — CheckOn 사업자" },
-      {
-        name: "description",
-        content: "고객 대화와 예약 진행 단계를 함께 확인합니다.",
-      },
-      { property: "og:title", content: "대화 관리 — CheckOn 사업자" },
-      { property: "og:description", content: "고객 대화와 예약 진행 단계를 함께 확인합니다." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "robots", content: "noindex" },
-    ],
-  }),
-  component: Conversations,
-});
-
-function Conversations() {
+export default function Conversations() {
   const [activeId, setActiveId] = useState(conversations[0]?.id);
   const active = conversations.find((c) => c.id === activeId) ?? conversations[0];
 
@@ -54,7 +37,7 @@ function Conversations() {
                   variant="plain"
                   type="button"
                   onClick={() => setActiveId(c.id)}
-                  className={`block h-auto w-full min-w-0 whitespace-normal p-4 text-left transition-colors ${
+                  className={`block h-auto w-full min-w-0 whitespace-normal p-4 text-left transition-colors cursor-pointer ${
                     c.id === activeId
                       ? "bg-zinc-50 dark:bg-zinc-800/60 border-l-3 border-[#10B981]"
                       : "hover:bg-zinc-50/50 dark:hover:bg-zinc-800/40"
@@ -154,13 +137,13 @@ function Conversations() {
             <div className="flex flex-wrap gap-3 border-t border-[#E5E7EB] dark:border-zinc-800 p-4 sm:px-6 bg-zinc-50/50 dark:bg-zinc-950/40">
               <Button
                 variant="plain"
-                className="h-11 rounded-full bg-[#111111] dark:bg-emerald-500 px-6 text-sm font-medium text-white dark:text-zinc-950 transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-black dark:hover:bg-emerald-400 hover:text-white shadow-xs hover:shadow-md"
+                className="h-11 rounded-full bg-[#111111] dark:bg-emerald-500 px-6 text-sm font-medium text-white dark:text-zinc-950 transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-black dark:hover:bg-emerald-400 hover:text-white shadow-xs hover:shadow-md cursor-pointer"
               >
                 예약 확정하기
               </Button>
               <Button
                 variant="plain"
-                className="h-11 rounded-full border border-[#E5E7EB] dark:border-zinc-700 bg-white dark:bg-zinc-800 px-6 text-sm font-medium text-[#111111] dark:text-zinc-200 transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-zinc-100 dark:hover:bg-zinc-700 hover:text-[#111111] dark:hover:text-white hover:border-zinc-400 dark:hover:border-zinc-600 shadow-2xs hover:shadow-sm"
+                className="h-11 rounded-full border border-[#E5E7EB] dark:border-zinc-700 bg-white dark:bg-zinc-800 px-6 text-sm font-medium text-[#111111] dark:text-zinc-200 transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-zinc-100 dark:hover:bg-zinc-700 hover:text-[#111111] dark:hover:text-white hover:border-zinc-400 dark:hover:border-zinc-600 shadow-2xs hover:shadow-sm cursor-pointer"
               >
                 다른 시간 제안
               </Button>

@@ -1,4 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+"use client";
+
+import Link from "next/link";
 import { useState } from "react";
 import {
   Calendar,
@@ -13,27 +15,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/StatusPill";
 import { todayReservations, conversations } from "@/lib/demo-data";
-
-export const Route = createFileRoute("/admin/")({
-  head: () => ({
-    meta: [
-      { title: "오늘의 업무판 — CheckOn 사업자" },
-      {
-        name: "description",
-        content: "오늘 예약, 조율 중인 문의, 원장님 확인이 필요한 예약을 한 화면에서 확인합니다.",
-      },
-      { property: "og:title", content: "오늘의 업무판 — CheckOn 사업자" },
-      {
-        property: "og:description",
-        content: "오늘 예약과 확인이 필요한 예약을 한 화면에서.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "robots", content: "noindex" },
-    ],
-  }),
-  component: Overview,
-});
 
 // Demo inquiries matching reference table
 const recentInquiries = [
@@ -75,14 +56,14 @@ const recentInquiries = [
   },
 ];
 
-function Overview() {
+export default function Overview() {
   const coordinating = todayReservations.filter((r) => r.status === "ai-coordinating").length;
   const needsOwner = todayReservations.filter((r) => r.status === "owner-review").length;
   const [confirmed, setConfirmed] = useState(false);
 
   return (
     <div className="space-y-8 animate-in fade-in duration-300">
-      {/* Top Welcome Header (Matching Reference Image) */}
+      {/* Top Welcome Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-[#E5E7EB] dark:border-zinc-800 pb-6">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111111] dark:text-white">
@@ -97,11 +78,11 @@ function Overview() {
         </div>
       </div>
 
-      {/* 3 Metric Stat Cards (Matching Reference Image) */}
+      {/* 3 Metric Stat Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-6">
         {/* Card 1: 완료 */}
         <Link
-          to="/admin/reservations"
+          href="/admin/reservations"
           className="group relative overflow-hidden rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] p-5 sm:p-6 shadow-2xs transition-all hover:border-[#10B981]/50 hover:shadow-md"
         >
           <div className="flex items-center justify-between">
@@ -123,7 +104,7 @@ function Overview() {
 
         {/* Card 2: 진행 중 */}
         <Link
-          to="/admin/conversations"
+          href="/admin/conversations"
           className="group relative overflow-hidden rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] p-5 sm:p-6 shadow-2xs transition-all hover:border-blue-500/50 hover:shadow-md"
         >
           <div className="flex items-center justify-between">
@@ -134,47 +115,47 @@ function Overview() {
           </div>
           <div className="mt-4">
             <p className="text-3xl sm:text-4xl font-bold tracking-tight text-[#111111] dark:text-white tabular-nums">
-              3건
+              {coordinating}건
             </p>
             <p className="mt-2 flex items-center justify-between text-xs text-[#6B7280] dark:text-zinc-400">
-              <span>예약 조율 중</span>
-              <span className="font-medium text-blue-600 dark:text-blue-400">대화보기 →</span>
+              <span>AI 고객 응대 중</span>
+              <span className="font-medium text-blue-600 dark:text-blue-400">상세보기 →</span>
             </p>
           </div>
         </Link>
 
         {/* Card 3: 확인 필요 */}
-        <div className="group relative overflow-hidden rounded-2xl border border-amber-200/80 dark:border-amber-900/60 bg-white dark:bg-[#121215] p-5 sm:p-6 shadow-2xs transition-all hover:border-amber-500 hover:shadow-md">
+        <div className="relative overflow-hidden rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] p-5 sm:p-6 shadow-2xs transition-all hover:border-amber-500/50 hover:shadow-md">
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-950/40 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-400 ring-1 ring-amber-600/20">
               <AlertCircle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" /> 확인 필요
             </span>
-            <ChevronRight className="h-4 w-4 text-[#9CA3AF] transition-transform group-hover:translate-x-1" />
+            {needsOwner > 0 && (
+              <span className="h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
+            )}
           </div>
           <div className="mt-4">
             <p className="text-3xl sm:text-4xl font-bold tracking-tight text-[#111111] dark:text-white tabular-nums">
-              {confirmed ? "0건" : "1건"}
+              {needsOwner}건
             </p>
             <p className="mt-2 flex items-center justify-between text-xs text-[#6B7280] dark:text-zinc-400">
-              <span>원장 확인 필요</span>
-              <span className="font-medium text-amber-600 dark:text-amber-400">
-                {confirmed ? "처리 완료" : "확인하기 →"}
-              </span>
+              <span>원장님 확인 대기</span>
+              <span className="font-medium text-amber-600 dark:text-amber-400">바로 확인 →</span>
             </p>
           </div>
         </div>
       </div>
 
-      {/* Grid: Recent Inquiries (Ref Table) + Action Required */}
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-        {/* Recent Inquiries (최근 문의 Table - Matching Ref) */}
-        <div className="rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] p-5 sm:p-6 shadow-2xs">
+      {/* Main Grid: Left Recent Inquiries vs Right Needs Attention Card */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Recent Inquiries (최근 문의 Table) */}
+        <div className="rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] p-5 sm:p-6 shadow-2xs lg:col-span-7">
           <div className="flex items-center justify-between border-b border-[#E5E7EB] dark:border-zinc-800 pb-4">
             <h2 className="text-base sm:text-lg font-bold text-[#111111] dark:text-white">
               최근 문의
             </h2>
             <Link
-              to="/admin/conversations"
+              href="/admin/conversations"
               className="text-xs font-medium text-[#6B7280] dark:text-zinc-400 hover:text-[#111111] dark:hover:text-white flex items-center gap-1 transition-colors"
             >
               전체 보기 <ArrowRight className="h-3.5 w-3.5" />
@@ -187,108 +168,105 @@ function Overview() {
                 key={inq.id}
                 className="flex items-center justify-between py-3.5 hover:bg-zinc-50/60 dark:hover:bg-zinc-800/40 rounded-xl px-2 transition-colors"
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800 text-xs font-semibold text-[#374151] dark:text-zinc-300">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#111111] dark:bg-white text-xs font-bold text-white dark:text-zinc-900 shadow-2xs">
                     {inq.avatar}
                   </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-[#111111] dark:text-zinc-100">
-                      {inq.customer}
-                    </p>
-                    <p className="truncate text-xs text-[#6B7280] dark:text-zinc-400">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-semibold text-[#111111] dark:text-zinc-100">
+                        {inq.customer}
+                      </p>
+                      <span className="text-[11px] text-[#9CA3AF] dark:text-zinc-500 tabular-nums">
+                        {inq.time}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#6B7280] dark:text-zinc-400 truncate max-w-[200px] sm:max-w-xs">
                       {inq.preview}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 shrink-0 pl-3">
-                  <span className="text-xs text-[#9CA3AF] dark:text-zinc-500 tabular-nums">
-                    {inq.time}
-                  </span>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-[0.6875rem] font-semibold whitespace-nowrap ${
-                      inq.statusType === "done"
-                        ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-600/20"
-                        : inq.statusType === "coordinating"
-                          ? "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 ring-1 ring-blue-600/20"
-                          : inq.statusType === "review"
-                            ? "bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 ring-1 ring-amber-600/20"
-                            : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400"
-                    }`}
-                  >
-                    {inq.status}
-                  </span>
+                <div>
+                  {inq.statusType === "done" && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                      {inq.status}
+                    </span>
+                  )}
+                  {inq.statusType === "coordinating" && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 dark:bg-blue-950/40 px-2.5 py-0.5 text-xs font-medium text-blue-700 dark:text-blue-400">
+                      {inq.status}
+                    </span>
+                  )}
+                  {inq.statusType === "review" && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-950/40 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+                      {inq.status}
+                    </span>
+                  )}
+                  {inq.statusType === "idle" && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 dark:bg-zinc-800 px-2.5 py-0.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                      {inq.status}
+                    </span>
+                  )}
                 </div>
               </div>
             ))}
           </div>
         </div>
 
-        {/* Action Required: 확인이 필요한 예약 */}
-        <div className="rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] p-5 sm:p-6 shadow-2xs flex flex-col justify-between">
+        {/* Needs Attention Feature Card */}
+        <div className="rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/40 dark:bg-amber-950/20 p-5 sm:p-6 shadow-2xs lg:col-span-5 flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between border-b border-[#E5E7EB] dark:border-zinc-800 pb-4">
+            <div className="flex items-center justify-between border-b border-amber-200/60 dark:border-amber-900/40 pb-4">
               <div className="flex items-center gap-2">
-                <span className="flex h-2 w-2 rounded-full bg-amber-500" />
+                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-amber-500 text-white shadow-2xs">
+                  <AlertCircle className="h-4 w-4" />
+                </span>
                 <h2 className="text-base sm:text-lg font-bold text-[#111111] dark:text-white">
-                  확인이 필요한 예약
+                  원장님 확인 필요
                 </h2>
               </div>
-              <span className="text-xs text-[#6B7280] dark:text-zinc-400">우선 처리</span>
+              <span className="rounded-full bg-amber-100 dark:bg-amber-900/60 px-2.5 py-0.5 text-xs font-bold text-amber-800 dark:text-amber-300">
+                1건 대기
+              </span>
             </div>
 
-            {!confirmed ? (
-              <div className="mt-5 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="rounded-md bg-zinc-100 dark:bg-zinc-800 px-2.5 py-1 text-xs font-medium text-[#374151] dark:text-zinc-300">
-                    15:30 · 이○○ 고객님
-                  </span>
-                  <span className="text-xs font-semibold text-amber-600 dark:text-amber-400">
-                    예약금 확인
-                  </span>
+            <div className="mt-4 rounded-xl border border-amber-200/70 dark:border-amber-800/60 bg-white dark:bg-[#121215] p-4.5 space-y-3 shadow-2xs">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-full bg-zinc-900 dark:bg-white text-xs font-bold text-white dark:text-zinc-900">
+                    박
+                  </div>
+                  <span className="text-sm font-bold text-[#111111] dark:text-white">박서연 고객님</span>
                 </div>
-
-                <p className="text-lg font-bold text-[#111111] dark:text-white">제거 + 젤 네일</p>
-                <p className="text-sm leading-relaxed text-[#4B5563] dark:text-zinc-300">
-                  신규 고객이라 예약금 안내가 필요합니다. CheckOn이 조율한 시간과 시술 조건을
-                  확인하고 예약을 확정해주세요.
-                </p>
-
-                <div className="rounded-xl border border-[#E5E7EB] dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 p-3 text-xs text-[#6B7280] dark:text-zinc-400 space-y-1">
-                  <div className="flex justify-between">
-                    <span>희망 시간</span>
-                    <span className="font-semibold text-[#111111] dark:text-zinc-100">
-                      9월 30일 (화) 15:30
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>예상 시술 시간</span>
-                    <span className="font-semibold text-[#111111] dark:text-zinc-100">약 90분</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>예약금 필요</span>
-                    <span className="font-semibold text-amber-600 dark:text-amber-400">
-                      ₩20,000
-                    </span>
-                  </div>
-                </div>
+                <span className="text-xs text-amber-700 dark:text-amber-400 font-semibold bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded-md">
+                  시간 겹침 확인
+                </span>
               </div>
-            ) : (
-              <div className="my-10 flex flex-col items-center justify-center text-center">
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-[#10B981]">
-                  <CheckCircle2 className="h-6 w-6" />
-                </div>
-                <p className="mt-3 text-sm font-semibold text-[#111111] dark:text-white">
-                  예약이 확정되었습니다
+
+              <div className="space-y-1.5 text-xs text-[#4B5563] dark:text-zinc-300">
+                <p>
+                  <strong className="text-[#111111] dark:text-white">요청 시술:</strong> 이달의 아트
+                  + 파츠 추가 (약 120분)
                 </p>
-                <p className="mt-1 text-xs text-[#6B7280] dark:text-zinc-400">
-                  고객님께 예약 확정 알림톡이 전송되었습니다.
+                <p>
+                  <strong className="text-[#111111] dark:text-white">희망 일시:</strong> 오늘 17:00
+                </p>
+                <p className="text-[#DC2626] dark:text-red-400 font-medium bg-red-50 dark:bg-red-950/40 p-2 rounded-lg border border-red-100 dark:border-red-900/40">
+                  기존 18:00 예약과 30분 겹칠 가능성이 있어 자동 확정하지 않고 원장님 확인으로
+                  분류했습니다.
                 </p>
               </div>
-            )}
+
+              {confirmed && (
+                <div className="rounded-lg bg-emerald-50 dark:bg-emerald-950/50 p-2.5 text-center text-xs font-semibold text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                  ✓ 17:00 예약이 승인되어 고객에게 안내 메시지가 전송되었습니다.
+                </div>
+              )}
+            </div>
           </div>
 
-          <div className="mt-6 flex flex-wrap gap-2.5 pt-4 border-t border-[#E5E7EB] dark:border-zinc-800">
+          <div className="mt-6 flex flex-col sm:flex-row gap-2">
             {!confirmed ? (
               <>
                 <Button
@@ -299,7 +277,7 @@ function Overview() {
                   예약 확정하기
                 </Button>
                 <Link
-                  to="/admin/conversations"
+                  href="/admin/conversations"
                   className="flex h-11 items-center justify-center rounded-full border border-[#E5E7EB] dark:border-zinc-700 bg-white dark:bg-zinc-800 px-6 text-sm font-medium text-[#111111] dark:text-zinc-100 transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-zinc-100 dark:hover:bg-zinc-700 shadow-2xs hover:shadow-sm"
                 >
                   대화 내용 보기
@@ -330,7 +308,7 @@ function Overview() {
             </p>
           </div>
           <Link
-            to="/admin/reservations"
+            href="/admin/reservations"
             className="text-xs font-medium text-[#6B7280] dark:text-zinc-400 hover:text-[#111111] dark:hover:text-white flex items-center gap-1 transition-colors"
           >
             전체 예약 <ArrowRight className="h-3.5 w-3.5" />

@@ -1,6 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
+"use client";
+
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/StatusPill";
 import {
   formatPrice,
@@ -9,24 +9,6 @@ import {
   upcomingReservations,
   type ReservationStatus,
 } from "@/lib/demo-data";
-
-export const Route = createFileRoute("/admin/reservations")({
-  head: () => ({
-    meta: [
-      { title: "예약 관리 — CheckOn 사업자" },
-      {
-        name: "description",
-        content: "조율 중부터 예약 완료까지, 예약 상태를 한눈에 확인하고 관리합니다.",
-      },
-      { property: "og:title", content: "예약 관리 — CheckOn 사업자" },
-      { property: "og:description", content: "예약 상태를 한눈에 확인하고 관리합니다." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "robots", content: "noindex" },
-    ],
-  }),
-  component: Reservations,
-});
 
 const filters: ("all" | ReservationStatus)[] = [
   "all",
@@ -37,7 +19,7 @@ const filters: ("all" | ReservationStatus)[] = [
   "failed",
 ];
 
-function Reservations() {
+export default function Reservations() {
   const [filter, setFilter] = useState<"all" | ReservationStatus>("all");
   const all = [...todayReservations, ...upcomingReservations];
   const rows = filter === "all" ? all : all.filter((r) => r.status === filter);

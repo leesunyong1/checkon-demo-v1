@@ -1,4 +1,3 @@
-import { createServerFn } from "@tanstack/react-start";
 import {
   buildAdminFactSheet,
   getTodayAdminSummary,
@@ -36,7 +35,7 @@ export interface AdminAssistantResponsePayload {
   error?: string | undefined;
 }
 
-function buildAdminSystemPrompt(): string {
+export function buildAdminSystemPrompt(): string {
   const factSheet = buildAdminFactSheet();
 
   return `당신은 1인 뷰티샵 솔루션 '체크온(CheckOn)'의 [원장님 전담 매장 운영 AI 비서]입니다.
@@ -70,7 +69,7 @@ ${factSheet}
 /**
  * API 장애 또는 오프라인 시에도 정확한 팩트를 반환하는 결정론적 폴백 처리기
  */
-function getDeterministicFallbackResponse(question: string): AdminAssistantResponsePayload {
+export function getDeterministicFallbackResponse(question: string): AdminAssistantResponsePayload {
   const q = question.trim().toLowerCase();
   const today = getTodayAdminSummary();
   const tomorrow = getTomorrowAdminSummary();
@@ -217,125 +216,44 @@ function getDeterministicFallbackResponse(question: string): AdminAssistantRespo
   };
 }
 
-export const sendAdminAssistantMessage = createServerFn({ method: "POST" })
-  .validator((d: AdminAssistantInput) => d)
-  .handler(async ({ data }): Promise<AdminAssistantResponsePayload> => {
-    const apiKey = process.env["GEMINI_API_KEY"] || process.env["VITE_GEMINI_API_KEY"];
-    const userQuestion = data.question.trim();
+export async function sendAdminAssistantMessage({
+  data,
+}: {
+  data: AdminAssistantInput;
+}): Promise<AdminAssistantResponsePayload> {
+  const userQuestion = (data.question || "").trim();
+  const lowerQ = userQuestion.toLowerCase();
 
-    // 1. 실행(Mutation) 요청 사전 차단 가드 (LLM 호출 전 즉각 거부)
-    const lowerQ = userQuestion.toLowerCase();
-    if (
-      lowerQ.includes("취소해") ||
-      lowerQ.includes("취소 해") ||
-      lowerQ.includes("변경해") ||
-      lowerQ.includes("바꿔줘") ||
-      lowerQ.includes("문자 보내") ||
-      lowerQ.includes("메시지 보내") ||
-      lowerQ.includes("환불")
-    ) {
-      return getDeterministicFallbackResponse(userQuestion);
+  // 1. 실행(Mutation) 요청 사전 차단 가드
+  if (
+    lowerQ.includes("취소해") ||
+    lowerQ.includes("취소 해") ||
+    lowerQ.includes("변경해") ||
+    lowerQ.includes("바꿔줘") ||
+    lowerQ.includes("문자 보내") ||
+    lowerQ.includes("메시지 보내") ||
+    lowerQ.includes("환불")
+  ) {
+    return getDeterministicFallbackResponse(userQuestion);
+  }
+
+  try {
+    const res = await fetch("/api/admin-assistant", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(data),
+    });
+
+    if (res.ok) {
+      const result: AdminAssistantResponsePayload = await res.json();
+      return result;
     }
+  } catch (err) {
+    console.warn("Admin assistant API call error, using deterministic fallback:", err);
+  }
 
-    // 2. API Key 없으면 즉각 결정론적 팩트 엔진으로 응답
-    if (!apiKey) {
-      console.warn("GEMINI_API_KEY is not set. Serving deterministic admin assistant response.");
-      return getDeterministicFallbackResponse(userQuestion);
-    }
+  return getDeterministicFallbackResponse(userQuestion);
+}
 
-    try {
-      // 대화 이력 구성 (최근 6턴)
-      const recentHistory = data.history.slice(-6);
-      const contents = [
-        ...recentHistory.map((m) => ({
-          role: m.role === "assistant" ? "model" : "user",
-          parts: [{ text: m.content.slice(0, 300) }],
-        })),
-        {
-          role: "user",
-          parts: [{ text: userQuestion.slice(0, 300) }],
-        },
-      ];
-
-      const systemPrompt = buildAdminSystemPrompt();
-      const requestBody = {
-        contents,
-        systemInstruction: {
-          parts: [{ text: systemPrompt }],
-        },
-        generationConfig: {
-          temperature: 0.1, // Factual accuracy
-          maxOutputTokens: 800,
-        },
-      };
-
-      const primaryModel = process.env["GEMINI_MODEL"] || "gemini-3.1-flash-lite";
-      const modelsToTry = Array.from(new Set([primaryModel, "gemini-3.6-flash"]));
-
-      for (const modelToUse of modelsToTry) {
-        try {
-          const endpoint = `https://generativelanguage.googleapis.com/v1/models/${modelToUse}:generateContent?key=${apiKey}`;
-          const response = await fetch(endpoint, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify(requestBody),
-          });
-
-          if (!response.ok) {
-            console.warn(
-              `Admin Assistant Gemini model ${modelToUse} returned status: ${response.status}`,
-            );
-            continue;
-          }
-
-          const resData = (await response.json()) as {
-            candidates?: Array<{
-              content?: {
-                parts?: Array<{ text?: string; thought?: boolean }>;
-              };
-            }>;
-          };
-
-          const textParts = (resData.candidates?.[0]?.content?.parts || [])
-            .filter((p) => p.text && !p.thought)
-            .map((p) => p.text || "");
-
-          const rawText =
-            (textParts.length > 0
-              ? textParts.join("\n").trim()
-              : resData.candidates?.[0]?.content?.parts?.[0]?.text?.trim()) || "";
-          if (rawText) {
-            // 관련 액션 추천 생성 (질문 키워드에 따라 스마트하게 매핑)
-            let relatedAction: { label: string; link: string } | undefined;
-            if (lowerQ.includes("확인") || lowerQ.includes("문의") || lowerQ.includes("대화")) {
-              relatedAction = { label: "문의 대화 확인하기", link: "/admin/conversations" };
-            } else if (
-              lowerQ.includes("예약") ||
-              lowerQ.includes("일정") ||
-              lowerQ.includes("취소") ||
-              lowerQ.includes("매출")
-            ) {
-              relatedAction = { label: "예약 관리 바로가기", link: "/admin/reservations" };
-            }
-
-            return {
-              success: true,
-              message: rawText,
-              relatedAction,
-            };
-          }
-        } catch (innerErr) {
-          console.warn(`Admin Assistant call error for ${modelToUse}:`, innerErr);
-        }
-      }
-
-      // Gemini 호출 실패 시 안전하게 Factual Fallback 응답 제공
-      console.warn("All Gemini models failed, falling back to deterministic response");
-      return getDeterministicFallbackResponse(userQuestion);
-    } catch (err) {
-      console.error("Critical error in sendAdminAssistantMessage:", err);
-      return getDeterministicFallbackResponse(userQuestion);
-    }
-  });

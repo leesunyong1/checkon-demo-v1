@@ -1,25 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router";
+"use client";
+
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { formatPrice, menuItems } from "@/lib/demo-data";
 import { subscribeBetaApplicants, type BetaApplicant } from "@/lib/beta-applicants";
 import { useAuth } from "@/lib/auth-store";
 import { Users, Phone, Copy, Cloud, ShieldCheck } from "lucide-react";
-
-export const Route = createFileRoute("/admin/settings")({
-  head: () => ({
-    meta: [
-      { title: "매장 규칙 및 설정 — CheckOn 사업자" },
-      { name: "description", content: "영업시간, 예약 간격과 메뉴를 관리합니다." },
-      { property: "og:title", content: "매장 규칙 및 설정 — CheckOn 사업자" },
-      { property: "og:description", content: "가게 규칙과 메뉴를 한 화면에서 설정합니다." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "robots", content: "noindex" },
-    ],
-  }),
-  component: Settings,
-});
 
 function Field({
   label,
@@ -43,7 +29,7 @@ function Field({
   );
 }
 
-function Settings() {
+export default function Settings() {
   const { isMaster, masterEmail } = useAuth();
   const [closedDay, setClosedDay] = useState("일");
   const [saved, setSaved] = useState(false);
@@ -214,7 +200,7 @@ function Settings() {
             {isLiveFromFirestore ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 text-[0.625rem] font-semibold text-emerald-700 dark:text-emerald-400">
                 <Cloud className="h-3 w-3" />
-                Firestore 실시간
+                실시간 연동
               </span>
             ) : (
               <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-[0.625rem] font-medium text-subtle">
@@ -247,9 +233,7 @@ function Settings() {
             )}
           </div>
           <p className="mt-1 text-[0.6875rem] text-amber-800/80 dark:text-amber-300/80">
-            신규 신청서가 접수되면 Firebase Firestore 데이터베이스에 자동 영구 보관되며, 마스터
-            이메일(
-            {masterEmail})로 알림 메일이 즉시 자동 발송됩니다.
+            신규 신청서가 접수되면 안전하게 보관되며, 마스터 이메일({masterEmail})로 알림이 관리됩니다.
           </p>
         </div>
 
@@ -321,7 +305,7 @@ function Settings() {
             setSaved(true);
             setTimeout(() => setSaved(false), 2000);
           }}
-          className="h-12 w-full rounded-full bg-[#111111] dark:bg-emerald-500 text-sm font-semibold text-white dark:text-zinc-950 transition-all duration-200 ease-out hover:scale-[1.02] active:scale-[0.98] hover:bg-black dark:hover:bg-emerald-400 hover:text-white dark:hover:text-zinc-950 shadow-sm hover:shadow-md"
+          className="h-12 w-full rounded-full bg-[#111111] dark:bg-emerald-500 text-sm font-semibold text-white dark:text-zinc-950 transition-all duration-200 ease-out hover:scale-[1.02] active:scale-[0.98] hover:bg-black dark:hover:bg-emerald-400 hover:text-white dark:hover:text-zinc-950 shadow-sm hover:shadow-md cursor-pointer"
         >
           {saved ? "설정이 저장되었습니다 ✓" : "설정 저장하기"}
         </Button>

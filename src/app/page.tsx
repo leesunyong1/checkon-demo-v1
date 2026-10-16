@@ -1,4 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+"use client";
+
+import Link from "next/link";
 import { useState, useEffect } from "react";
 import {
   MessageSquare,
@@ -24,27 +26,9 @@ import {
   WorkflowSection,
 } from "@/components/home/Sections";
 
-const title = "CheckOn — 예약이 필요한 모든 순간, 체크온";
-const desc =
-  "고객 문의부터 예약 조건 조율까지, 사장님의 전문 파트너 CheckOn. 1인 네일·속눈썹·에스테틱샵을 위한 스마트 예약 관리.";
-
-export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title },
-      { name: "description", content: desc },
-      { property: "og:title", content: title },
-      { property: "og:description", content: desc },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
-  component: Home,
-});
-
 const INTRO_SEEN_KEY = "checkon_intro_seen";
 
-function Home() {
+export default function Home() {
   const [showIntro, setShowIntro] = useState(false);
 
   useEffect(() => {
@@ -71,18 +55,19 @@ function Home() {
     return <IntroView onEnter={handleEnter} />;
   }
 
+  const heroImageSrc = typeof checkonHeroWide === "string" ? checkonHeroWide : checkonHeroWide.src;
+
   return (
     <div className="flex min-h-screen flex-col bg-white dark:bg-[#09090b] text-[#111111] dark:text-zinc-100 transition-colors duration-200">
       <SiteHeader />
 
       <main className="flex-1">
         {/* ================= 01 FULL-BLEED HERO SECTION ================= */}
-        {/* The background image covers the entire hero section down to the 4-feature strip */}
         <section className="relative overflow-hidden min-h-[660px] sm:min-h-[720px] lg:min-h-[820px] flex flex-col justify-between">
           {/* Full-width edge-to-edge background image with high clarity */}
           <div className="absolute inset-0 z-0">
             <img
-              src={checkonHeroWide}
+              src={heroImageSrc}
               alt="CheckOn Hero Background"
               className="h-full w-full object-cover object-right lg:object-center contrast-[1.02] dark:opacity-85"
             />
@@ -121,13 +106,13 @@ function Home() {
 
                 <div className="mt-8 sm:mt-10 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-3.5">
                   <Link
-                    to="/about"
+                    href="/about"
                     className="inline-flex h-12 sm:h-13 w-full sm:w-auto items-center justify-center rounded-full bg-[#111111] dark:bg-white px-7 text-[0.9375rem] font-medium text-white dark:text-zinc-900 transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-black dark:hover:bg-zinc-200 hover:text-white dark:hover:text-zinc-900 shadow-sm hover:shadow-md"
                   >
                     서비스 알아보기 <ArrowRight className="ml-1.5 h-4 w-4" />
                   </Link>
                   <Link
-                    to="/experience"
+                    href="/experience"
                     className="inline-flex h-12 sm:h-13 w-full sm:w-auto items-center justify-center rounded-full border border-emerald-600/40 bg-emerald-50 dark:bg-emerald-950/40 px-7 text-[0.9375rem] font-semibold text-emerald-800 dark:text-emerald-300 backdrop-blur-xs transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-emerald-600 hover:text-white hover:border-emerald-600 shadow-2xs hover:shadow-md"
                   >
                     AI 예약 체험하기 →
@@ -137,7 +122,7 @@ function Home() {
             </div>
           </div>
 
-          {/* Right-Side Intuitive Scroll Down Animation (요청: 히어로 오른쪽 사이드에 스크롤 애니메이션) */}
+          {/* Right-Side Intuitive Scroll Down Animation */}
           <div className="absolute right-6 sm:right-10 lg:right-14 bottom-24 sm:bottom-28 lg:bottom-32 z-20 hidden md:flex flex-col items-center">
             <button
               type="button"
@@ -225,7 +210,7 @@ function Home() {
           </div>
         </section>
 
-        {/* ================= 02 CONVERSATION TO RESERVATION (REF BOTTOM-LEFT) ================= */}
+        {/* ================= 02 CONVERSATION TO RESERVATION ================= */}
         <section
           id="demo-section"
           className="border-b border-[#E5E7EB] dark:border-zinc-800 bg-linear-to-b from-white dark:from-[#09090b] to-zinc-50/50 dark:to-zinc-950/50 py-20 sm:py-28"
@@ -309,13 +294,13 @@ function Home() {
             </p>
             <div className="mt-10 flex flex-wrap justify-center gap-3.5">
               <Link
-                to="/login"
+                href="/login"
                 className="inline-flex h-13 items-center justify-center rounded-full bg-[#111111] dark:bg-white px-8 text-[0.9375rem] font-medium text-white dark:text-zinc-900 transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-black dark:hover:bg-zinc-200 shadow-sm hover:shadow-md"
               >
                 <span className="whitespace-nowrap">사업자로 시작하기</span>
               </Link>
               <Link
-                to="/about"
+                href="/about"
                 className="inline-flex h-13 items-center justify-center rounded-full border border-[#E5E7EB] dark:border-zinc-700 bg-white dark:bg-zinc-900 px-8 text-[0.9375rem] font-medium text-[#111111] dark:text-zinc-100 transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-zinc-100 dark:hover:bg-zinc-800 shadow-2xs hover:shadow-sm"
               >
                 <span className="whitespace-nowrap">서비스 살펴보기</span>
@@ -325,7 +310,7 @@ function Home() {
         </section>
       </main>
 
-      {/* Floating Top Widget (우측 하단 Top 위젯) */}
+      {/* Floating Top Widget */}
       <ScrollToTop />
 
       <SiteFooter />

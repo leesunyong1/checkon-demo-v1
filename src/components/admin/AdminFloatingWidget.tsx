@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { Link } from "@tanstack/react-router";
+import Link from "next/link";
 import {
   Sparkles,
   Bot,
@@ -271,7 +271,7 @@ export function AdminFloatingWidget() {
                       {m.relatedAction && (
                         <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800">
                           <Link
-                            to={m.relatedAction.link}
+                            href={m.relatedAction.link}
                             onClick={() => setIsOpen(false)}
                             className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 px-2.5 py-1 text-[0.6875rem] font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors"
                           >

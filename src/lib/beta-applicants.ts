@@ -120,7 +120,7 @@ export async function addBetaApplicant(
             privacy_agreed: data.privacyAgreed,
             created_at: nowIso,
           },
-        ]);
+        ] as any);
 
       if (!error) {
         syncedSb = true;

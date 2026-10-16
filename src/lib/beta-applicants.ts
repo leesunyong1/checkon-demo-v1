@@ -105,7 +105,7 @@ export async function addBetaApplicant(
   // 1. Supabase 저장 시도
   if (isSupabaseConfigured) {
     try {
-      const { data: inserted, error } = await supabase
+      const { error } = await supabase
         .from("beta_applicants")
         .insert([
           {
@@ -120,13 +120,12 @@ export async function addBetaApplicant(
             privacy_agreed: data.privacyAgreed,
             created_at: nowIso,
           },
-        ])
-        .select()
-        .single();
+        ]);
 
-      if (!error && inserted) {
-        assignedId = (inserted as { id: string }).id || assignedId;
+      if (!error) {
         syncedSb = true;
+      } else {
+        console.warn("Supabase insert error:", error);
       }
     } catch (sbErr) {
       console.warn("Supabase insert warning:", sbErr);

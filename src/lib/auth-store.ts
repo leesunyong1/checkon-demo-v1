@@ -17,7 +17,7 @@ export interface CheckOnUser {
   uid: string;
   email: string;
   name: string;
-  provider: "google" | "email" | "demo";
+  provider: "google" | "kakao" | "email" | "demo";
   isMaster?: boolean | undefined;
 }
 
@@ -70,9 +70,16 @@ export function useAuth() {
             email: sbUser.email || "user@checkon.kr",
             name:
               (sbUser.user_metadata?.["name"] as string | undefined) ||
+              (sbUser.user_metadata?.["nickname"] as string | undefined) ||
+              (sbUser.user_metadata?.["full_name"] as string | undefined) ||
               sbUser.email?.split("@")[0] ||
               "원장님",
-            provider: sbUser.app_metadata?.["provider"] === "google" ? "google" : "email",
+            provider:
+              sbUser.app_metadata?.["provider"] === "kakao"
+                ? "kakao"
+                : sbUser.app_metadata?.["provider"] === "google"
+                  ? "google"
+                  : "email",
           };
           setUser(mappedUser);
           setStoredUser(mappedUser);
@@ -143,6 +150,30 @@ export function useAuth() {
     setUser(mapped);
     setStoredUser(mapped);
     return mapped;
+  }, []);
+
+  const loginWithKakao = useCallback(async () => {
+    if (isSupabaseConfigured) {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "kakao",
+        options: {
+          redirectTo: typeof window !== "undefined" ? `${window.location.origin}/admin` : undefined,
+        },
+      });
+      if (error) throw error;
+      return null;
+    }
+
+    // Local / Demo fallback
+    const fallbackUser: CheckOnUser = {
+      uid: `kakao-${Date.now()}`,
+      email: "kakao_owner@checkon.kr",
+      name: "카카오 원장님",
+      provider: "kakao",
+    };
+    setUser(fallbackUser);
+    setStoredUser(fallbackUser);
+    return fallbackUser;
   }, []);
 
   const signUpWithEmail = useCallback(
@@ -294,6 +325,7 @@ export function useAuth() {
     isMaster,
     masterEmail: MASTER_ADMIN_EMAIL,
     loginWithGoogle,
+    loginWithKakao,
     signUpWithEmail,
     loginWithEmail,
     logout,

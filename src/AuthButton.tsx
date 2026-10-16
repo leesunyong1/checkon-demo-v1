@@ -91,4 +91,68 @@ export function AuthButton({
   );
 }
 
+export function KakaoAuthButton({
+  className = "",
+  redirectTo,
+  onSuccess,
+  mode = "login",
+}: {
+  className?: string;
+  redirectTo?: string;
+  onSuccess?: () => void;
+  mode?: "login" | "signup";
+}) {
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+  const router = useRouter();
+  const { loginWithKakao } = useAuth();
+
+  const handleKakaoLogin = async () => {
+    try {
+      setLoading(true);
+      setErrorMsg("");
+      await loginWithKakao();
+
+      if (onSuccess) {
+        onSuccess();
+      } else {
+        router.push(redirectTo || "/admin");
+      }
+    } catch (err: unknown) {
+      console.error("Kakao login error:", err);
+      setErrorMsg("카카오 로그인 중 문제가 발생했습니다. 다시 시도해주세요.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="w-full">
+      <button
+        type="button"
+        onClick={handleKakaoLogin}
+        disabled={loading}
+        className={`flex h-12 w-full items-center justify-center gap-2.5 rounded-full bg-[#FEE500] hover:bg-[#FADA0A] text-[#191919] px-4 text-sm font-semibold transition-all duration-200 ease-out shadow-2xs hover:shadow-xs active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer ${className}`}
+      >
+        {loading ? (
+          <div className="flex items-center gap-2 text-xs text-[#191919]/70">
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#191919] border-t-transparent" />
+            <span>카카오 로그인 중...</span>
+          </div>
+        ) : (
+          <>
+            {/* Kakao Official Speech Bubble Icon */}
+            <svg className="h-4.5 w-4.5 shrink-0" viewBox="0 0 24 24" fill="#000000">
+              <path d="M12 3c-5.52 0-10 3.48-10 7.78 0 2.76 1.83 5.17 4.59 6.55-.2.74-.73 2.68-.84 3.11-.13.52.19.51.4.37.28-.19 3.86-2.62 4.49-3.06.45.06.9.1 1.36.1 5.52 0 10-3.48 10-7.78S17.52 3 12 3z" />
+            </svg>
+            <span>카카오 계정으로 {mode === "signup" ? "간편 가입" : "시작하기"}</span>
+          </>
+        )}
+      </button>
+
+      {errorMsg && <p className="mt-2 text-center text-xs text-red-500 break-keep">{errorMsg}</p>}
+    </div>
+  );
+}
+
 export default AuthButton;

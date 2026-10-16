@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { AuthButton } from "@/AuthButton";
+import { AuthButton, KakaoAuthButton } from "@/AuthButton";
 import { useAuth } from "@/lib/auth-store";
 import { ChevronDown, ChevronUp, ShieldCheck, AlertCircle } from "lucide-react";
 
@@ -391,12 +391,15 @@ function LoginForm() {
               <div className="w-full border-t border-[#E5E7EB] dark:border-zinc-800" />
             </div>
             <span className="relative bg-white dark:bg-[#121215] px-3 text-xs text-[#9CA3AF] dark:text-zinc-500 font-medium">
-              또는 구글 계정으로 {mode === "login" ? "간편 로그인" : "간편 가입"}
+              또는 소셜 계정으로 {mode === "login" ? "간편 로그인" : "간편 가입"}
             </span>
           </div>
 
-          {/* Google Auth Button */}
-          <AuthButton redirectTo={redirectTarget} />
+          {/* Social Auth Buttons (Kakao & Google) */}
+          <div className="space-y-2.5">
+            <KakaoAuthButton redirectTo={redirectTarget} mode={mode} />
+            <AuthButton redirectTo={redirectTarget} />
+          </div>
 
           {/* Toggle between Login and Signup */}
           <div className="mt-6 border-t border-border/80 pt-4 text-center text-xs text-[#6B7280] dark:text-zinc-400">

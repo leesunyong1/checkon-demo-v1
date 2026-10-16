@@ -11,6 +11,14 @@ export const isSupabaseConfigured =
   Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL) &&
   !(process.env.NEXT_PUBLIC_SUPABASE_URL || "").includes("placeholder-project");
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+// Singleton client to prevent multiple instances during HMR
+declare global {
+  // eslint-disable-next-line no-var
+  var __supabaseClient: ReturnType<typeof createClient> | undefined;
+}
+
+export const supabase =
+  globalThis.__supabaseClient ||
+  (globalThis.__supabaseClient = createClient(supabaseUrl, supabaseAnonKey));
 
 export default supabase;

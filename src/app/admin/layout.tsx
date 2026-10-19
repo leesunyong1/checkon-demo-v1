@@ -118,14 +118,23 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
-                className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all ${
+                className={`group relative flex items-center justify-between rounded-xl px-4 py-3 text-sm font-medium transition-all duration-200 ease-out active:scale-[0.98] ${
                   isActive
-                    ? "bg-[#10B981] text-white font-semibold shadow-xs hover:bg-[#10B981]"
-                    : "text-[#9CA3AF] hover:bg-white/5 hover:text-white"
+                    ? "bg-[#10B981] text-white font-semibold shadow-md shadow-emerald-950/20 translate-x-1"
+                    : "text-[#9CA3AF] hover:bg-white/[0.08] hover:text-white hover:translate-x-1"
                 }`}
               >
-                <Icon className="h-4.5 w-4.5 shrink-0" />
-                <span>{item.label}</span>
+                <div className="flex items-center gap-3">
+                  <Icon
+                    className={`h-4.5 w-4.5 shrink-0 transition-transform duration-200 ${
+                      isActive ? "scale-105" : "group-hover:scale-110 group-hover:text-emerald-400"
+                    }`}
+                  />
+                  <span>{item.label}</span>
+                </div>
+                {isActive && (
+                  <span className="h-1.5 w-1.5 rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.8)]" />
+                )}
               </Link>
             );
           })}

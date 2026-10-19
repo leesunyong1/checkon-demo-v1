@@ -103,8 +103,8 @@ export function AdminFloatingWidget() {
     const text = (textToSend ?? inputText).trim();
     if (!text || isLoading) return;
 
-    if (text.length > 200) {
-      setErrorMessage("질문은 200자 이내로 입력해 주세요.");
+    if (text.length > 500) {
+      setErrorMessage("질문은 500자 이내로 입력해 주세요.");
       return;
     }
 

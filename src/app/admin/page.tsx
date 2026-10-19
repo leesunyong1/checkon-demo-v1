@@ -72,10 +72,13 @@ export default function Overview() {
           <p className="mt-1 text-sm text-[#6B7280] dark:text-zinc-400">오늘도 수고 많으셨어요.</p>
         </div>
 
-        <div className="flex items-center gap-2 self-start rounded-full border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] px-4 py-2 text-xs font-medium text-[#374151] dark:text-zinc-300 shadow-2xs">
+        <Link
+          href="/admin/reservations"
+          className="flex items-center gap-2 self-start rounded-full border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] px-4 py-2 text-xs font-semibold text-[#374151] dark:text-zinc-300 shadow-2xs hover:border-[#10B981] hover:text-[#10B981] hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer"
+        >
           <Calendar className="h-3.5 w-3.5 text-[#10B981]" />
-          <span>오늘의 예약 2026.09.30 (화)</span>
-        </div>
+          <span>오늘의 예약 2026.09.30 (화) · 캘린더 보기 →</span>
+        </Link>
       </div>
 
       {/* 3 Metric Stat Cards */}

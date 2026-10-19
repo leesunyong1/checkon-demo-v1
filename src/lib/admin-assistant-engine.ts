@@ -45,7 +45,11 @@ export function getTodayAdminSummary(): AdminReservationSummary {
 }
 
 export function getTomorrowAdminSummary(): AdminReservationSummary {
-  const sorted = [...upcomingReservations].sort((a, b) => a.time.localeCompare(b.time));
+  const tomorrowList = upcomingReservations.filter(
+    (r) => r.date === "10월 1일" || r.isoDate === "2026-10-01"
+  );
+  const targetList = tomorrowList.length > 0 ? tomorrowList : upcomingReservations;
+  const sorted = [...targetList].sort((a, b) => a.time.localeCompare(b.time));
   const done = sorted.filter((r) => r.status === "done" || r.status === "coordinated");
   const ownerReview = sorted.filter((r) => r.status === "owner-review");
   const coordinated = sorted.filter((r) => r.status === "coordinated");

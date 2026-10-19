@@ -20,18 +20,43 @@ export function LogoMark({
   className?: string;
   inverted?: boolean;
 }) {
-  const chosen = inverted ? checkonLogoWhite : checkonLogo;
-  const imageSrc = typeof chosen === "string" ? chosen : (chosen as { src: string }).src;
+  const normalSrc = typeof checkonLogo === "string" ? checkonLogo : (checkonLogo as { src: string }).src;
+  const whiteSrc = typeof checkonLogoWhite === "string" ? checkonLogoWhite : (checkonLogoWhite as { src: string }).src;
+
+  if (inverted) {
+    return (
+      <img
+        src={whiteSrc}
+        alt="CheckOn Logo"
+        width={128}
+        height={128}
+        loading="eager"
+        className={`shrink-0 object-contain select-none ${className}`}
+      />
+    );
+  }
 
   return (
-    <img
-      src={imageSrc}
-      alt="CheckOn Logo"
-      width={128}
-      height={128}
-      loading="eager"
-      className={`shrink-0 object-contain select-none ${className}`}
-    />
+    <span className={`relative inline-flex items-center justify-center shrink-0 ${className}`}>
+      {/* Light mode: Charcoal C */}
+      <img
+        src={normalSrc}
+        alt="CheckOn Logo"
+        width={128}
+        height={128}
+        loading="eager"
+        className="h-full w-full object-contain select-none block dark:hidden transition-opacity duration-200"
+      />
+      {/* Dark mode: Pure White C */}
+      <img
+        src={whiteSrc}
+        alt="CheckOn Logo"
+        width={128}
+        height={128}
+        loading="eager"
+        className="h-full w-full object-contain select-none hidden dark:block transition-opacity duration-200"
+      />
+    </span>
   );
 }
 
@@ -70,8 +95,8 @@ export function Logo({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 font-sans font-bold tracking-tight select-none ${
-        inverted ? "text-white" : "text-foreground"
+      className={`inline-flex items-center gap-2 font-sans font-bold tracking-tight select-none transition-colors duration-200 ${
+        inverted ? "text-white" : "text-[#111111] dark:text-white"
       } ${className}`}
     >
       <LogoMark className={markSize} inverted={inverted} />

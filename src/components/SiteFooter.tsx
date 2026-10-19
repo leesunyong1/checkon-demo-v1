@@ -13,31 +13,31 @@ export function SiteFooter() {
           <nav className="flex flex-wrap gap-x-8 gap-y-2 text-sm font-medium text-[#6B7280] dark:text-zinc-400">
             <Link
               href="/about"
-              className="transition-colors hover:text-[#111111] dark:hover:text-white"
+              className="transition-all duration-200 hover:-translate-y-0.5 hover:text-[#111111] dark:hover:text-white"
             >
               서비스
             </Link>
             <Link
               href="/guide"
-              className="transition-colors hover:text-[#111111] dark:hover:text-white"
+              className="transition-all duration-200 hover:-translate-y-0.5 hover:text-[#111111] dark:hover:text-white"
             >
               FAQ
             </Link>
             <Link
               href="/experience"
-              className="transition-colors hover:text-[#111111] dark:hover:text-white"
+              className="transition-all duration-200 hover:-translate-y-0.5 hover:text-[#111111] dark:hover:text-white"
             >
               체험하기
             </Link>
             <Link
               href="/beta"
-              className="transition-colors hover:text-[#111111] dark:hover:text-white font-semibold text-emerald-600 dark:text-emerald-400"
+              className="transition-all duration-200 hover:-translate-y-0.5 hover:text-[#111111] dark:hover:text-white font-semibold text-emerald-600 dark:text-emerald-400"
             >
               베타테스터 모집
             </Link>
             <Link
               href="/login"
-              className="transition-colors hover:text-[#111111] dark:hover:text-white"
+              className="transition-all duration-200 hover:-translate-y-0.5 hover:text-[#111111] dark:hover:text-white"
             >
               사업자 로그인
             </Link>

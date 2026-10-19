@@ -43,42 +43,48 @@ export function SiteHeader() {
           <Logo size="md" />
         </Link>
 
-        <nav className="hidden items-center gap-7 text-[0.875rem] font-medium sm:flex">
+        <nav className="hidden items-center gap-1.5 text-[0.875rem] font-medium sm:flex">
           {links.map((l) => {
             const isActive = pathname === l.href;
             return (
               <Link
                 key={l.href}
                 href={l.href}
-                className={`transition-colors hover:text-[#111111] dark:hover:text-white ${
+                className={`relative px-3.5 py-1.5 rounded-full transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.97] ${
                   isActive
-                    ? "text-[#111111] dark:text-white font-semibold"
-                    : "text-[#6B7280] dark:text-zinc-400"
+                    ? "text-[#111111] dark:text-white font-semibold bg-black/[0.05] dark:bg-white/[0.08] shadow-2xs"
+                    : "text-[#6B7280] dark:text-zinc-400 hover:text-[#111111] dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.05]"
                 }`}
               >
-                {l.label}
+                <span>{l.label}</span>
+                {/* Active indicator dot */}
+                {isActive && (
+                  <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 h-1 w-1 rounded-full bg-[#10B981] shadow-[0_0_6px_#10B981]" />
+                )}
               </Link>
             );
           })}
 
-          {/* Theme Toggle Button */}
-          <ThemeToggle />
+          <div className="ml-2 pl-3 border-l border-border/80 dark:border-zinc-800 flex items-center gap-3">
+            {/* Theme Toggle Button */}
+            <ThemeToggle />
 
-          {mounted && user ? (
-            <Link
-              href="/admin"
-              className="inline-flex h-9 items-center justify-center rounded-full bg-brand px-5 text-[0.8125rem] font-medium text-brand-foreground shadow-xs transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-emerald-600 hover:shadow-sm"
-            >
-              관리자 홈
-            </Link>
-          ) : (
-            <Link
-              href="/login"
-              className="inline-flex h-9 items-center justify-center rounded-full bg-[#111111] dark:bg-white px-5 text-[0.8125rem] font-medium text-white dark:text-zinc-900 shadow-xs transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-black dark:hover:bg-zinc-200 hover:text-white dark:hover:text-zinc-900 hover:shadow-sm"
-            >
-              사업자 로그인
-            </Link>
-          )}
+            {mounted && user ? (
+              <Link
+                href="/admin"
+                className="inline-flex h-9 items-center justify-center rounded-full bg-brand px-5 text-[0.8125rem] font-semibold text-brand-foreground shadow-xs transition-all duration-200 ease-out hover:scale-[1.04] active:scale-[0.98] hover:bg-emerald-600 hover:shadow-emerald-500/20"
+              >
+                관리자 홈
+              </Link>
+            ) : (
+              <Link
+                href="/login"
+                className="inline-flex h-9 items-center justify-center rounded-full bg-[#111111] dark:bg-white px-5 text-[0.8125rem] font-semibold text-white dark:text-zinc-900 shadow-xs transition-all duration-200 ease-out hover:scale-[1.04] active:scale-[0.98] hover:bg-black dark:hover:bg-zinc-100 hover:shadow-md"
+              >
+                사업자 로그인
+              </Link>
+            )}
+          </div>
         </nav>
 
         <Button
@@ -110,26 +116,42 @@ export function SiteHeader() {
       </div>
 
       {open ? (
-        <nav className="border-t border-border dark:border-zinc-800 bg-background dark:bg-[#09090b] px-5 py-4 sm:hidden">
+        <nav className="border-t border-border dark:border-zinc-800 bg-background/95 dark:bg-[#09090b]/95 backdrop-blur-md px-5 py-4 sm:hidden animate-in fade-in slide-in-from-top-3 duration-200">
           <div className="flex items-center justify-between pb-3 border-b border-border/60 dark:border-zinc-800">
             <span className="text-xs font-semibold text-subtle">화면 테마</span>
             <ThemeToggle size="sm" />
           </div>
-          {[
-            ...links,
-            user
-              ? ({ href: "/admin", label: "관리자 홈" } as const)
-              : ({ href: "/login", label: "사업자 로그인" } as const),
-          ].map((l) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              onClick={() => setOpen(false)}
-              className="block py-3.5 text-base text-body dark:text-zinc-200 hover:text-foreground dark:hover:text-white"
-            >
-              {l.label}
-            </Link>
-          ))}
+          <div className="mt-2 space-y-1">
+            {[
+              ...links,
+              mounted && user
+                ? ({ href: "/admin", label: "관리자 홈" } as const)
+                : ({ href: "/login", label: "사업자 로그인" } as const),
+            ].map((l) => {
+              const isActive = pathname === l.href;
+              return (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  onClick={() => setOpen(false)}
+                  className={`flex items-center justify-between py-3 px-3.5 rounded-xl text-base font-medium transition-all duration-200 ease-out active:scale-[0.98] ${
+                    isActive
+                      ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 font-semibold"
+                      : "text-body dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800/60 hover:text-foreground dark:hover:text-white"
+                  }`}
+                >
+                  <span>{l.label}</span>
+                  <span
+                    className={`text-xs transition-transform duration-200 ${
+                      isActive ? "text-emerald-500 translate-x-0.5" : "text-subtle"
+                    }`}
+                  >
+                    →
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
         </nav>
       ) : null}
     </header>

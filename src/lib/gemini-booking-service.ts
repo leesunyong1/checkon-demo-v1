@@ -234,4 +234,3 @@ export async function sendBookingChatMessage({
 
   return getDeterministicBookingFallback(lastUserMessage, data.currentSummary);
 }
-

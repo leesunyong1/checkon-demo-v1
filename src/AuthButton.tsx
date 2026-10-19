@@ -22,12 +22,14 @@ export function AuthButton({
     try {
       setLoading(true);
       setErrorMsg("");
-      await loginWithGoogle();
+      const user = await loginWithGoogle();
 
-      if (onSuccess) {
-        onSuccess();
-      } else {
-        router.push(redirectTo || "/admin");
+      if (user) {
+        if (onSuccess) {
+          onSuccess();
+        } else {
+          router.push(redirectTo || "/admin");
+        }
       }
     } catch (err: unknown) {
       console.error("Google login error:", err);
@@ -36,9 +38,7 @@ export function AuthButton({
         return;
       }
       if (errorObj.code === "auth/unauthorized-domain") {
-        setErrorMsg(
-          "인증 설정(승인된 도메인)에 현재 도메인이 등록되어 있지 않습니다.",
-        );
+        setErrorMsg("인증 설정(승인된 도메인)에 현재 도메인이 등록되어 있지 않습니다.");
       } else {
         setErrorMsg("로그인 중 문제가 발생했습니다. 다시 시도해주세요.");
       }
@@ -111,12 +111,14 @@ export function KakaoAuthButton({
     try {
       setLoading(true);
       setErrorMsg("");
-      await loginWithKakao();
+      const user = await loginWithKakao();
 
-      if (onSuccess) {
-        onSuccess();
-      } else {
-        router.push(redirectTo || "/admin");
+      if (user) {
+        if (onSuccess) {
+          onSuccess();
+        } else {
+          router.push(redirectTo || "/admin");
+        }
       }
     } catch (err: unknown) {
       console.error("Kakao login error:", err);

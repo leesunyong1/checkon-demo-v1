@@ -15,7 +15,9 @@ export async function POST(req: Request) {
 
     if (!apiKey) {
       console.warn("GEMINI_API_KEY is not set. Serving deterministic booking response.");
-      return NextResponse.json(getDeterministicBookingFallback(lastUserMessage, data.currentSummary));
+      return NextResponse.json(
+        getDeterministicBookingFallback(lastUserMessage, data.currentSummary),
+      );
     }
 
     const recentHistory = (data.history || []).slice(-8);
@@ -36,12 +38,18 @@ export async function POST(req: Request) {
       },
     };
 
-    const primaryModel = process.env.GEMINI_MODEL || "gemini-3.1-flash-lite";
-    const modelsToTry = Array.from(new Set([primaryModel, "gemini-3.6-flash"]));
+    const primaryModel = process.env.GEMINI_MODEL || "gemini-flash-latest";
+    const modelsToTry = Array.from(
+      new Set(
+        [primaryModel, "gemini-flash-latest", "gemini-3.1-flash-lite", "gemini-3.6-flash"].filter(
+          Boolean,
+        ),
+      ),
+    ) as string[];
 
     for (const modelToUse of modelsToTry) {
       try {
-        const endpoint = `https://generativelanguage.googleapis.com/v1/models/${modelToUse}:generateContent?key=${apiKey}`;
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelToUse}:generateContent?key=${apiKey}`;
         const response = await fetch(endpoint, {
           method: "POST",
           headers: {
@@ -120,7 +128,7 @@ export async function POST(req: Request) {
         message: "예약 대화 처리 중 오류가 발생했습니다.",
         summary: { isComplete: false },
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

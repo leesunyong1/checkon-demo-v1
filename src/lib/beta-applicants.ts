@@ -105,22 +105,21 @@ export async function addBetaApplicant(
   // 1. Supabase 저장 시도
   if (isSupabaseConfigured) {
     try {
-      const { error } = await supabase
-        .from("beta_applicants")
-        .insert([
-          {
-            name: data.name,
-            industry: data.industry,
-            region: data.region || null,
-            operation_type: data.operationType,
-            booking_methods: data.bookingMethods,
-            pain_point: data.painPoint,
-            contact_method: data.contactMethod,
-            contact_info: data.contactInfo,
-            privacy_agreed: data.privacyAgreed,
-            created_at: nowIso,
-          },
-        ] as any);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { error } = await (supabase.from("beta_applicants") as any).insert([
+        {
+          name: data.name,
+          industry: data.industry,
+          region: data.region || null,
+          operation_type: data.operationType,
+          booking_methods: data.bookingMethods,
+          pain_point: data.painPoint,
+          contact_method: data.contactMethod,
+          contact_info: data.contactInfo,
+          privacy_agreed: data.privacyAgreed,
+          created_at: nowIso,
+        },
+      ]);
 
       if (!error) {
         syncedSb = true;
@@ -223,8 +222,11 @@ export function subscribeBetaApplicants(
             name: String(d["name"]),
             industry: String(d["industry"]),
             region: d["region"] ? String(d["region"]) : undefined,
-            operationType: d["operation_type"] === "직원과 함께 운영" ? "직원과 함께 운영" : "1인 운영",
-            bookingMethods: Array.isArray(d["booking_methods"]) ? (d["booking_methods"] as string[]) : [],
+            operationType:
+              d["operation_type"] === "직원과 함께 운영" ? "직원과 함께 운영" : "1인 운영",
+            bookingMethods: Array.isArray(d["booking_methods"])
+              ? (d["booking_methods"] as string[])
+              : [],
             painPoint: String(d["pain_point"]),
             contactMethod: (d["contact_method"] as BetaApplicant["contactMethod"]) || "카카오톡",
             contactInfo: String(d["contact_info"]),

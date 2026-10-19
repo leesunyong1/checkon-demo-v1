@@ -17,6 +17,7 @@ dist-ssr
 .next
 .legacy-vite-tanstack
 *.local
+*.tsbuildinfo
 .env
 .env.*
 

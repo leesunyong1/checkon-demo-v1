@@ -35,6 +35,17 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   // Authentication Guard: Redirect to login if not authenticated
   useEffect(() => {
     if (!loading && !user) {
+      if (typeof window !== "undefined") {
+        const params = new URLSearchParams(window.location.search);
+        const errorDesc = params.get("error_description");
+        const errorCode = params.get("error_code") || params.get("error");
+        if (errorDesc || errorCode) {
+          router.push(
+            `/login?redirect=/admin&oauth_error=${encodeURIComponent(errorDesc || errorCode || "oauth_failed")}`,
+          );
+          return;
+        }
+      }
       router.push("/login?redirect=/admin");
     }
   }, [loading, user, router]);
@@ -171,9 +182,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       )}
 
       {/* Main Content Area */}
-      <main className="flex-1 min-w-0 px-5 py-8 sm:px-10 sm:py-10 max-w-7xl">
-        {children}
-      </main>
+      <main className="flex-1 min-w-0 px-5 py-8 sm:px-10 sm:py-10 max-w-7xl">{children}</main>
 
       {/* CheckOn Admin AI Assistant Floating Action Widget */}
       <AdminFloatingWidget />

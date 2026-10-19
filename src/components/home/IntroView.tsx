@@ -276,7 +276,11 @@ export function IntroView({ onEnter }: IntroViewProps) {
                       } h-64 sm:h-80 lg:h-[420px]`}
                     >
                       <img
-                        src={typeof ind.image === "string" ? ind.image : (ind.image as { src: string }).src}
+                        src={
+                          typeof ind.image === "string"
+                            ? ind.image
+                            : (ind.image as { src: string }).src
+                        }
                         alt={ind.label}
                         width={1024}
                         height={1280}

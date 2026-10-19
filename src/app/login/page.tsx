@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
@@ -18,6 +18,19 @@ function LoginForm() {
   const [mode, setMode] = useState<"login" | "signup">(initialMode);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+
+  useEffect(() => {
+    const oauthErr = searchParams.get("oauth_error") || searchParams.get("error_description");
+    if (oauthErr) {
+      if (oauthErr.includes("exchange external code")) {
+        setErrorMessage(
+          "구글 로그인 인증 실패: Supabase 대시보드에 등록된 Google OAuth Client Secret(비밀번호)이 일치하지 않거나 만료되었습니다. Supabase 대시보드 설정을 확인해 주세요.",
+        );
+      } else {
+        setErrorMessage(`소셜 로그인 오류: ${decodeURIComponent(oauthErr)}`);
+      }
+    }
+  }, [searchParams]);
 
   // Login form state
   const [loginEmail, setLoginEmail] = useState("owner@checkon.kr");

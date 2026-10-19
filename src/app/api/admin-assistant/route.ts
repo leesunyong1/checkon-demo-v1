@@ -11,22 +11,9 @@ export async function POST(req: Request) {
     const data: AdminAssistantInput = await req.json();
     const apiKey = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
     const userQuestion = (data.question || "").trim();
-
-    // 1. 실행(Mutation) 요청 사전 차단 가드 (LLM 호출 전 즉각 거부)
     const lowerQ = userQuestion.toLowerCase();
-    if (
-      lowerQ.includes("취소해") ||
-      lowerQ.includes("취소 해") ||
-      lowerQ.includes("변경해") ||
-      lowerQ.includes("바꿔줘") ||
-      lowerQ.includes("문자 보내") ||
-      lowerQ.includes("메시지 보내") ||
-      lowerQ.includes("환불")
-    ) {
-      return NextResponse.json(getDeterministicFallbackResponse(userQuestion));
-    }
 
-    // 2. API Key 없으면 즉각 결정론적 팩트 엔진으로 응답
+    // 1. API Key 없으면 결정론적 팩트 엔진으로 응답
     if (!apiKey) {
       console.warn("GEMINI_API_KEY is not set. Serving deterministic admin assistant response.");
       return NextResponse.json(getDeterministicFallbackResponse(userQuestion));
@@ -42,7 +29,7 @@ export async function POST(req: Request) {
         })),
         {
           role: "user",
-          parts: [{ text: userQuestion.slice(0, 300) }],
+          parts: [{ text: userQuestion.slice(0, 1000) }],
         },
       ];
 
@@ -53,17 +40,23 @@ export async function POST(req: Request) {
           parts: [{ text: systemPrompt }],
         },
         generationConfig: {
-          temperature: 0.1, // Factual accuracy
-          maxOutputTokens: 800,
+          temperature: 0.2, // Factual accuracy with natural linguistic understanding
+          maxOutputTokens: 1500,
         },
       };
 
-      const primaryModel = process.env.GEMINI_MODEL || "gemini-3.1-flash-lite";
-      const modelsToTry = Array.from(new Set([primaryModel, "gemini-3.6-flash"]));
+      const primaryModel = process.env.GEMINI_MODEL || "gemini-flash-latest";
+      const modelsToTry = Array.from(
+        new Set(
+          [primaryModel, "gemini-flash-latest", "gemini-3.1-flash-lite", "gemini-3.6-flash"].filter(
+            Boolean,
+          ),
+        ),
+      ) as string[];
 
       for (const modelToUse of modelsToTry) {
         try {
-          const endpoint = `https://generativelanguage.googleapis.com/v1/models/${modelToUse}:generateContent?key=${apiKey}`;
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelToUse}:generateContent?key=${apiKey}`;
           const response = await fetch(endpoint, {
             method: "POST",
             headers: {
@@ -131,7 +124,7 @@ export async function POST(req: Request) {
         success: false,
         message: "요청 처리 중 오류가 발생했습니다.",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

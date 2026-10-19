@@ -233,7 +233,8 @@ export default function Settings() {
             )}
           </div>
           <p className="mt-1 text-[0.6875rem] text-amber-800/80 dark:text-amber-300/80">
-            신규 신청서가 접수되면 안전하게 보관되며, 마스터 이메일({masterEmail})로 알림이 관리됩니다.
+            신규 신청서가 접수되면 안전하게 보관되며, 마스터 이메일({masterEmail})로 알림이
+            관리됩니다.
           </p>
         </div>
 

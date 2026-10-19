@@ -18,10 +18,12 @@ const links = [
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
   const { user } = useAuth();
 
   useEffect(() => {
+    setMounted(true);
     const on = () => setScrolled(window.scrollY > 8);
     on();
     window.addEventListener("scroll", on, { passive: true });
@@ -62,7 +64,7 @@ export function SiteHeader() {
           {/* Theme Toggle Button */}
           <ThemeToggle />
 
-          {user ? (
+          {mounted && user ? (
             <Link
               href="/admin"
               className="inline-flex h-9 items-center justify-center rounded-full bg-brand px-5 text-[0.8125rem] font-medium text-brand-foreground shadow-xs transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-emerald-600 hover:shadow-sm"

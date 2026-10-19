@@ -130,9 +130,7 @@ export default function Overview() {
             <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-950/40 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-400 ring-1 ring-amber-600/20">
               <AlertCircle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" /> 확인 필요
             </span>
-            {needsOwner > 0 && (
-              <span className="h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
-            )}
+            {needsOwner > 0 && <span className="h-2 w-2 rounded-full bg-amber-500 animate-pulse" />}
           </div>
           <div className="mt-4">
             <p className="text-3xl sm:text-4xl font-bold tracking-tight text-[#111111] dark:text-white tabular-nums">
@@ -237,7 +235,9 @@ export default function Overview() {
                   <div className="flex h-7 w-7 items-center justify-center rounded-full bg-zinc-900 dark:bg-white text-xs font-bold text-white dark:text-zinc-900">
                     박
                   </div>
-                  <span className="text-sm font-bold text-[#111111] dark:text-white">박서연 고객님</span>
+                  <span className="text-sm font-bold text-[#111111] dark:text-white">
+                    박서연 고객님
+                  </span>
                 </div>
                 <span className="text-xs text-amber-700 dark:text-amber-400 font-semibold bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded-md">
                   시간 겹침 확인

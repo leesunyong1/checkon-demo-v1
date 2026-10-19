@@ -85,7 +85,13 @@ export function useAuth() {
           setStoredUser(mappedUser);
         } else {
           const currentLocal = getStoredUser();
-          if (!currentLocal || currentLocal.provider !== "demo") {
+          const isMockSession =
+            currentLocal &&
+            (currentLocal.provider === "demo" ||
+              currentLocal.provider === "kakao" ||
+              currentLocal.uid.startsWith("local-") ||
+              currentLocal.uid.startsWith("kakao-"));
+          if (!currentLocal || !isMockSession) {
             setUser(null);
             setStoredUser(null);
           }
@@ -111,7 +117,13 @@ export function useAuth() {
             setStoredUser(mappedUser);
           } else {
             const currentLocal = getStoredUser();
-            if (!currentLocal || currentLocal.provider !== "demo") {
+            const isMockSession =
+              currentLocal &&
+              (currentLocal.provider === "demo" ||
+                currentLocal.provider === "kakao" ||
+                currentLocal.uid.startsWith("local-") ||
+                currentLocal.uid.startsWith("kakao-"));
+            if (!currentLocal || !isMockSession) {
               setUser(null);
               setStoredUser(null);
             }

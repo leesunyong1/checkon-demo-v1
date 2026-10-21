@@ -15,6 +15,7 @@ import {
   Check,
   AlertTriangle,
   User,
+  FileText,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -71,14 +72,12 @@ const recentInquiries = [
 
 export default function Overview() {
   const [todayList, setTodayList] = useState<Reservation[]>(todayReservations);
-  const [scheduleFilter, setScheduleFilter] = useState<"all" | "warning" | "owner-review">("all");
+  const [scheduleFilter, setScheduleFilter] = useState<"all" | "memo" | "owner-review">("all");
   const [confirmed, setConfirmed] = useState(false);
 
   const coordinating = todayList.filter((r) => r.status === "ai-coordinating").length;
   const needsOwner = todayList.filter((r) => r.status === "owner-review").length;
-  const warningNotesCount = todayList.filter(
-    (r) => r.note || getReservationTags(r).some((t) => getTagCategory(t) === "warning")
-  ).length;
+  const memoCount = todayList.filter((r) => !!r.note).length;
 
   const handleApproveToday = (r: Reservation) => {
     setTodayList((prev) =>
@@ -97,9 +96,7 @@ export default function Overview() {
 
   const filteredSchedule = todayList.filter((r) => {
     if (scheduleFilter === "owner-review") return r.status === "owner-review";
-    if (scheduleFilter === "warning") {
-      return r.note || getReservationTags(r).some((t) => getTagCategory(t) === "warning");
-    }
+    if (scheduleFilter === "memo") return !!r.note;
     return true;
   });
 
@@ -210,9 +207,9 @@ export default function Overview() {
                   · 확인 필요 {needsOwner}건
                 </span>
               )}
-              {warningNotesCount > 0 && (
-                <span className="font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1">
-                  · 특이사항 주의 {warningNotesCount}건
+              {memoCount > 0 && (
+                <span className="font-semibold text-blue-600 dark:text-blue-400 flex items-center gap-1">
+                  · 조율 메모 {memoCount}건
                 </span>
               )}
             </p>
@@ -232,18 +229,6 @@ export default function Overview() {
               >
                 전체 ({todayList.length})
               </button>
-              <button
-                type="button"
-                onClick={() => setScheduleFilter("warning")}
-                className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1 ${
-                  scheduleFilter === "warning"
-                    ? "bg-rose-500 text-white font-bold shadow-2xs"
-                    : "text-rose-600 dark:text-rose-400 hover:text-rose-700"
-                }`}
-              >
-                <span>특이사항</span>
-                <span className="tabular-nums">({warningNotesCount})</span>
-              </button>
               {needsOwner > 0 && (
                 <button
                   type="button"
@@ -256,6 +241,20 @@ export default function Overview() {
                 >
                   <span>확인 필요</span>
                   <span className="tabular-nums">({needsOwner})</span>
+                </button>
+              )}
+              {memoCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setScheduleFilter("memo")}
+                  className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1 ${
+                    scheduleFilter === "memo"
+                      ? "bg-blue-600 text-white font-bold shadow-2xs"
+                      : "text-blue-600 dark:text-blue-400 hover:text-blue-700"
+                  }`}
+                >
+                  <span>조율 메모</span>
+                  <span className="tabular-nums">({memoCount})</span>
                 </button>
               )}
             </div>
@@ -274,9 +273,6 @@ export default function Overview() {
           {filteredSchedule.map((r) => {
             const isReview = r.status === "owner-review";
             const isCoordinating = r.status === "ai-coordinating";
-            const tags = getReservationTags(r);
-            const hasWarning =
-              !!r.note || tags.some((t) => getTagCategory(t) === "warning");
 
             return (
               <div
@@ -284,9 +280,7 @@ export default function Overview() {
                 className={`rounded-xl border p-3.5 sm:p-4 transition-all ${
                   isReview
                     ? "border-amber-300 dark:border-amber-700/80 bg-amber-50/50 dark:bg-amber-950/20 ring-1 ring-amber-400/30"
-                    : hasWarning
-                      ? "border-rose-200/80 dark:border-rose-900/60 bg-rose-50/[0.18] dark:bg-rose-950/[0.15] hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40"
-                      : "border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40"
+                    : "border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40"
                 }`}
               >
                 <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
@@ -308,78 +302,73 @@ export default function Overview() {
                       </span>
                     </div>
 
-                    {/* Menu & Price */}
-                    <div className="flex items-center gap-2 text-xs text-body">
-                      <span className="font-semibold text-foreground">{r.menu}</span>
-                      <span className="text-zinc-400 dark:text-zinc-600">·</span>
-                      <span className="font-bold tabular-nums text-foreground">
-                        {formatPrice(r.price)}
+                    {/* Reservation Content Summary Pill */}
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-foreground border border-zinc-200/80 dark:border-zinc-700/80 shadow-2xs">
+                        <FileText className="h-3 w-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                        <span>{r.summary || r.menu}</span>
                       </span>
+
+                      {r.duration && (
+                        <span className="inline-flex items-center gap-1 text-[0.6875rem] text-zinc-500 dark:text-zinc-400 font-mono">
+                          <Clock className="h-3 w-3" />
+                          {r.duration}
+                        </span>
+                      )}
+
+                      <Link
+                        href={`/admin/customers?search=${encodeURIComponent(r.customer)}`}
+                        className="text-[0.6875rem] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline ml-1"
+                        title="회원 관리에서 특이사항 및 프로필 보기"
+                      >
+                        회원정보 →
+                      </Link>
                     </div>
                   </div>
 
-                  {/* Middle / Right: Characteristic Hashtag Badges */}
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {tags.map((tag, tIdx) => {
-                      const category = getTagCategory(tag);
-                      const badgeClass = getTagBadgeClass(category);
-                      return (
-                        <span
-                          key={tIdx}
-                          className={`inline-flex items-center text-[0.6875rem] font-semibold px-2 py-0.5 rounded-md border ${badgeClass}`}
-                        >
-                          #{tag}
-                        </span>
-                      );
-                    })}
+                  {/* Right: Price & Status & Actions */}
+                  <div className="flex items-center gap-3 ml-auto lg:ml-2">
+                    <span className="text-sm font-bold tabular-nums text-[#111111] dark:text-zinc-100">
+                      {formatPrice(r.price)}
+                    </span>
 
-                    <div className="flex items-center gap-2 ml-auto lg:ml-2">
-                      <StatusPill status={r.status} />
+                    <StatusPill status={r.status} />
 
-                      {/* Fast Action Buttons */}
-                      {isReview && (
-                        <button
-                          type="button"
-                          onClick={() => handleApproveToday(r)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#10B981] hover:bg-emerald-600 text-white px-2.5 py-1 text-xs font-bold transition-all shadow-xs cursor-pointer hover:scale-105 active:scale-95"
-                        >
-                          <Check className="h-3 w-3" />
-                          확정
-                        </button>
-                      )}
+                    {/* Fast Action Buttons */}
+                    {isReview && (
+                      <button
+                        type="button"
+                        onClick={() => handleApproveToday(r)}
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#10B981] hover:bg-emerald-600 text-white px-2.5 py-1 text-xs font-bold transition-all shadow-xs cursor-pointer hover:scale-105 active:scale-95"
+                      >
+                        <Check className="h-3 w-3" />
+                        확정
+                      </button>
+                    )}
 
-                      {isCoordinating && (
-                        <Link
-                          href="/admin/conversations"
-                          className="inline-flex items-center gap-1 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-2.5 py-1 text-xs font-semibold text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-all shadow-2xs"
-                        >
-                          대화 보기
-                          <ArrowRight className="h-3 w-3" />
-                        </Link>
-                      )}
-                    </div>
+                    {isCoordinating && (
+                      <Link
+                        href="/admin/conversations"
+                        className="inline-flex items-center gap-1 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-2.5 py-1 text-xs font-semibold text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-all shadow-2xs"
+                      >
+                        대화 보기
+                        <ArrowRight className="h-3 w-3" />
+                      </Link>
+                    )}
                   </div>
                 </div>
 
-                {/* Bottom Callout Note (특이사항이 있을 경우 확실하게 노출) */}
+                {/* Bottom Callout Note (조율/확인 메모) */}
                 {r.note && (
                   <div
                     className={`mt-2.5 flex items-center gap-2 rounded-lg p-2 text-xs border ${
                       isReview
                         ? "bg-amber-100/70 dark:bg-amber-950/50 border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-100 font-medium"
-                        : hasWarning
-                          ? "bg-rose-100/60 dark:bg-rose-950/40 border-rose-200 dark:border-rose-900 text-rose-900 dark:text-rose-200 font-medium"
-                          : "bg-zinc-100/70 dark:bg-zinc-800/70 border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200"
+                        : "bg-zinc-100/70 dark:bg-zinc-800/70 border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200"
                     }`}
                   >
-                    {isReview ? (
-                      <AlertCircle className="h-3.5 w-3.5 text-amber-600 shrink-0" />
-                    ) : hasWarning ? (
-                      <AlertTriangle className="h-3.5 w-3.5 text-rose-500 shrink-0" />
-                    ) : (
-                      <Sparkles className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                    )}
-                    <span className="font-bold shrink-0">특이사항:</span>
+                    <AlertCircle className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+                    <span className="font-bold shrink-0">조율/확인 메모:</span>
                     <span className="truncate">{r.note}</span>
                   </div>
                 )}

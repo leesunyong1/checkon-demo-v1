@@ -26,7 +26,10 @@ export type Reservation = {
   menu: string;
   price: number;
   status: ReservationStatus;
-  note?: string;
+  summary?: string; // 예약 내용 요약 (예: 기본 젤네일 (제거 없음 · 90분))
+  duration?: string; // 소요 시간 (예: 90분)
+  soakOff?: string; // 쏙오프/제거 여부 (예: 제거 없음, 타샵 젤제거, 자샵 젤제거)
+  note?: string; // 예약/조율 관련 메모
   tags?: string[];
 };
 
@@ -80,6 +83,14 @@ export function getTagBadgeClass(category: ReservationTagCategory): string {
   }
 }
 
+export function getReservationSummary(r: Reservation): string {
+  if (r.summary) return r.summary;
+  const details: string[] = [];
+  if (r.soakOff && r.soakOff !== "해당 없음") details.push(r.soakOff);
+  if (r.duration) details.push(r.duration);
+  return details.length > 0 ? `${r.menu} (${details.join(" · ")})` : r.menu;
+}
+
 export function getReservationTags(r: Reservation): string[] {
   if (r.tags && r.tags.length > 0) return r.tags;
   const autoTags: string[] = [];
@@ -121,7 +132,9 @@ export const todayReservations: Reservation[] = [
     menu: "젤 네일",
     price: 60000,
     status: "done",
-    tags: ["단골 VIP", "젤 제거 없음"],
+    summary: "기본 젤네일 (제거 없음 · 90분)",
+    duration: "90분",
+    soakOff: "제거 없음",
   },
   {
     id: "r2",
@@ -132,8 +145,10 @@ export const todayReservations: Reservation[] = [
     menu: "제거 + 젤",
     price: 70000,
     status: "done",
-    tags: ["손톱 얇음 주의", "타샵 젤제거"],
-    note: "손톱이 매우 얇아 드릴 오프 시 각별한 주의 필요",
+    summary: "타샵 젤제거 + 기본 젤네일 (120분)",
+    duration: "120분",
+    soakOff: "타샵 젤제거",
+    note: "타샵 파츠 제거 동반",
   },
   {
     id: "r3",
@@ -144,8 +159,10 @@ export const todayReservations: Reservation[] = [
     menu: "제거 + 젤 네일",
     price: 70000,
     status: "owner-review",
-    tags: ["신규 고객", "예약금 안내 필요"],
-    note: "신규 고객, 예약금 안내 필요",
+    summary: "자샵 젤제거 + 원톤 젤 (120분)",
+    duration: "120분",
+    soakOff: "자샵 젤제거",
+    note: "신규 예약금 20,000원 확인 필요",
   },
   {
     id: "r4",
@@ -156,8 +173,9 @@ export const todayReservations: Reservation[] = [
     menu: "속눈썹 연장",
     price: 55000,
     status: "coordinated",
-    tags: ["첫 방문", "자연스러운 컬 선호"],
-    note: "인위적인 느낌 싫어하심, JC컬 10mm 추천",
+    summary: "속눈썹 연장 JC컬 10mm (60분)",
+    duration: "60분",
+    soakOff: "제거 없음",
   },
   {
     id: "r5",
@@ -168,7 +186,9 @@ export const todayReservations: Reservation[] = [
     menu: "젤 네일",
     price: 60000,
     status: "ai-coordinating",
-    tags: ["퇴근 후 방문", "시간 조율 중"],
+    summary: "원톤 젤네일 (퇴근 시간 조율 · 90분)",
+    duration: "90분",
+    soakOff: "제거 없음",
     note: "18:30 / 19:00 중 시간 조율 중",
   },
   {
@@ -180,8 +200,9 @@ export const todayReservations: Reservation[] = [
     menu: "에스테틱 60분",
     price: 80000,
     status: "ai-coordinating",
-    tags: ["피부 극건성", "수분 집중 케어"],
-    note: "환절기 홍조 심함, 진정 팩 추가 요망",
+    summary: "수분 집중 진정 케어 (60분)",
+    duration: "60분",
+    soakOff: "해당 없음",
   },
 ];
 
@@ -195,7 +216,9 @@ export const upcomingReservations: Reservation[] = [
     menu: "젤 네일",
     price: 60000,
     status: "coordinated",
-    tags: ["디자인 지참", "컬러 테스트 희망"],
+    summary: "젤 네일 + 컬러 테스트 (90분)",
+    duration: "90분",
+    soakOff: "제거 없음",
   },
   {
     id: "r8",
@@ -206,7 +229,9 @@ export const upcomingReservations: Reservation[] = [
     menu: "제거",
     price: 10000,
     status: "coordinated",
-    tags: ["빠른 시술 희망", "점심시간 방문"],
+    summary: "자샵 쏙오프 젤제거 (30분)",
+    duration: "30분",
+    soakOff: "자샵 젤제거",
   },
   {
     id: "r9",
@@ -217,7 +242,9 @@ export const upcomingReservations: Reservation[] = [
     menu: "속눈썹 리터치",
     price: 40000,
     status: "failed",
-    tags: ["노쇼 이력 주의", "시간 미스매칭"],
+    summary: "속눈썹 리터치 2주차 (40분)",
+    duration: "40분",
+    soakOff: "해당 없음",
     note: "가능한 시간이 없어 안내 후 종료",
   },
   {
@@ -229,7 +256,9 @@ export const upcomingReservations: Reservation[] = [
     menu: "기본 케어 + 영양",
     price: 30000,
     status: "done",
-    tags: ["손톱 찢어짐 케어"],
+    summary: "큐티클 케어 + 단백질 영양 (45분)",
+    duration: "45분",
+    soakOff: "제거 없음",
   },
   {
     id: "r11",
@@ -240,8 +269,10 @@ export const upcomingReservations: Reservation[] = [
     menu: "젤 패디큐어",
     price: 65000,
     status: "owner-review",
-    tags: ["아트 추가", "시술 30분 연장"],
-    note: "아트 추가 문의, 시술 시간 30분 연장 필요",
+    summary: "젤 패디 + 포인트 아트 추가 (90분)",
+    duration: "90분",
+    soakOff: "제거 없음",
+    note: "아트 추가로 시술 시간 30분 연장 필요",
   },
   {
     id: "r12",
@@ -252,7 +283,9 @@ export const upcomingReservations: Reservation[] = [
     menu: "이달의 아트",
     price: 75000,
     status: "done",
-    tags: ["개천절 공휴일 예약", "파츠 추가"],
+    summary: "이달의 아트 #3 + 파츠 추가 (120분)",
+    duration: "120분",
+    soakOff: "제거 없음",
     note: "공휴일 방문, 이달의 아트 3번 지정",
   },
   {
@@ -264,7 +297,9 @@ export const upcomingReservations: Reservation[] = [
     menu: "속눈썹 펌",
     price: 45000,
     status: "coordinated",
-    tags: ["속눈썹 펌 2회차", "바짝 올리는 뷰러컬"],
+    summary: "속눈썹 뷰러 펌 C컬 (50분)",
+    duration: "50분",
+    soakOff: "해당 없음",
   },
   {
     id: "r14",
@@ -275,7 +310,9 @@ export const upcomingReservations: Reservation[] = [
     menu: "에스테틱 수분케어",
     price: 90000,
     status: "done",
-    tags: ["대체공휴일 방문", "어깨 결림 집중"],
+    summary: "에스테틱 수분 + 데콜테 케어 (80분)",
+    duration: "80분",
+    soakOff: "해당 없음",
   },
   {
     id: "r15",
@@ -286,8 +323,10 @@ export const upcomingReservations: Reservation[] = [
     menu: "젤 네일 + 파츠",
     price: 85000,
     status: "ai-coordinating",
-    tags: ["파츠 재고 확인", "디자인 상담"],
-    note: "디자인 상담 및 재고 확인 중",
+    summary: "젤 네일 풀컬러 + 파츠 2개 (100분)",
+    duration: "100분",
+    soakOff: "제거 없음",
+    note: "원하는 파츠 재고 확인 필요",
   },
   {
     id: "r16",
@@ -298,7 +337,9 @@ export const upcomingReservations: Reservation[] = [
     menu: "젤 제거 + 기본케어",
     price: 35000,
     status: "done",
-    tags: ["자연네일 유지 희망"],
+    summary: "쏙오프 제거 + 프리미엄 영양 케어 (60분)",
+    duration: "60분",
+    soakOff: "자샵 젤제거",
   },
   {
     id: "r17",
@@ -309,7 +350,9 @@ export const upcomingReservations: Reservation[] = [
     menu: "젤 네일 그라데이션",
     price: 70000,
     status: "coordinated",
-    tags: ["시럽 그라데이션 선호"],
+    summary: "시럽 그라데이션 젤네일 (90분)",
+    duration: "90분",
+    soakOff: "제거 없음",
   },
   {
     id: "r18",
@@ -320,8 +363,10 @@ export const upcomingReservations: Reservation[] = [
     menu: "속눈썹 연장 볼륨",
     price: 60000,
     status: "owner-review",
-    tags: ["알러지 주의", "글루 패치테스트"],
-    note: "이전 시술 알러지 이력 확인 필요",
+    summary: "볼륨 속눈썹 연장 + 패치 테스트 (70분)",
+    duration: "70분",
+    soakOff: "해당 없음",
+    note: "글루 패치 테스트 10분 선진행 필요",
   },
   {
     id: "r19",
@@ -332,8 +377,10 @@ export const upcomingReservations: Reservation[] = [
     menu: "웨딩 네일 풀패키지",
     price: 130000,
     status: "done",
-    tags: ["웨딩 D-3", "화려한 스톤아트", "VIP"],
-    note: "토요일 예비신부님 시술, 촬영용 최고급 스와로브스키 사용",
+    summary: "웨딩 스와로브스키 풀패키지 (150분)",
+    duration: "150분",
+    soakOff: "제거 없음",
+    note: "토요일 예비신부님 최고급 스와로브스키",
   },
   {
     id: "r20",
@@ -344,8 +391,9 @@ export const upcomingReservations: Reservation[] = [
     menu: "젤 패디큐어",
     price: 65000,
     status: "coordinated",
-    tags: ["토요일 주말", "내성발톱 조심"],
-    note: "오른쪽 엄지발가락 내성발톱 통증 주의",
+    summary: "기본 젤 패디큐어 원톤 (80분)",
+    duration: "80분",
+    soakOff: "제거 없음",
   },
   {
     id: "r21",
@@ -356,7 +404,9 @@ export const upcomingReservations: Reservation[] = [
     menu: "기본 케어 + 큐티클 영양",
     price: 30000,
     status: "done",
-    tags: ["큐티클 연약함 주의"],
+    summary: "기본 케어 + 큐티클 보습 영양 (45분)",
+    duration: "45분",
+    soakOff: "제거 없음",
   },
   {
     id: "r22",
@@ -367,7 +417,9 @@ export const upcomingReservations: Reservation[] = [
     menu: "젤 네일 원톤",
     price: 60000,
     status: "coordinated",
-    tags: ["피치 톤 선호", "단골"],
+    summary: "피치 시럽 젤네일 원톤 (90분)",
+    duration: "90분",
+    soakOff: "제거 없음",
   },
   {
     id: "r23",
@@ -378,7 +430,9 @@ export const upcomingReservations: Reservation[] = [
     menu: "속눈썹 펌 + 틴팅",
     price: 50000,
     status: "ai-coordinating",
-    tags: ["도착 시간 유동적", "야근 가능성"],
+    summary: "속눈썹 블랙 틴팅 펌 (60분)",
+    duration: "60분",
+    soakOff: "해당 없음",
     note: "18:00~18:30 중 도착 시간 조율 중",
   },
   {
@@ -390,7 +444,9 @@ export const upcomingReservations: Reservation[] = [
     menu: "에스테틱 탄력케어",
     price: 95000,
     status: "done",
-    tags: ["VIP 단골", "리프팅 앰플 요청"],
+    summary: "리프팅 앰플 탄력 케어 (80분)",
+    duration: "80분",
+    soakOff: "해당 없음",
   },
   {
     id: "r25",
@@ -401,7 +457,9 @@ export const upcomingReservations: Reservation[] = [
     menu: "네일 + 패디 세트",
     price: 120000,
     status: "owner-review",
-    tags: ["토요일 피크", "동시 시술 확인 필요"],
+    summary: "손·발 동시 젤 세트 (150분)",
+    duration: "150분",
+    soakOff: "타샵 젤제거",
     note: "동시 시술 가능 여부 확인 필요",
   },
   {
@@ -413,7 +471,9 @@ export const upcomingReservations: Reservation[] = [
     menu: "프렌치 젤 네일",
     price: 65000,
     status: "coordinated",
-    tags: ["화이트 딥프렌치"],
+    summary: "화이트 딥프렌치 젤네일 (100분)",
+    duration: "100분",
+    soakOff: "제거 없음",
   },
   {
     id: "r27",
@@ -424,7 +484,9 @@ export const upcomingReservations: Reservation[] = [
     menu: "젤 제거 + 기본 케어",
     price: 35000,
     status: "done",
-    tags: ["손톱 휴식기", "영양제 추천"],
+    summary: "자샵 쏙오프 + 손톱강화 케어 (60분)",
+    duration: "60분",
+    soakOff: "자샵 젤제거",
   },
 ];
 

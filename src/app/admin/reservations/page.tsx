@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
   Calendar as CalendarIcon,
   List as ListIcon,
@@ -9,6 +10,8 @@ import {
   Sparkles,
   ArrowRight,
   Filter,
+  FileText,
+  Clock,
 } from "lucide-react";
 import { toast } from "sonner";
 import { StatusPill } from "@/components/StatusPill";
@@ -18,9 +21,6 @@ import {
   statusLabel,
   todayReservations,
   upcomingReservations,
-  getReservationTags,
-  getTagCategory,
-  getTagBadgeClass,
   type Reservation,
   type ReservationStatus,
 } from "@/lib/demo-data";
@@ -152,7 +152,6 @@ export default function Reservations() {
           <ul className="divide-y divide-[#F3F4F6] dark:divide-zinc-800">
             {rows.map((r) => {
               const isReview = r.status === "owner-review";
-              const tags = getReservationTags(r);
               return (
                 <li
                   key={r.id}
@@ -163,37 +162,39 @@ export default function Reservations() {
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-y-3">
-                    <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
-                      <span className="w-20 text-xs font-semibold text-[#6B7280] dark:text-zinc-400">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                      <span className="w-18 text-xs font-semibold text-[#6B7280] dark:text-zinc-400">
                         {r.date}
                       </span>
                       <span className="w-14 text-sm font-bold tabular-nums text-[#111111] dark:text-zinc-100">
                         {r.time}
                       </span>
-                      <span className="w-16 text-sm font-medium text-[#111111] dark:text-zinc-100">
+                      <span className="w-16 text-sm font-bold text-[#111111] dark:text-zinc-100">
                         {r.customer}
                       </span>
-                      <span className="text-sm text-[#4B5563] dark:text-zinc-300 font-medium">
-                        {r.menu}
-                      </span>
 
-                      {/* Characteristic Tags in List Row */}
-                      {tags.length > 0 && (
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          {tags.slice(0, 3).map((tag, tIdx) => {
-                            const category = getTagCategory(tag);
-                            const badgeClass = getTagBadgeClass(category);
-                            return (
-                              <span
-                                key={tIdx}
-                                className={`text-[0.625rem] font-semibold px-1.5 py-0.5 rounded border ${badgeClass}`}
-                              >
-                                #{tag}
-                              </span>
-                            );
-                          })}
-                        </div>
-                      )}
+                      {/* Reservation Content Summary Pill */}
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-foreground border border-zinc-200/80 dark:border-zinc-700/80 shadow-2xs">
+                          <FileText className="h-3 w-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                          <span>{r.summary || r.menu}</span>
+                        </span>
+
+                        {r.duration && (
+                          <span className="inline-flex items-center gap-1 text-[0.6875rem] text-zinc-500 dark:text-zinc-400 font-mono">
+                            <Clock className="h-3 w-3" />
+                            {r.duration}
+                          </span>
+                        )}
+
+                        <Link
+                          href={`/admin/customers?search=${encodeURIComponent(r.customer)}`}
+                          className="text-[0.6875rem] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline ml-1"
+                          title="고객 특이사항 및 프로필 보기"
+                        >
+                          회원정보 →
+                        </Link>
+                      </div>
                     </div>
 
                     <div className="flex items-center gap-3">
@@ -225,13 +226,11 @@ export default function Reservations() {
                   </div>
 
                   {r.note && (
-                    <div className="mt-2.5 flex items-center gap-1.5 text-xs text-[#9CA3AF] dark:text-zinc-400 pl-0 sm:pl-39">
-                      {isReview ? (
-                        <AlertCircle className="h-3.5 w-3.5 text-amber-500 shrink-0" />
-                      ) : (
-                        <Sparkles className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                      )}
-                      <span className="text-zinc-700 dark:text-zinc-300 font-medium">특이사항: {r.note}</span>
+                    <div className="mt-2.5 flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400 pl-0 sm:pl-36">
+                      <AlertCircle className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                      <span className="text-zinc-700 dark:text-zinc-300 font-medium">
+                        조율/확인 메모: {r.note}
+                      </span>
                     </div>
                   )}
                 </li>

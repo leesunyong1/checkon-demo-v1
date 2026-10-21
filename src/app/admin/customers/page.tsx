@@ -76,6 +76,23 @@ export default function CustomersPage() {
     }
   }, []);
 
+  // Check URL query parameter (e.g. ?search=김○○) to auto-select customer from reservation links
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const query = params.get("search");
+      if (query) {
+        setSearchTerm(query);
+        const match = customers.find(
+          (c) => c.name.includes(query) || query.includes(c.name)
+        );
+        if (match) {
+          setSelectedId(match.id);
+        }
+      }
+    }
+  }, [customers]);
+
   // Save to LocalStorage whenever customers change
   const saveCustomers = (updated: Customer[]) => {
     setCustomers(updated);

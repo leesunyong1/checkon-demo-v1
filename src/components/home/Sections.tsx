@@ -370,7 +370,9 @@ export function ForWhoSection() {
               >
                 <span className="whitespace-nowrap">{x.name}</span>
                 <span
-                  className={`h-2 w-2 rounded-full bg-brand transition-opacity ${k === v ? "opacity-100" : "opacity-0"}`}
+                  className={`h-1.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 shadow-[0_0_10px_rgba(16,185,129,0.7)] transition-all duration-300 ease-out ${
+                    k === v ? "w-10 opacity-100 scale-100" : "w-0 opacity-0 scale-50"
+                  }`}
                 />
               </Button>
             ))}

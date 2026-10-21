@@ -765,14 +765,25 @@ export default function RegisterShopPage() {
                             key={cat}
                             type="button"
                             onClick={() => setSelectedCategoryFilter(cat)}
-                            className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all shrink-0 cursor-pointer flex items-center gap-1.5 ${
+                            className={`group relative px-4 py-2 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer flex items-center gap-1.5 ${
                               selectedCategoryFilter === cat
-                                ? "bg-emerald-600 text-white shadow-xs"
+                                ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-extrabold shadow-2xs"
                                 : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200"
                             }`}
                           >
                             <span>{cat}</span>
                             <span className="text-[0.625rem] opacity-80">({count})</span>
+                            {selectedCategoryFilter === cat ? (
+                              <span
+                                className="nav-active-bar pointer-events-none absolute -bottom-0.5 left-1/2 h-[2.5px] rounded-full bg-gradient-to-r from-emerald-500 via-emerald-400 to-teal-400 shadow-[0_0_8px_rgba(16,185,129,0.7)]"
+                                aria-hidden="true"
+                              />
+                            ) : (
+                              <span
+                                className="pointer-events-none absolute -bottom-0.5 left-1/2 -translate-x-1/2 h-[2px] w-0 rounded-full bg-emerald-500/40 opacity-0 transition-all duration-200 ease-out group-hover:w-3 group-hover:opacity-60"
+                                aria-hidden="true"
+                              />
+                            )}
                           </button>
                         );
                       })}

@@ -51,16 +51,24 @@ export function SiteHeader() {
               <Link
                 key={l.href}
                 href={l.href}
-                className={`relative px-3.5 py-1.5 rounded-full transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.97] ${
+                className={`group relative px-4 py-2 rounded-xl transition-all duration-200 ease-out hover:scale-[1.02] active:scale-[0.98] ${
                   isActive
-                    ? "text-[#111111] dark:text-white font-semibold bg-black/[0.05] dark:bg-white/[0.08] shadow-2xs"
-                    : "text-[#6B7280] dark:text-zinc-400 hover:text-[#111111] dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.05]"
+                    ? "text-[#111111] dark:text-white font-bold bg-black/[0.04] dark:bg-white/[0.07]"
+                    : "text-[#6B7280] dark:text-zinc-400 hover:text-[#111111] dark:hover:text-white hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"
                 }`}
               >
                 <span>{l.label}</span>
-                {/* Active indicator dot */}
-                {isActive && (
-                  <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 h-1 w-1 rounded-full bg-[#10B981] shadow-[0_0_6px_#10B981]" />
+                {/* Animated elongated green bar indicator */}
+                {isActive ? (
+                  <span
+                    className="nav-active-bar pointer-events-none absolute -bottom-0.5 left-1/2 h-[3.5px] rounded-full bg-gradient-to-r from-emerald-500 via-emerald-400 to-teal-400 shadow-[0_0_10px_rgba(16,185,129,0.7)]"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <span
+                    className="pointer-events-none absolute -bottom-0.5 left-1/2 -translate-x-1/2 h-[2.5px] w-0 rounded-full bg-emerald-500/50 opacity-0 transition-all duration-200 ease-out group-hover:w-4 group-hover:opacity-70"
+                    aria-hidden="true"
+                  />
                 )}
               </Link>
             );
@@ -157,13 +165,21 @@ export function SiteHeader() {
                   key={l.href}
                   href={l.href}
                   onClick={() => setOpen(false)}
-                  className={`flex items-center justify-between py-3 px-3.5 rounded-xl text-base font-medium transition-all duration-200 ease-out active:scale-[0.98] ${
+                  className={`group relative flex items-center justify-between py-3 px-3.5 rounded-xl text-base font-medium transition-all duration-200 ease-out active:scale-[0.98] ${
                     isActive
                       ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 font-semibold"
                       : "text-body dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800/60 hover:text-foreground dark:hover:text-white"
                   }`}
                 >
-                  <span>{l.label}</span>
+                  <div className="flex items-center gap-2.5">
+                    {/* Animated vertical green bar for active mobile item */}
+                    {isActive ? (
+                      <span className="h-5 w-1 rounded-full bg-gradient-to-b from-emerald-500 to-teal-400 shadow-[0_0_8px_#10B981] animate-in zoom-in-75 duration-300" />
+                    ) : (
+                      <span className="h-5 w-1 rounded-full bg-transparent transition-all group-hover:bg-emerald-500/30" />
+                    )}
+                    <span>{l.label}</span>
+                  </div>
                   <span
                     className={`text-xs transition-transform duration-200 ${
                       isActive ? "text-emerald-500 translate-x-0.5" : "text-subtle"

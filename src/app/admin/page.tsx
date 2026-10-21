@@ -16,10 +16,14 @@ import {
   AlertTriangle,
   User,
   FileText,
+  Copy,
+  ExternalLink,
+  Store,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/StatusPill";
+import { useShopProfile, getShopBookingUrl } from "@/lib/shop-store";
 import {
   todayReservations,
   conversations,
@@ -74,6 +78,15 @@ export default function Overview() {
   const [todayList, setTodayList] = useState<Reservation[]>(todayReservations);
   const [scheduleFilter, setScheduleFilter] = useState<"all" | "memo" | "owner-review">("all");
   const [confirmed, setConfirmed] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const { shop } = useShopProfile();
+
+  const handleCopyShopLink = () => {
+    navigator.clipboard.writeText(getShopBookingUrl(shop.slug));
+    setLinkCopied(true);
+    toast.success(`'${shop.name}' 예약 링크가 복사되었습니다! 인스타그램이나 카카오톡에 공유하세요.`);
+    setTimeout(() => setLinkCopied(false), 2000);
+  };
 
   const coordinating = todayList.filter((r) => r.status === "ai-coordinating").length;
   const needsOwner = todayList.filter((r) => r.status === "owner-review").length;
@@ -118,6 +131,63 @@ export default function Overview() {
           <Calendar className="h-3.5 w-3.5 text-[#10B981]" />
           <span>오늘의 예약 2026.09.30 (화) · 캘린더 보기 →</span>
         </Link>
+      </div>
+
+      {/* Unique Shop Booking Link Banner */}
+      <div className="relative overflow-hidden rounded-2xl border border-emerald-500/25 bg-gradient-to-r from-emerald-500/10 via-emerald-500/[0.04] to-transparent p-5 sm:p-6 dark:border-emerald-500/25 dark:bg-emerald-950/20 shadow-xs">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2">
+              <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="text-xs font-bold text-emerald-800 dark:text-emerald-400 tracking-wide">
+                실시간 24시간 AI 예약 연동 중
+              </span>
+              <span className="text-xs text-[#9CA3AF] dark:text-zinc-500">·</span>
+              <div className="flex items-center gap-1 text-xs font-semibold text-[#111111] dark:text-zinc-200">
+                <Store className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                <span>{shop.name}</span>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              <span className="text-sm font-semibold text-[#111111] dark:text-white">
+                내 매장 고유 예약 링크:
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-white dark:bg-zinc-900 px-3 py-1 font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400 border border-emerald-300/60 dark:border-emerald-800/60 shadow-2xs">
+                checkon.kr/{shop.slug}
+              </span>
+            </div>
+
+            <p className="text-xs text-[#6B7280] dark:text-zinc-400 leading-relaxed">
+              인스타그램 프로필이나 카카오톡 채널에 이 링크를 넣으면 고객이 AI와 1:1로 실시간 예약을 진행합니다.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0 pt-1 sm:pt-0">
+            <button
+              type="button"
+              onClick={handleCopyShopLink}
+              className="flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 text-xs font-bold shadow-xs transition-all active:scale-95 cursor-pointer"
+            >
+              {linkCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+              <span>{linkCopied ? "복사 완료 ✓" : "예약 링크 복사"}</span>
+            </button>
+            <Link
+              href={`/${shop.slug}`}
+              target="_blank"
+              className="flex items-center gap-1.5 rounded-xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-emerald-500/60 text-xs font-semibold text-[#374151] dark:text-zinc-200 px-3.5 py-2.5 shadow-2xs transition-all hover:bg-zinc-50 dark:hover:bg-zinc-800 cursor-pointer"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              <span>고객 화면 열기</span>
+            </Link>
+            <Link
+              href="/admin/settings"
+              className="flex items-center gap-1 rounded-xl text-xs font-semibold text-[#6B7280] hover:text-[#111111] dark:text-zinc-400 dark:hover:text-white px-2.5 py-2.5 transition-colors"
+            >
+              <span>매장 정보 수정 →</span>
+            </Link>
+          </div>
+        </div>
       </div>
 
       {/* 3 Metric Stat Cards */}

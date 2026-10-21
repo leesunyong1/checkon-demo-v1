@@ -14,11 +14,16 @@ import {
   X,
   User as UserIcon,
   Users,
+  Store,
+  Copy,
+  Check,
 } from "lucide-react";
+import { toast } from "sonner";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { AdminFloatingWidget } from "@/components/admin/AdminFloatingWidget";
 import { useAuth } from "@/lib/auth-store";
+import { useShopProfile, getShopBookingUrl } from "@/lib/shop-store";
 
 const navItems = [
   { href: "/admin", label: "홈", icon: Home, exact: true },
@@ -30,9 +35,20 @@ const navItems = [
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const { user, loading, logout, isMaster } = useAuth();
+  const { shop } = useShopProfile();
   const router = useRouter();
   const pathname = usePathname();
+
+  const handleCopyShopLink = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    navigator.clipboard.writeText(getShopBookingUrl(shop.slug));
+    setCopiedLink(true);
+    toast.success(`'${shop.name}' 예약 링크가 복사되었습니다!`);
+    setTimeout(() => setCopiedLink(false), 2000);
+  };
 
   // Authentication Guard: Redirect to login if not authenticated
   useEffect(() => {
@@ -82,6 +98,15 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           <Logo inverted size="sm" />
         </Link>
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleCopyShopLink}
+            title="내 매장 예약 링크 복사"
+            className="flex items-center gap-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 border border-emerald-500/30 px-2.5 py-1 text-xs font-medium cursor-pointer"
+          >
+            {copiedLink ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+            <span className="text-[0.6875rem]">링크 복사</span>
+          </button>
           <ThemeToggle size="sm" className="bg-white/10 border-white/20 text-white" />
           <button
             type="button"
@@ -110,8 +135,42 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           </div>
         </div>
 
+        {/* Shop Identity & Booking Link Pill */}
+        <div className="mx-4 mt-4 mb-2 rounded-2xl bg-white/[0.04] p-3.5 border border-white/10 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <Store className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+              <span className="truncate text-xs font-semibold text-white">{shop.name}</span>
+            </div>
+            <span className="flex h-2 w-2 rounded-full bg-emerald-400 animate-pulse shrink-0" title="실시간 AI 예약 연동 중" />
+          </div>
+          <div className="flex items-center justify-between gap-1.5 rounded-xl bg-black/50 px-2.5 py-1.5 border border-white/10">
+            <span className="truncate font-mono text-[0.6875rem] text-emerald-400">
+              checkon.kr/{shop.slug}
+            </span>
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={handleCopyShopLink}
+                title="링크 복사"
+                className="flex h-6 w-6 items-center justify-center rounded hover:bg-white/10 text-zinc-400 hover:text-white transition-colors cursor-pointer"
+              >
+                {copiedLink ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+              </button>
+              <Link
+                href={`/${shop.slug}`}
+                target="_blank"
+                title="고객 예약 페이지 열기"
+                className="flex h-6 w-6 items-center justify-center rounded hover:bg-white/10 text-zinc-400 hover:text-white transition-colors"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
+        </div>
+
         {/* Navigation Links */}
-        <nav className="flex-1 space-y-1.5 px-4 py-6">
+        <nav className="flex-1 space-y-1.5 px-4 py-4">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href);

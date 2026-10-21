@@ -12,6 +12,7 @@ import {
   virtualAddonOptions,
   BookingSummaryData,
 } from "@/lib/virtual-shop-data";
+import { useShopProfile } from "@/lib/shop-store";
 import {
   Sparkles,
   Send,
@@ -51,6 +52,7 @@ const SUGGESTED_PROMPTS = [
 
 export default function ExperiencePage() {
   const { user, loading } = useAuth();
+  const { shop } = useShopProfile();
   const router = useRouter();
 
   // Authentication Guard: Redirect to login if not authenticated
@@ -210,15 +212,15 @@ export default function ExperiencePage() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="rounded-md bg-zinc-900 dark:bg-white px-2 py-0.5 text-[0.6875rem] font-bold text-white dark:text-zinc-900">
-                    가상 매장
+                  <span className="rounded-md bg-emerald-600 dark:bg-emerald-500 px-2 py-0.5 text-[0.6875rem] font-bold text-white dark:text-zinc-950">
+                    고유 매장
                   </span>
                   <h2 className="text-base font-bold text-[#111111] dark:text-white sm:text-lg">
-                    {virtualShopInfo.name}
+                    {shop.name || virtualShopInfo.name}
                   </h2>
                 </div>
                 <p className="mt-1 text-xs text-[#6B7280] dark:text-zinc-400 sm:text-sm">
-                  {virtualShopInfo.category} · {virtualShopInfo.location}
+                  {shop.category || virtualShopInfo.category} · {shop.address || virtualShopInfo.location}
                 </p>
               </div>
 

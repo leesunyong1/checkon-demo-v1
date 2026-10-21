@@ -11,10 +11,23 @@ import {
   MessageSquare,
   ChevronRight,
   Sparkles,
+  Tag,
+  Check,
+  AlertTriangle,
+  User,
 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/StatusPill";
-import { todayReservations, conversations } from "@/lib/demo-data";
+import {
+  todayReservations,
+  conversations,
+  formatPrice,
+  getReservationTags,
+  getTagCategory,
+  getTagBadgeClass,
+  type Reservation,
+} from "@/lib/demo-data";
 
 // Demo inquiries matching reference table
 const recentInquiries = [
@@ -57,9 +70,38 @@ const recentInquiries = [
 ];
 
 export default function Overview() {
-  const coordinating = todayReservations.filter((r) => r.status === "ai-coordinating").length;
-  const needsOwner = todayReservations.filter((r) => r.status === "owner-review").length;
+  const [todayList, setTodayList] = useState<Reservation[]>(todayReservations);
+  const [scheduleFilter, setScheduleFilter] = useState<"all" | "warning" | "owner-review">("all");
   const [confirmed, setConfirmed] = useState(false);
+
+  const coordinating = todayList.filter((r) => r.status === "ai-coordinating").length;
+  const needsOwner = todayList.filter((r) => r.status === "owner-review").length;
+  const warningNotesCount = todayList.filter(
+    (r) => r.note || getReservationTags(r).some((t) => getTagCategory(t) === "warning")
+  ).length;
+
+  const handleApproveToday = (r: Reservation) => {
+    setTodayList((prev) =>
+      prev.map((item) =>
+        item.id === r.id
+          ? {
+              ...item,
+              status: "done",
+              note: item.note ? `${item.note} (원장 승인 완료)` : "원장 승인 완료",
+            }
+          : item
+      )
+    );
+    toast.success(`${r.customer} 고객님의 오늘 예약이 확정되었습니다.`);
+  };
+
+  const filteredSchedule = todayList.filter((r) => {
+    if (scheduleFilter === "owner-review") return r.status === "owner-review";
+    if (scheduleFilter === "warning") {
+      return r.note || getReservationTags(r).some((t) => getTagCategory(t) === "warning");
+    }
+    return true;
+  });
 
   return (
     <div className="space-y-8 animate-in fade-in duration-300">
@@ -299,52 +341,210 @@ export default function Overview() {
         </div>
       </div>
 
-      {/* Today's Full Schedule Table */}
-      <div className="rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] p-5 sm:p-6 shadow-2xs">
-        <div className="flex items-center justify-between border-b border-[#E5E7EB] dark:border-zinc-800 pb-4">
+      {/* Today's Full Schedule Table - Upgraded with Characteristic Tags & Clear Visuals */}
+      <div className="rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] p-5 sm:p-6 shadow-2xs space-y-4">
+        {/* Header with Date, Summary Badges & Quick Filters */}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-[#E5E7EB] dark:border-zinc-800 pb-4">
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-[#111111] dark:text-white">
-              오늘 예약 현황
-            </h2>
-            <p className="text-xs text-[#6B7280] dark:text-zinc-400">
-              총 {todayReservations.length}건의 예약이 등록되어 있습니다.
+            <div className="flex items-center gap-2.5">
+              <h2 className="text-base sm:text-lg font-bold text-[#111111] dark:text-white flex items-center gap-2">
+                <Calendar className="h-4 w-4 text-[#10B981]" />
+                오늘 예약 현황
+              </h2>
+              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60">
+                2026.09.30 (화)
+              </span>
+            </div>
+            <p className="text-xs text-[#6B7280] dark:text-zinc-400 mt-1 flex items-center gap-2 flex-wrap">
+              <span>오늘 등록 예약 <strong className="font-semibold text-foreground">{todayList.length}건</strong></span>
+              {needsOwner > 0 && (
+                <span className="font-semibold text-amber-600 dark:text-amber-400">
+                  · 확인 필요 {needsOwner}건
+                </span>
+              )}
+              {warningNotesCount > 0 && (
+                <span className="font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1">
+                  · 특이사항 주의 {warningNotesCount}건
+                </span>
+              )}
             </p>
           </div>
-          <Link
-            href="/admin/reservations"
-            className="text-xs font-medium text-[#6B7280] dark:text-zinc-400 hover:text-[#111111] dark:hover:text-white flex items-center gap-1 transition-colors"
-          >
-            전체 예약 <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            {/* Quick Filter Buttons */}
+            <div className="flex items-center rounded-xl border border-[#E5E7EB] dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 p-1 text-xs font-medium">
+              <button
+                type="button"
+                onClick={() => setScheduleFilter("all")}
+                className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                  scheduleFilter === "all"
+                    ? "bg-white dark:bg-zinc-800 text-foreground font-bold shadow-2xs"
+                    : "text-zinc-500 hover:text-foreground"
+                }`}
+              >
+                전체 ({todayList.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setScheduleFilter("warning")}
+                className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1 ${
+                  scheduleFilter === "warning"
+                    ? "bg-rose-500 text-white font-bold shadow-2xs"
+                    : "text-rose-600 dark:text-rose-400 hover:text-rose-700"
+                }`}
+              >
+                <span>특이사항</span>
+                <span className="tabular-nums">({warningNotesCount})</span>
+              </button>
+              {needsOwner > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setScheduleFilter("owner-review")}
+                  className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1 ${
+                    scheduleFilter === "owner-review"
+                      ? "bg-amber-500 text-white font-bold shadow-2xs"
+                      : "text-amber-600 dark:text-amber-400 hover:text-amber-700"
+                  }`}
+                >
+                  <span>확인 필요</span>
+                  <span className="tabular-nums">({needsOwner})</span>
+                </button>
+              )}
+            </div>
+
+            <Link
+              href="/admin/reservations"
+              className="text-xs font-semibold text-[#10B981] hover:text-emerald-700 dark:hover:text-emerald-300 flex items-center gap-1 transition-colors px-2.5 py-1.5 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
+            >
+              캘린더 뷰 <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
         </div>
 
-        <ul className="divide-y divide-[#F3F4F6] dark:divide-zinc-800 mt-1">
-          {todayReservations.map((r) => (
-            <li
-              key={r.id}
-              className="flex flex-wrap items-center justify-between gap-y-2 py-4 hover:bg-zinc-50/60 dark:hover:bg-zinc-800/40 rounded-xl px-2 transition-colors"
-            >
-              <div className="flex items-center gap-4">
-                <span className="w-14 text-sm font-semibold tabular-nums text-[#111111] dark:text-zinc-100">
-                  {r.time}
-                </span>
-                <span className="w-16 text-sm font-medium text-[#111111] dark:text-zinc-100">
-                  {r.customer}
-                </span>
-                <span className="text-sm text-[#4B5563] dark:text-zinc-300">{r.menu}</span>
-              </div>
+        {/* Reservations Schedule List */}
+        <div className="space-y-3">
+          {filteredSchedule.map((r) => {
+            const isReview = r.status === "owner-review";
+            const isCoordinating = r.status === "ai-coordinating";
+            const tags = getReservationTags(r);
+            const hasWarning =
+              !!r.note || tags.some((t) => getTagCategory(t) === "warning");
 
-              <div className="flex items-center gap-3">
+            return (
+              <div
+                key={r.id}
+                className={`rounded-xl border p-3.5 sm:p-4 transition-all ${
+                  isReview
+                    ? "border-amber-300 dark:border-amber-700/80 bg-amber-50/50 dark:bg-amber-950/20 ring-1 ring-amber-400/30"
+                    : hasWarning
+                      ? "border-rose-200/80 dark:border-rose-900/60 bg-rose-50/[0.18] dark:bg-rose-950/[0.15] hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40"
+                      : "border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40"
+                }`}
+              >
+                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                  {/* Left: Time, Customer, Menu & Price */}
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    {/* Time Badge */}
+                    <div className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 px-2.5 py-1 text-xs font-bold font-mono tabular-nums text-foreground shadow-2xs">
+                      <Clock className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                      {r.time}
+                    </div>
+
+                    {/* Customer Name with Avatar */}
+                    <div className="flex items-center gap-2">
+                      <div className="flex h-7 w-7 items-center justify-center rounded-full bg-zinc-900 dark:bg-white text-xs font-bold text-white dark:text-zinc-900 shadow-2xs">
+                        {r.customer.slice(0, 1)}
+                      </div>
+                      <span className="text-sm font-bold text-foreground">
+                        {r.customer}
+                      </span>
+                    </div>
+
+                    {/* Menu & Price */}
+                    <div className="flex items-center gap-2 text-xs text-body">
+                      <span className="font-semibold text-foreground">{r.menu}</span>
+                      <span className="text-zinc-400 dark:text-zinc-600">·</span>
+                      <span className="font-bold tabular-nums text-foreground">
+                        {formatPrice(r.price)}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Middle / Right: Characteristic Hashtag Badges */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {tags.map((tag, tIdx) => {
+                      const category = getTagCategory(tag);
+                      const badgeClass = getTagBadgeClass(category);
+                      return (
+                        <span
+                          key={tIdx}
+                          className={`inline-flex items-center text-[0.6875rem] font-semibold px-2 py-0.5 rounded-md border ${badgeClass}`}
+                        >
+                          #{tag}
+                        </span>
+                      );
+                    })}
+
+                    <div className="flex items-center gap-2 ml-auto lg:ml-2">
+                      <StatusPill status={r.status} />
+
+                      {/* Fast Action Buttons */}
+                      {isReview && (
+                        <button
+                          type="button"
+                          onClick={() => handleApproveToday(r)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#10B981] hover:bg-emerald-600 text-white px-2.5 py-1 text-xs font-bold transition-all shadow-xs cursor-pointer hover:scale-105 active:scale-95"
+                        >
+                          <Check className="h-3 w-3" />
+                          확정
+                        </button>
+                      )}
+
+                      {isCoordinating && (
+                        <Link
+                          href="/admin/conversations"
+                          className="inline-flex items-center gap-1 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-2.5 py-1 text-xs font-semibold text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-all shadow-2xs"
+                        >
+                          대화 보기
+                          <ArrowRight className="h-3 w-3" />
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Bottom Callout Note (특이사항이 있을 경우 확실하게 노출) */}
                 {r.note && (
-                  <span className="hidden sm:inline text-xs text-[#9CA3AF] dark:text-zinc-500 max-w-xs truncate">
-                    {r.note}
-                  </span>
+                  <div
+                    className={`mt-2.5 flex items-center gap-2 rounded-lg p-2 text-xs border ${
+                      isReview
+                        ? "bg-amber-100/70 dark:bg-amber-950/50 border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-100 font-medium"
+                        : hasWarning
+                          ? "bg-rose-100/60 dark:bg-rose-950/40 border-rose-200 dark:border-rose-900 text-rose-900 dark:text-rose-200 font-medium"
+                          : "bg-zinc-100/70 dark:bg-zinc-800/70 border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200"
+                    }`}
+                  >
+                    {isReview ? (
+                      <AlertCircle className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+                    ) : hasWarning ? (
+                      <AlertTriangle className="h-3.5 w-3.5 text-rose-500 shrink-0" />
+                    ) : (
+                      <Sparkles className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                    )}
+                    <span className="font-bold shrink-0">특이사항:</span>
+                    <span className="truncate">{r.note}</span>
+                  </div>
                 )}
-                <StatusPill status={r.status} />
               </div>
-            </li>
-          ))}
-        </ul>
+            );
+          })}
+
+          {filteredSchedule.length === 0 && (
+            <div className="py-10 text-center text-xs text-zinc-500">
+              해당 필터 조건에 맞는 예약이 없습니다.
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

@@ -438,10 +438,10 @@ export function ReservationCalendar({
                           {cell.dayNumber}
                         </span>
 
-                        {/* Public Holiday Badge (빨간날 공휴일명 표기) */}
+                        {/* Public Holiday Badge (휴무일/공휴일명: 개천절, 추석 등) */}
                         {cell.isHoliday && cell.holidayName && (
                           <span
-                            className="inline-block truncate max-w-[56px] sm:max-w-[70px] text-[0.625rem] font-bold text-rose-700 dark:text-rose-300 bg-rose-100/90 dark:bg-rose-950/80 px-1.5 py-0.5 rounded border border-rose-200/80 dark:border-rose-900/60 leading-none shrink-0"
+                            className="inline-block truncate text-[0.6875rem] font-extrabold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/70 px-1.5 py-0.5 rounded border border-rose-200 dark:border-rose-900/60 leading-none shrink-0"
                             title={cell.holidayName}
                           >
                             {cell.holidayName}
@@ -483,18 +483,17 @@ export function ReservationCalendar({
                       </div>
                     </div>
 
-                    {/* Reservation Chips in Cell with Clean Duration / Summary Snippet */}
+                    {/* Reservation Chips in Cell: Only Time & Customer Name (글씨 잘림 없이 시원하게 표시) */}
                     <div className="mt-1.5 space-y-1 overflow-hidden">
                       {dayList.slice(0, 2).map((r) => {
                         const isReview = r.status === "owner-review";
                         const isCoordinating = r.status === "ai-coordinating";
                         const isDone = r.status === "done";
-                        const tags = getReservationTags(r);
 
                         return (
                           <div
                             key={r.id}
-                            className={`rounded px-1.5 py-0.5 text-[0.6875rem] font-medium leading-tight flex items-center justify-between gap-1 transition-all ${
+                            className={`rounded px-1.5 py-0.5 text-xs font-medium leading-tight flex items-center gap-1.5 transition-all overflow-hidden ${
                               isReview
                                 ? "bg-amber-100/95 dark:bg-amber-950/80 text-amber-900 dark:text-amber-100 border border-amber-300 dark:border-amber-800 font-semibold"
                                 : isCoordinating
@@ -503,41 +502,25 @@ export function ReservationCalendar({
                                     ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900"
                                     : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400"
                             }`}
+                            title={`${r.time} ${r.customer} · ${r.summary || r.menu}`}
                           >
-                            <div className="flex items-center gap-1 truncate">
-                              <span
-                                className={`h-1.5 w-1.5 rounded-full shrink-0 ${
-                                  isReview
-                                    ? "bg-amber-500 animate-pulse"
-                                    : isCoordinating
-                                      ? "bg-blue-500"
-                                      : isDone
-                                        ? "bg-emerald-500"
-                                        : "bg-zinc-400"
-                                }`}
-                              />
-                              <span className="tabular-nums font-semibold shrink-0">
-                                {r.time}
-                              </span>
-                              <span className="truncate">{r.customer}</span>
-                            </div>
-
-                            {/* Show first tag badge or duration snippet */}
-                            {tags.length > 0 ? (
-                              <span
-                                className={`hidden sm:inline-block truncate max-w-[65px] text-[0.5625rem] px-1 py-0.2 rounded font-semibold shrink-0 border ${getTagBadgeClass(getTagCategory(tags[0]))}`}
-                                title={tags.map((t) => `#${t}`).join(" ")}
-                              >
-                                #{tags[0]}
-                              </span>
-                            ) : (
-                              <span
-                                className="hidden sm:inline-block truncate max-w-[50px] text-[0.5625rem] px-1 py-0.2 rounded font-semibold shrink-0 bg-white/80 dark:bg-zinc-800/80 text-zinc-600 dark:text-zinc-300 border border-zinc-200/50 dark:border-zinc-700/50"
-                                title={r.summary || r.menu}
-                              >
-                                {r.duration || "60분"}
-                              </span>
-                            )}
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full shrink-0 ${
+                                isReview
+                                  ? "bg-amber-500 animate-pulse"
+                                  : isCoordinating
+                                    ? "bg-blue-500"
+                                    : isDone
+                                      ? "bg-emerald-500"
+                                      : "bg-zinc-400"
+                              }`}
+                            />
+                            <span className="tabular-nums font-bold shrink-0 text-foreground text-[0.6875rem]">
+                              {r.time}
+                            </span>
+                            <span className="truncate font-semibold text-foreground text-[0.6875rem]">
+                              {r.customer}
+                            </span>
                           </div>
                         );
                       })}

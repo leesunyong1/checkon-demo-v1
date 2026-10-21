@@ -13,6 +13,7 @@ import {
   Menu,
   X,
   User as UserIcon,
+  Users,
 } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -23,6 +24,7 @@ const navItems = [
   { href: "/admin", label: "홈", icon: Home, exact: true },
   { href: "/admin/conversations", label: "문의", icon: MessageSquare, exact: false },
   { href: "/admin/reservations", label: "예약", icon: Calendar, exact: false },
+  { href: "/admin/customers", label: "회원 관리", icon: Users, exact: false },
   { href: "/admin/settings", label: "매장 규칙", icon: SettingsIcon, exact: false },
 ] as const;
 

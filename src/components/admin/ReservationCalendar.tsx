@@ -348,9 +348,9 @@ export function ReservationCalendar({
       {/* 2. Main Calendar Grid & Day Details Split View */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Full Interactive Calendar Grid (8 cols on lg) */}
-        <div className="lg:col-span-8 rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] overflow-hidden shadow-2xs">
+        <div className="lg:col-span-8 rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] shadow-2xs">
           {/* Weekday Row: Distinct styling for Sunday(Red) and Saturday(Blue) */}
-          <div className="grid grid-cols-7 border-b border-[#E5E7EB] dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-900/70 text-center py-2.5 text-xs">
+          <div className="grid grid-cols-7 border-b border-[#E5E7EB] dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-900/70 text-center py-2.5 text-xs rounded-t-2xl">
             {WEEKDAYS.map((w, idx) => (
               <div
                 key={idx}
@@ -373,7 +373,7 @@ export function ReservationCalendar({
 
           {/* Month Days Grid */}
           <div className="grid grid-cols-7 divide-x divide-y divide-[#E5E7EB]/60 dark:divide-zinc-800/80">
-            {calendarCells.map((cell) => {
+            {calendarCells.map((cell, cellIdx) => {
               const allDayList = reservationsByDate.get(cell.dateStr) || [];
               const dayList =
                 filterStatus === "all"
@@ -383,6 +383,18 @@ export function ReservationCalendar({
               const isSelected = selectedDate === cell.dateStr;
               const hasReview = allDayList.some((r) => r.status === "owner-review");
               const hasNote = allDayList.some((r) => !!r.note);
+
+              // Smart popover position based on row and column (맨 위쪽 가려짐/잘림 완전 방지)
+              const rowIndex = Math.floor(cellIdx / 7);
+              const colIndex = cellIdx % 7;
+              const isTopRows = rowIndex <= 1;
+              const verticalPos = isTopRows ? "top-full mt-1.5" : "bottom-full mb-1.5";
+              let horizontalPos = "left-1/2 -translate-x-1/2";
+              if (colIndex <= 1) {
+                horizontalPos = "left-0";
+              } else if (colIndex >= 5) {
+                horizontalPos = "right-0";
+              }
 
               // Background tint based on Holiday / Weekend / Weekday
               let cellBgClass = "bg-white dark:bg-[#121215] text-foreground hover:bg-zinc-50 dark:hover:bg-zinc-800/40";
@@ -420,7 +432,7 @@ export function ReservationCalendar({
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") setSelectedDate(cell.dateStr);
                   }}
-                  className={`group relative min-h-[96px] sm:min-h-[110px] p-1.5 sm:p-2 transition-all duration-150 cursor-pointer select-none flex flex-col justify-between ${cellBgClass} ${selectedClass}`}
+                  className={`group relative min-h-[96px] sm:min-h-[110px] p-1.5 sm:p-2 transition-all duration-150 cursor-pointer select-none flex flex-col justify-between hover:z-40 ${cellBgClass} ${selectedClass}`}
                 >
                   {/* Top Bar of Day Cell: Day Number, Holiday Label, and Reservation Count */}
                   <div>
@@ -533,9 +545,9 @@ export function ReservationCalendar({
                     </div>
                   </div>
 
-                  {/* Hover Quick Preview Popover (마우스 호버 시 예약 내용 요약 & 해시태그 훑어보기) */}
+                  {/* Hover Quick Preview Popover (마우스 호버 시 스마트 위치 자동 전환) */}
                   {allDayList.length > 0 && (
-                    <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 hidden md:group-hover:flex flex-col z-30 w-72 p-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white/95 dark:bg-zinc-900/95 shadow-xl backdrop-blur-md pointer-events-none transition-all duration-150 animate-in fade-in zoom-in-95">
+                    <div className={`absolute ${horizontalPos} ${verticalPos} hidden md:group-hover:flex flex-col z-50 w-72 p-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white/98 dark:bg-zinc-900/98 shadow-2xl backdrop-blur-md pointer-events-none transition-all duration-150 animate-in fade-in zoom-in-95`}>
                       <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 pb-1.5 mb-1.5 text-xs font-bold text-foreground">
                         <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
                           <CalendarIcon className="h-3 w-3" />

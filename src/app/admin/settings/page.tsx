@@ -1,11 +1,56 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { formatPrice, menuItems } from "@/lib/demo-data";
 import { subscribeBetaApplicants, type BetaApplicant } from "@/lib/beta-applicants";
 import { useAuth } from "@/lib/auth-store";
-import { Users, Phone, Copy, Cloud, ShieldCheck } from "lucide-react";
+import {
+  Users,
+  Phone,
+  Copy,
+  Cloud,
+  ShieldCheck,
+  CreditCard,
+  Check,
+  Info,
+  FileText,
+  MessageSquare,
+  Sparkles,
+} from "lucide-react";
+
+interface DepositSettings {
+  enabled: boolean;
+  amount: string;
+  target: string;
+  account: string;
+  message: string;
+}
+
+const DEPOSIT_TEMPLATES = [
+  {
+    name: "기본 신규 2만원형",
+    amount: "20,000",
+    target: "신규 고객",
+    account: "카카오뱅크 3333-12-3456789 (체크온)",
+    text: `안녕하세요, 고객님! 원활한 예약 진행과 노쇼 방지를 위해 예약금 20,000원 입금 확인 후 예약이 최종 확정됩니다.\n\n• 입금 계좌: 카카오뱅크 3333-12-3456789 (체크온)\n• 환불 규정: 예약 24시간 전 취소 시 100% 환불 / 당일 취소 또는 노쇼 시 환불 불가\n\n입금 후 성함을 말씀해주시면 즉시 예약을 확정해 드리겠습니다.`,
+  },
+  {
+    name: "간편 1시간 이내형",
+    amount: "10,000",
+    target: "신규 고객",
+    account: "토스뱅크 1000-12-345678 (체크온)",
+    text: `노쇼 방지를 위한 예약금 안내입니다. 원활한 스케줄 조율을 위해 안내드리는 계좌(토스뱅크 1000-12-345678 체크온)로 예약금 10,000원을 1시간 이내에 입금해주시면 예약이 자동 확정됩니다. (예약 1일 전까지 무료 취소 가능)`,
+  },
+  {
+    name: "엄격 3만원 당일환불불가형",
+    amount: "30,000",
+    target: "모든 고객",
+    account: "신한은행 110-123-456789 (체크온)",
+    text: `체크온은 1:1 맞춤 예약제로 운영됩니다. 소중한 시술 시간 확보를 위해 노쇼 방지 예약금 30,000원이 적용되며, 당일 시간 변경 및 취소 시 예약금은 위약금으로 반환되지 않는 점 양해 부탁드립니다.\n\n• 입금 계좌: 신한은행 110-123-456789 (체크온)\n• 입금 확인 시 예약 확정 알림이 전송됩니다.`,
+  },
+];
 
 function Field({
   label,
@@ -36,6 +81,58 @@ export default function Settings() {
   const [applicants, setApplicants] = useState<BetaApplicant[]>([]);
   const [isLiveFromFirestore, setIsLiveFromFirestore] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  // Business Owner No-show Deposit Settings
+  const [depositEnabled, setDepositEnabled] = useState(true);
+  const [depositAmount, setDepositAmount] = useState("20,000");
+  const [depositTarget, setDepositTarget] = useState("신규 고객");
+  const [depositAccount, setDepositAccount] = useState("카카오뱅크 3333-12-3456789 (체크온)");
+  const [depositMessage, setDepositMessage] = useState(
+    `안녕하세요, 고객님! 원활한 예약 진행과 노쇼 방지를 위해 예약금 20,000원 입금 확인 후 예약이 최종 확정됩니다.\n\n• 입금 계좌: 카카오뱅크 3333-12-3456789 (체크온)\n• 환불 규정: 예약 24시간 전 취소 시 100% 환불 / 당일 취소 또는 노쇼 시 환불 불가\n\n입금 후 성함을 말씀해주시면 즉시 예약을 확정해 드리겠습니다.`
+  );
+
+  // Load saved settings from localStorage
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem("checkon_deposit_settings");
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (typeof parsed.enabled === "boolean") setDepositEnabled(parsed.enabled);
+        if (parsed.amount) setDepositAmount(parsed.amount);
+        if (parsed.target) setDepositTarget(parsed.target);
+        if (parsed.account) setDepositAccount(parsed.account);
+        if (parsed.message) setDepositMessage(parsed.message);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const handleApplyTemplate = (tpl: typeof DEPOSIT_TEMPLATES[0]) => {
+    setDepositAmount(tpl.amount);
+    setDepositTarget(tpl.target);
+    setDepositAccount(tpl.account);
+    setDepositMessage(tpl.text);
+    toast.success(`'${tpl.name}' 템플릿이 적용되었습니다.`);
+  };
+
+  const handleSaveAll = () => {
+    try {
+      const payload: DepositSettings = {
+        enabled: depositEnabled,
+        amount: depositAmount,
+        target: depositTarget,
+        account: depositAccount,
+        message: depositMessage,
+      };
+      localStorage.setItem("checkon_deposit_settings", JSON.stringify(payload));
+    } catch {
+      // ignore
+    }
+    setSaved(true);
+    toast.success("매장 규칙 및 노쇼 방지 예약금 설정이 저장되었습니다.");
+    setTimeout(() => setSaved(false), 2500);
+  };
 
   useEffect(() => {
     const unsubscribe = subscribeBetaApplicants((list, fromDb) => {
@@ -115,17 +212,216 @@ export default function Settings() {
             />
           </Field>
 
-          <Field label="신규 고객 예약금" hint="노쇼 방지를 위한 필수 예약금 안내입니다.">
-            <label className="flex items-center gap-2 text-sm text-[#111111] dark:text-zinc-200 font-medium cursor-pointer">
-              <input
-                type="checkbox"
-                aria-label="신규 고객 예약금 필수"
-                defaultChecked
-                className="size-4.5 rounded accent-[#10B981]"
-              />
-              필수 안내
-            </label>
-          </Field>
+          {/* 노쇼 방지 예약금 안내 & 사업자 맞춤 멘트 설정 */}
+          <div className="py-4 border-b border-[#F3F4F6] dark:border-zinc-800 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-semibold text-[#111111] dark:text-zinc-100 flex items-center gap-1.5">
+                    <CreditCard className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                    노쇼 방지 예약금 안내
+                  </span>
+                  {depositEnabled ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 text-[0.6875rem] font-bold text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60">
+                      <Check className="h-3 w-3" /> 안내 활성화됨
+                    </span>
+                  ) : (
+                    <span className="rounded-full bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-[0.6875rem] font-medium text-zinc-500">
+                      비활성화 (미사용)
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-[#6B7280] dark:text-zinc-400 mt-1">
+                  노쇼 방지를 위해 고객에게 예약금을 안내하고, 매장 상황에 맞는 맞춤 멘트를 직접 기재합니다.
+                </p>
+              </div>
+
+              {/* Checkbox Toggle */}
+              <label className="flex items-center gap-2 text-sm text-[#111111] dark:text-zinc-200 font-semibold cursor-pointer shrink-0 select-none bg-zinc-50 dark:bg-zinc-800/60 hover:bg-zinc-100 dark:hover:bg-zinc-800 px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 transition-colors">
+                <input
+                  type="checkbox"
+                  aria-label="노쇼 방지 예약금 안내 활성화"
+                  checked={depositEnabled}
+                  onChange={(e) => setDepositEnabled(e.target.checked)}
+                  className="size-4.5 rounded accent-[#10B981] cursor-pointer"
+                />
+                <span>예약금 안내 사용</span>
+              </label>
+            </div>
+
+            {/* Inactive State Notice */}
+            {!depositEnabled && (
+              <div className="rounded-xl border border-dashed border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/50 p-3.5 text-xs text-zinc-500 dark:text-zinc-400 flex items-start gap-2.5 animate-in fade-in duration-200">
+                <Info className="h-4 w-4 text-zinc-400 shrink-0 mt-0.5" />
+                <div className="space-y-0.5">
+                  <p className="font-semibold text-zinc-700 dark:text-zinc-300">
+                    현재 예약금 안내가 비활성화되어 있습니다.
+                  </p>
+                  <p className="text-[0.6875rem] leading-relaxed">
+                    고객 예약 시 예약금 입금 절차 없이 즉시 확정 단계로 진행됩니다. 매장 규칙상 예약금이 필요하시면 상단 '예약금 안내 사용'을 체크해 활성화해주세요.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Active State: Custom Amount, Target, Account, Message & Live Preview */}
+            {depositEnabled && (
+              <div className="space-y-4 pt-2 animate-in fade-in zoom-in-98 duration-200">
+                {/* 1. Quick Config Cards: Amount, Target & Account */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {/* Card 1: Deposit Amount */}
+                  <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40 p-3 space-y-2">
+                    <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center justify-between">
+                      <span>예약금 금액</span>
+                      <span className="text-[0.6875rem] text-zinc-400 font-normal">직접 입력</span>
+                    </label>
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        value={depositAmount}
+                        onChange={(e) => setDepositAmount(e.target.value)}
+                        placeholder="예: 20,000"
+                        className="h-9 w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 text-sm font-bold text-foreground focus:border-[#10B981] focus:ring-1 focus:ring-[#10B981] focus:outline-none"
+                      />
+                      <span className="text-xs font-bold text-zinc-600 dark:text-zinc-400 shrink-0">원</span>
+                    </div>
+                    {/* Fast chips */}
+                    <div className="flex flex-wrap gap-1 pt-0.5">
+                      {["10,000", "20,000", "30,000", "50,000"].map((amt) => (
+                        <button
+                          key={amt}
+                          type="button"
+                          onClick={() => setDepositAmount(amt)}
+                          className={`text-[0.625rem] px-1.5 py-0.5 rounded font-medium transition-colors cursor-pointer ${
+                            depositAmount === amt
+                              ? "bg-emerald-600 text-white font-bold"
+                              : "bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700 hover:border-zinc-400"
+                          }`}
+                        >
+                          {amt}원
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Card 2: Target */}
+                  <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40 p-3 space-y-2">
+                    <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
+                      안내 대상 구분
+                    </label>
+                    <select
+                      value={depositTarget}
+                      onChange={(e) => setDepositTarget(e.target.value)}
+                      className="h-9 w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-2.5 text-xs font-medium text-foreground focus:border-[#10B981] focus:outline-none cursor-pointer"
+                    >
+                      <option value="신규 고객">신규 고객만 (가장 추천)</option>
+                      <option value="노쇼 주의/이력 고객">노쇼 주의/이력 고객</option>
+                      <option value="모든 고객">모든 예약 고객</option>
+                    </select>
+                    <p className="text-[0.6875rem] text-zinc-500 dark:text-zinc-400">
+                      단골 고객은 예약금 없이 빠른 확정을 권장합니다.
+                    </p>
+                  </div>
+
+                  {/* Card 3: Account */}
+                  <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40 p-3 space-y-2">
+                    <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
+                      입금 계좌 정보
+                    </label>
+                    <input
+                      type="text"
+                      value={depositAccount}
+                      onChange={(e) => setDepositAccount(e.target.value)}
+                      placeholder="은행명 계좌번호 (예금주)"
+                      className="h-9 w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 text-xs font-medium text-foreground focus:border-[#10B981] focus:outline-none"
+                    />
+                    <p className="text-[0.6875rem] text-zinc-500 dark:text-zinc-400">
+                      안내 멘트 내 입금 계좌로 전달됩니다.
+                    </p>
+                  </div>
+                </div>
+
+                {/* 2. Custom Business Notice Message Editor */}
+                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/40 dark:bg-zinc-900/30 p-4 space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-zinc-200/80 dark:border-zinc-800 pb-2.5">
+                    <div>
+                      <h3 className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                        <FileText className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                        사업자 맞춤 안내 멘트 기재란
+                      </h3>
+                      <p className="text-[0.6875rem] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                        매장마다 다른 노쇼 예약금 규정과 환불 내용을 직접 작성하세요. AI가 고객 응대 시 그대로 안내합니다.
+                      </p>
+                    </div>
+
+                    {/* Quick Template Picker */}
+                    <div className="flex items-center gap-1 flex-wrap">
+                      <span className="text-[0.625rem] text-zinc-400 font-semibold mr-1">추천 템플릿:</span>
+                      {DEPOSIT_TEMPLATES.map((tpl) => (
+                        <button
+                          key={tpl.name}
+                          type="button"
+                          onClick={() => handleApplyTemplate(tpl)}
+                          className="rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-2 py-1 text-[0.6875rem] font-semibold text-zinc-700 dark:text-zinc-300 hover:border-emerald-500 hover:text-emerald-600 transition-colors cursor-pointer shadow-2xs"
+                        >
+                          {tpl.name}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Textarea */}
+                  <div className="space-y-1.5">
+                    <textarea
+                      value={depositMessage}
+                      onChange={(e) => setDepositMessage(e.target.value)}
+                      rows={5}
+                      placeholder="매장의 노쇼 방지 예약금 안내 멘트를 자유롭게 기재해주세요."
+                      className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-3 text-xs leading-relaxed text-foreground placeholder:text-zinc-400 focus:border-[#10B981] focus:ring-1 focus:ring-[#10B981] focus:outline-none transition-all"
+                    />
+                    <div className="flex items-center justify-between text-[0.6875rem] text-zinc-400 px-1">
+                      <span>💡 팁: 입금 계좌, 확인 기한, 취소 시 환불 기준을 구체적으로 기재하면 분쟁을 예방할 수 있습니다.</span>
+                      <span className="tabular-nums font-mono font-medium">{depositMessage.length}자</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 3. Live Customer Preview Box */}
+                <div className="rounded-xl border border-emerald-200/80 dark:border-emerald-900/60 bg-emerald-50/40 dark:bg-emerald-950/20 p-4 space-y-2.5">
+                  <div className="flex items-center justify-between text-xs font-bold text-emerald-900 dark:text-emerald-300">
+                    <span className="flex items-center gap-1.5">
+                      <MessageSquare className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                      실제 고객 발송 카카오톡/문자 실시간 미리보기
+                    </span>
+                    <span className="text-[0.6875rem] px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/60 font-semibold text-emerald-800 dark:text-emerald-300">
+                      고객 수신 화면
+                    </span>
+                  </div>
+
+                  <div className="rounded-xl bg-white dark:bg-zinc-900 p-3.5 border border-emerald-200/60 dark:border-emerald-800/50 shadow-2xs space-y-2">
+                    <div className="flex items-center gap-2 border-b border-zinc-100 dark:border-zinc-800 pb-2">
+                      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[#10B981] text-[0.625rem] font-bold text-white shadow-xs">
+                        AI
+                      </div>
+                      <div className="text-[0.6875rem]">
+                        <span className="font-bold text-foreground">체크온 예약 비서</span>
+                        <span className="text-zinc-400 ml-1.5">카카오톡 알림톡</span>
+                      </div>
+                    </div>
+
+                    <div className="text-xs text-foreground leading-relaxed whitespace-pre-wrap font-sans bg-zinc-50/80 dark:bg-zinc-800/50 p-3 rounded-lg border border-zinc-200/50 dark:border-zinc-700/50">
+                      {depositMessage || "(안내 멘트를 기재하시면 이곳에 실시간 미리보기가 표시됩니다.)"}
+                    </div>
+
+                    <div className="flex items-center justify-between pt-1 text-[0.625rem] text-zinc-400">
+                      <span>• 대상: {depositTarget}</span>
+                      <span>• 금액: {depositAmount}원</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
 
           <div className="pt-3">
             <p className="text-sm font-semibold text-[#111111] dark:text-zinc-100">정기 휴무일</p>
@@ -302,10 +598,7 @@ export default function Settings() {
       {/* Submit Button */}
       <div>
         <Button
-          onClick={() => {
-            setSaved(true);
-            setTimeout(() => setSaved(false), 2000);
-          }}
+          onClick={handleSaveAll}
           className="h-12 w-full rounded-full bg-[#111111] dark:bg-emerald-500 text-sm font-semibold text-white dark:text-zinc-950 transition-all duration-200 ease-out hover:scale-[1.02] active:scale-[0.98] hover:bg-black dark:hover:bg-emerald-400 hover:text-white dark:hover:text-zinc-950 shadow-sm hover:shadow-md cursor-pointer"
         >
           {saved ? "설정이 저장되었습니다 ✓" : "설정 저장하기"}

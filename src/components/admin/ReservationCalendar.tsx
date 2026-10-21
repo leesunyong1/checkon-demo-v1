@@ -16,9 +16,6 @@ import {
   Filter,
   Check,
   Tag,
-  Edit3,
-  X,
-  Plus,
   AlertTriangle,
   Flame,
   FileText,
@@ -66,9 +63,6 @@ export function ReservationCalendar({
   const [currentMonth, setCurrentMonth] = useState(8); // 8 = September, 9 = October
   const [selectedDate, setSelectedDate] = useState("2026-09-30");
 
-  // State for in-place note editing in right inspector
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editingNoteText, setEditingNoteText] = useState("");
 
   // Navigation handlers
   const handlePrevMonth = () => {
@@ -260,24 +254,6 @@ export function ReservationCalendar({
     });
   };
 
-  // Start editing a note
-  const handleStartEditNote = (r: Reservation) => {
-    setEditingId(r.id);
-    setEditingNoteText(r.note || "");
-  };
-
-  // Save edited reservation note
-  const handleSaveNote = (r: Reservation) => {
-    const trimmed = editingNoteText.trim();
-    const updated: Reservation = {
-      ...r,
-      note: trimmed || undefined,
-    };
-    onUpdateReservation?.(updated);
-    setEditingId(null);
-    setEditingNoteText("");
-    toast.success(`${r.customer} 고객님의 예약 메모가 저장되었습니다.`);
-  };
 
   // Format date display (e.g. 2026년 9월 30일 (화))
   const formatSelectedDateLabel = (dateStr: string) => {
@@ -513,6 +489,7 @@ export function ReservationCalendar({
                         const isReview = r.status === "owner-review";
                         const isCoordinating = r.status === "ai-coordinating";
                         const isDone = r.status === "done";
+                        const tags = getReservationTags(r);
 
                         return (
                           <div
@@ -545,13 +522,22 @@ export function ReservationCalendar({
                               <span className="truncate">{r.customer}</span>
                             </div>
 
-                            {/* Concise duration snippet */}
-                            <span
-                              className="hidden sm:inline-block truncate max-w-[50px] text-[0.5625rem] px-1 py-0.2 rounded font-semibold shrink-0 bg-white/80 dark:bg-zinc-800/80 text-zinc-600 dark:text-zinc-300 border border-zinc-200/50 dark:border-zinc-700/50"
-                              title={r.summary || r.menu}
-                            >
-                              {r.duration || "60분"}
-                            </span>
+                            {/* Show first tag badge or duration snippet */}
+                            {tags.length > 0 ? (
+                              <span
+                                className={`hidden sm:inline-block truncate max-w-[65px] text-[0.5625rem] px-1 py-0.2 rounded font-semibold shrink-0 border ${getTagBadgeClass(getTagCategory(tags[0]))}`}
+                                title={tags.map((t) => `#${t}`).join(" ")}
+                              >
+                                #{tags[0]}
+                              </span>
+                            ) : (
+                              <span
+                                className="hidden sm:inline-block truncate max-w-[50px] text-[0.5625rem] px-1 py-0.2 rounded font-semibold shrink-0 bg-white/80 dark:bg-zinc-800/80 text-zinc-600 dark:text-zinc-300 border border-zinc-200/50 dark:border-zinc-700/50"
+                                title={r.summary || r.menu}
+                              >
+                                {r.duration || "60분"}
+                              </span>
+                            )}
                           </div>
                         );
                       })}
@@ -564,7 +550,7 @@ export function ReservationCalendar({
                     </div>
                   </div>
 
-                  {/* Hover Quick Preview Popover (마우스 호버 시 예약 내용 요약 훑어보기) */}
+                  {/* Hover Quick Preview Popover (마우스 호버 시 예약 내용 요약 & 해시태그 훑어보기) */}
                   {allDayList.length > 0 && (
                     <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 hidden md:group-hover:flex flex-col z-30 w-72 p-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white/95 dark:bg-zinc-900/95 shadow-xl backdrop-blur-md pointer-events-none transition-all duration-150 animate-in fade-in zoom-in-95">
                       <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 pb-1.5 mb-1.5 text-xs font-bold text-foreground">
@@ -578,31 +564,47 @@ export function ReservationCalendar({
                       </div>
 
                       <div className="space-y-1.5 max-h-56 overflow-y-auto text-[0.6875rem]">
-                        {allDayList.map((r) => (
-                          <div
-                            key={r.id}
-                            className="p-2 rounded-lg bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-100 dark:border-zinc-800 space-y-1"
-                          >
-                            <div className="flex items-center justify-between font-bold text-foreground">
-                              <span>
-                                {r.time} · {r.customer}
-                              </span>
-                              <span className="text-[0.6875rem] font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
-                                {formatPrice(r.price)}
-                              </span>
+                        {allDayList.map((r) => {
+                          const tags = getReservationTags(r);
+                          return (
+                            <div
+                              key={r.id}
+                              className="p-2 rounded-lg bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-100 dark:border-zinc-800 space-y-1.5"
+                            >
+                              <div className="flex items-center justify-between font-bold text-foreground">
+                                <span>
+                                  {r.time} · {r.customer}
+                                </span>
+                                <span className="text-[0.6875rem] font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                                  {formatPrice(r.price)}
+                                </span>
+                              </div>
+                              {/* Reservation Content Summary */}
+                              <div className="text-[0.6875rem] font-semibold text-foreground bg-white dark:bg-zinc-900 p-1.5 rounded border border-zinc-200/60 dark:border-zinc-700/60 flex items-center gap-1">
+                                <FileText className="h-3 w-3 text-emerald-500 shrink-0" />
+                                <span className="truncate">{r.summary || r.menu}</span>
+                              </div>
+                              {/* Hashtags in Popover */}
+                              {tags.length > 0 && (
+                                <div className="flex flex-wrap items-center gap-1">
+                                  {tags.map((t, idx) => (
+                                    <span
+                                      key={idx}
+                                      className={`text-[0.5625rem] font-semibold px-1.5 py-0.2 rounded border ${getTagBadgeClass(getTagCategory(t))}`}
+                                    >
+                                      #{t}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                              {r.note && (
+                                <p className="text-[0.625rem] text-amber-600 dark:text-amber-400 font-medium">
+                                  📌 {r.note}
+                                </p>
+                              )}
                             </div>
-                            {/* Reservation Content Summary */}
-                            <div className="text-[0.6875rem] font-semibold text-foreground bg-white dark:bg-zinc-900 p-1.5 rounded border border-zinc-200/60 dark:border-zinc-700/60 flex items-center gap-1">
-                              <FileText className="h-3 w-3 text-emerald-500 shrink-0" />
-                              <span className="truncate">{r.summary || r.menu}</span>
-                            </div>
-                            {r.note && (
-                              <p className="text-[0.625rem] text-amber-600 dark:text-amber-400 font-medium">
-                                📌 {r.note}
-                              </p>
-                            )}
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                       <div className="mt-1.5 pt-1 border-t border-zinc-100 dark:border-zinc-800 text-[0.625rem] text-zinc-400 text-center">
                         클릭하여 우측 상세 패널에서 예약 내용 요약 및 일정 관리
@@ -663,7 +665,6 @@ export function ReservationCalendar({
                 const isReview = r.status === "owner-review";
                 const isCoordinating = r.status === "ai-coordinating";
                 const tags = getReservationTags(r);
-                const isEditingThis = editingId === r.id;
 
                 return (
                   <div
@@ -718,65 +719,35 @@ export function ReservationCalendar({
                           </span>
                         )}
                       </div>
-
-                      {/* Reservation Coordination / Approval Note if exists */}
-                      {r.note && (
-                        <div className="mt-1 pt-2 border-t border-zinc-100 dark:border-zinc-800 text-[0.6875rem] text-amber-800 dark:text-amber-300 bg-amber-50/70 dark:bg-amber-950/30 p-2 rounded-lg flex items-start justify-between gap-1.5">
-                          <div className="flex items-start gap-1.5">
-                            <AlertCircle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                            <span className="font-medium leading-relaxed">
-                              <strong className="font-bold">조율 메모: </strong>
-                              {r.note}
-                            </span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => handleStartEditNote(r)}
-                            className="shrink-0 p-1 rounded hover:bg-amber-100 dark:hover:bg-amber-900/40 text-amber-700 dark:text-amber-300 transition-colors cursor-pointer"
-                            title="조율 메모 수정"
-                          >
-                            <Edit3 className="h-3 w-3" />
-                          </button>
-                        </div>
-                      )}
                     </div>
 
-                    {/* In-line memo editor if currently editing */}
-                    {isEditingThis && (
-                      <div className="mt-2 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-emerald-50/40 dark:bg-emerald-950/20 p-3 space-y-2 text-xs">
-                        <div className="flex items-center justify-between text-[0.6875rem] font-bold text-foreground">
-                          <span>예약 조율 메모 수정</span>
-                          <button
-                            type="button"
-                            onClick={() => setEditingId(null)}
-                            className="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 cursor-pointer"
-                          >
-                            <X className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                        <textarea
-                          value={editingNoteText}
-                          onChange={(e) => setEditingNoteText(e.target.value)}
-                          placeholder="예약/조율 메모를 입력하세요 (예: 예약금 확인 필요, 시간 연장 등)"
-                          rows={2}
-                          className="w-full rounded-md border border-zinc-300 dark:border-zinc-600 bg-white dark:bg-zinc-900 p-2 text-xs text-foreground placeholder:text-zinc-400 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                        />
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setEditingId(null)}
-                            className="px-2 py-1 rounded text-[0.6875rem] font-medium text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
-                          >
-                            취소
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleSaveNote(r)}
-                            className="px-2.5 py-1 rounded bg-[#10B981] hover:bg-emerald-600 text-white text-[0.6875rem] font-bold shadow-2xs cursor-pointer"
-                          >
-                            메모 저장
-                          </button>
-                        </div>
+                    {/* Dedicated Hashtags Badges (특이사항 해시태그) */}
+                    {tags.length > 0 && (
+                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                        {tags.map((tag, tIdx) => {
+                          const category = getTagCategory(tag);
+                          const badgeClass = getTagBadgeClass(category);
+                          return (
+                            <span
+                              key={tIdx}
+                              className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-semibold ${badgeClass}`}
+                            >
+                              <Tag className="h-3 w-3 opacity-70" />
+                              #{tag}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {/* Read-only reservation coordination notice if exists */}
+                    {r.note && (
+                      <div className="mt-2.5 rounded-lg border border-amber-200/80 dark:border-amber-800/50 bg-amber-50/70 dark:bg-amber-950/30 p-2 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-1.5">
+                        <AlertCircle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                        <span className="text-[0.6875rem] font-medium leading-relaxed">
+                          <strong className="font-bold">조율 정보: </strong>
+                          {r.note}
+                        </span>
                       </div>
                     )}
 
@@ -784,14 +755,13 @@ export function ReservationCalendar({
                     <div className="mt-2.5 flex items-center justify-between text-xs px-1">
                       <span className="text-[0.6875rem] text-zinc-400 dark:text-zinc-500 flex items-center gap-1">
                         <User className="h-3 w-3" />
-                        고객 특이사항은 회원 관리에서 확인
+                        원장 메모 / 특이사항
                       </span>
                       <Link
                         href={`/admin/customers?search=${encodeURIComponent(r.customer)}`}
                         className="inline-flex items-center gap-1 text-[0.6875rem] font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
                       >
-                        <span>회원 프로필 보기</span>
-                        <ArrowRight className="h-3 w-3" />
+                        <span>회원관리에서 메모 보기 →</span>
                       </Link>
                     </div>
 

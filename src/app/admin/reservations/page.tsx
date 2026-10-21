@@ -21,6 +21,9 @@ import {
   statusLabel,
   todayReservations,
   upcomingReservations,
+  getReservationTags,
+  getTagCategory,
+  getTagBadgeClass,
   type Reservation,
   type ReservationStatus,
 } from "@/lib/demo-data";
@@ -173,7 +176,7 @@ export default function Reservations() {
                         {r.customer}
                       </span>
 
-                      {/* Reservation Content Summary Pill */}
+                      {/* Reservation Content Summary Pill & Hashtags */}
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-foreground border border-zinc-200/80 dark:border-zinc-700/80 shadow-2xs">
                           <FileText className="h-3 w-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
@@ -186,6 +189,16 @@ export default function Reservations() {
                             {r.duration}
                           </span>
                         )}
+
+                        {/* Hashtag Badges */}
+                        {getReservationTags(r).map((t, idx) => (
+                          <span
+                            key={idx}
+                            className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-semibold ${getTagBadgeClass(getTagCategory(t))}`}
+                          >
+                            #{t}
+                          </span>
+                        ))}
 
                         <Link
                           href={`/admin/customers?search=${encodeURIComponent(r.customer)}`}

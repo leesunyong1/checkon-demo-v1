@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import ShopCustomerPageClient from "./ShopCustomerPageClient";
 
 export default async function ShopSlugPage({
   params,
@@ -6,6 +6,7 @@ export default async function ShopSlugPage({
   params: Promise<{ shopSlug: string }>;
 }) {
   const resolved = await params;
-  const slug = resolved?.shopSlug || "";
-  redirect(`/experience?shop=${encodeURIComponent(slug)}`);
+  const slug = resolved?.shopSlug || "momo-nail";
+  return <ShopCustomerPageClient slug={slug} />;
 }
+

@@ -24,6 +24,7 @@ import {
   DollarSign,
   Tag,
   ImageIcon,
+  Upload,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -58,6 +59,28 @@ export default function RegisterShopPage() {
   const [address, setAddress] = useState("");
   const [bio, setBio] = useState("");
   const [selectedImage, setSelectedImage] = useState<string>(SAMPLE_STORE_IMAGES[0]?.url || "");
+  const [customImage, setCustomImage] = useState<string | null>(null);
+
+  const handleImageFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("사진 파일 크기는 최대 5MB까지 가능합니다.");
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const dataUrl = event.target?.result as string;
+      if (dataUrl) {
+        setCustomImage(dataUrl);
+        setSelectedImage(dataUrl);
+        toast.success("내 매장 사진이 성공적으로 적용되었습니다!");
+      }
+    };
+    reader.readAsDataURL(file);
+  };
 
   // Step 2: Menu Items & Pricing
   const [menuItems, setMenuItems] = useState<ShopMenuItem[]>(
@@ -302,15 +325,86 @@ export default function RegisterShopPage() {
                 />
               </div>
 
-              {/* 매장 대표 사진 선택 */}
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-[#111111] dark:text-zinc-200 flex items-center justify-between">
-                  <span>매장 대표 이미지</span>
-                  <span className="text-[0.6875rem] text-[#6B7280] dark:text-zinc-400 font-normal">
-                    추천 갤러리에서 선택하거나 직접 URL 입력
+              {/* 매장 대표 사진 선택 & 직접 사진 파일 업로드 */}
+              <div className="space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+                  <label className="text-xs font-bold text-[#111111] dark:text-zinc-200">
+                    매장 대표 이미지
+                  </label>
+                  <span className="text-[0.6875rem] text-[#6B7280] dark:text-zinc-400">
+                    내 매장 사진을 직접 올리거나 추천 템플릿에서 선택할 수 있습니다
                   </span>
-                </label>
+                </div>
+
+                {/* 내 사진 직접 파일 업로드 카드 */}
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 rounded-xl border border-dashed border-emerald-500/50 bg-emerald-50/40 dark:bg-emerald-950/20">
+                  <div className="flex items-center gap-3">
+                    <label className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer transition-all active:scale-95 shadow-xs">
+                      <Upload className="h-4 w-4" />
+                      <span>내 사진 파일 올리기</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleImageFileUpload}
+                        className="hidden"
+                      />
+                    </label>
+                    <span className="text-xs text-[#6B7280] dark:text-zinc-400">
+                      스마트폰/PC 사진 (JPG, PNG, WEBP 최대 5MB)
+                    </span>
+                  </div>
+
+                  {customImage && (
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
+                        <Check className="h-3.5 w-3.5" /> 내 사진 업로드됨
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCustomImage(null);
+                          setSelectedImage(SAMPLE_STORE_IMAGES[0]?.url || "");
+                        }}
+                        className="text-xs text-rose-500 hover:underline cursor-pointer"
+                      >
+                        사진 취소
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* 사진 갤러리 그리드: 직접 올린 사진 + 기본 템플릿 프리셋 */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  {/* 직접 올린 사진이 있을 때 첫 번째에 강조 표시 */}
+                  {customImage && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedImage(customImage)}
+                      className={`relative rounded-xl overflow-hidden border-2 transition-all cursor-pointer aspect-4/3 group ${
+                        selectedImage === customImage
+                          ? "border-emerald-500 ring-2 ring-emerald-500/30 scale-102"
+                          : "border-transparent opacity-80 hover:opacity-100 hover:border-zinc-300"
+                      }`}
+                    >
+                      <img
+                        src={customImage}
+                        alt="내 매장 직접 올린 사진"
+                        className="w-full h-full object-cover transition-transform group-hover:scale-105"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent flex items-end p-2">
+                        <span className="text-[0.6875rem] font-bold text-emerald-300 leading-tight">
+                          ⭐ 내가 올린 사진
+                        </span>
+                      </div>
+                      {selectedImage === customImage && (
+                        <div className="absolute top-1.5 right-1.5 bg-emerald-500 text-white rounded-full p-0.5 shadow-sm">
+                          <Check className="h-3 w-3" />
+                        </div>
+                      )}
+                    </button>
+                  )}
+
+                  {/* 추천 템플릿 프리셋 4종 */}
                   {SAMPLE_STORE_IMAGES.map((img) => {
                     const isSelected = selectedImage === img.url;
                     return (
@@ -335,7 +429,7 @@ export default function RegisterShopPage() {
                           </span>
                         </div>
                         {isSelected && (
-                          <div className="absolute top-1.5 right-1.5 bg-emerald-500 text-white rounded-full p-0.5">
+                          <div className="absolute top-1.5 right-1.5 bg-emerald-500 text-white rounded-full p-0.5 shadow-sm">
                             <Check className="h-3 w-3" />
                           </div>
                         )}

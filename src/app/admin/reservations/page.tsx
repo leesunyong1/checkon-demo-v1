@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   Calendar as CalendarIcon,
@@ -27,6 +27,7 @@ import {
   type Reservation,
   type ReservationStatus,
 } from "@/lib/demo-data";
+import { getCustomerBookings, RESERVATIONS_EVENT } from "@/lib/shop-store";
 
 const filters: ("all" | ReservationStatus)[] = [
   "all",
@@ -44,6 +45,21 @@ export default function Reservations() {
     ...todayReservations,
     ...upcomingReservations,
   ]);
+
+  // Sync customer reservations from localStorage
+  useEffect(() => {
+    const sync = () => {
+      const customerList = getCustomerBookings();
+      setReservations([...customerList, ...todayReservations, ...upcomingReservations]);
+    };
+    sync();
+    window.addEventListener(RESERVATIONS_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(RESERVATIONS_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
 
   // Handle in-place reservation updates (e.g. approve, change status)
   const handleUpdateReservation = (updated: Reservation) => {

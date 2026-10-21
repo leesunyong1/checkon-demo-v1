@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Calendar,
   ArrowRight,
@@ -23,7 +23,7 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/StatusPill";
-import { useShopProfile, getShopBookingUrl } from "@/lib/shop-store";
+import { useShopProfile, getShopBookingUrl, getCustomerBookings, RESERVATIONS_EVENT } from "@/lib/shop-store";
 import {
   todayReservations,
   conversations,
@@ -80,6 +80,21 @@ export default function Overview() {
   const [confirmed, setConfirmed] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const { shop } = useShopProfile();
+
+  // Sync today's reservations with newly booked customer reservations
+  useEffect(() => {
+    const sync = () => {
+      const customerList = getCustomerBookings();
+      setTodayList([...customerList, ...todayReservations]);
+    };
+    sync();
+    window.addEventListener(RESERVATIONS_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(RESERVATIONS_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
 
   const handleCopyShopLink = () => {
     navigator.clipboard.writeText(getShopBookingUrl(shop.slug));

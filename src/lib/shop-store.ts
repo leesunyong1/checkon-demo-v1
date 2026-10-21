@@ -131,7 +131,10 @@ export const DEFAULT_SHOP_PROFILE: ShopProfile = {
 };
 
 const STORAGE_KEY = "checkon_shop_profile";
+const ALL_SHOPS_KEY = "checkon_all_shops";
+const RESERVATIONS_KEY = "checkon_customer_reservations";
 const EVENT_KEY = "checkon_shop_updated";
+export const RESERVATIONS_EVENT = "checkon_reservations_updated";
 
 /**
  * 로컬 스토리지에서 매장 프로필 불러오기 (SSR 안전)
@@ -153,6 +156,45 @@ export function getStoredShopProfile(): ShopProfile {
 }
 
 /**
+ * 슬러그(slug)로 특정 매장 정보 조회 (고유 URL 전용)
+ */
+export function getShopBySlug(slug: string): ShopProfile {
+  if (typeof window === "undefined") {
+    return { ...DEFAULT_SHOP_PROFILE, slug };
+  }
+  try {
+    // 1. Check all shops dictionary
+    const allRaw = localStorage.getItem(ALL_SHOPS_KEY);
+    if (allRaw) {
+      const allShops: Record<string, ShopProfile> = JSON.parse(allRaw);
+      if (allShops[slug]) {
+        return allShops[slug];
+      }
+    }
+
+    // 2. Check current active profile
+    const current = getStoredShopProfile();
+    if (current.slug === slug) {
+      return current;
+    }
+
+    // 3. Fallback to default if slug is momo-nail
+    if (slug === "momo-nail") {
+      return DEFAULT_SHOP_PROFILE;
+    }
+
+    // 4. Return shop with this slug based on current or default
+    return {
+      ...current,
+      slug,
+      name: current.name || `매장 (${slug})`,
+    };
+  } catch {
+    return { ...DEFAULT_SHOP_PROFILE, slug };
+  }
+}
+
+/**
  * 매장 프로필 저장 및 모든 컴포넌트에 즉시 이벤트 브로드캐스트
  */
 export function setStoredShopProfile(updates: Partial<ShopProfile>): ShopProfile {
@@ -167,11 +209,49 @@ export function setStoredShopProfile(updates: Partial<ShopProfile>): ShopProfile
       updatedAt: new Date().toISOString(),
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+
+    // Also persist to all shops dictionary by slug
+    if (updated.slug) {
+      const allRaw = localStorage.getItem(ALL_SHOPS_KEY);
+      const allShops: Record<string, ShopProfile> = allRaw ? JSON.parse(allRaw) : {};
+      allShops[updated.slug] = updated;
+      localStorage.setItem(ALL_SHOPS_KEY, JSON.stringify(allShops));
+    }
+
     window.dispatchEvent(new Event(EVENT_KEY));
     return updated;
   } catch (e) {
     console.error("Failed to save shop profile", e);
     return { ...DEFAULT_SHOP_PROFILE, ...updates };
+  }
+}
+
+/**
+ * 고객이 고유 매장 링크에서 신청한 신규 예약 저장 (관리자 캘린더와 실시간 연동)
+ */
+export function saveCustomerBooking(booking: any) {
+  if (typeof window === "undefined") return;
+  try {
+    const raw = localStorage.getItem(RESERVATIONS_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    list.unshift(booking);
+    localStorage.setItem(RESERVATIONS_KEY, JSON.stringify(list));
+    window.dispatchEvent(new Event(RESERVATIONS_EVENT));
+  } catch (e) {
+    console.error("Failed to save customer booking", e);
+  }
+}
+
+/**
+ * 저장된 고객 예약 목록 가져오기
+ */
+export function getCustomerBookings(): any[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(RESERVATIONS_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
   }
 }
 
@@ -232,3 +312,33 @@ export function useShopProfile() {
     mounted,
   };
 }
+
+/**
+ * 특정 슬러그에 해당하는 매장 정보 구독 React Hook
+ */
+export function useShopBySlug(slug: string) {
+  const [shop, setShop] = useState<ShopProfile>(() => getShopBySlug(slug));
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+    setShop(getShopBySlug(slug));
+
+    const handleUpdate = () => {
+      setShop(getShopBySlug(slug));
+    };
+
+    window.addEventListener(EVENT_KEY, handleUpdate);
+    window.addEventListener("storage", handleUpdate);
+    return () => {
+      window.removeEventListener(EVENT_KEY, handleUpdate);
+      window.removeEventListener("storage", handleUpdate);
+    };
+  }, [slug]);
+
+  return {
+    shop,
+    mounted,
+  };
+}
+

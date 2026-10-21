@@ -8,6 +8,7 @@ export interface ShopMenuItem {
   price: number;
   durationMinutes: number;
   description: string;
+  category?: string; // 카테고리 (예: 페이스 케어, 바디 관리, 왁싱, 손 젤, 발 패디 등)
 }
 
 export interface ShopProfile {
@@ -26,6 +27,12 @@ export interface ShopProfile {
   menuItems: ShopMenuItem[]; // 시술 메뉴 & 가격표
   isRegistered?: boolean; // 매장 정식 등록 여부
   updatedAt?: string;
+
+  // 이달의 스페셜 이벤트 (Monthly Event / Promotion)
+  hasEvent?: boolean;
+  eventTitle?: string; // 예: "✨ 10월 첫 방문 10,000원 즉시 할인 & 영양 오일 증정"
+  eventDescription?: string; // 예: "체크온 링크로 첫 예약 시 전 시술 10% 추가 할인 & 홈케어 오일 증정"
+  eventBadge?: string; // 예: "이달의 스페셜 혜택" / "선착순 이벤트"
 }
 
 export const DEFAULT_MENU_ITEMS: ShopMenuItem[] = [
@@ -35,13 +42,15 @@ export const DEFAULT_MENU_ITEMS: ShopMenuItem[] = [
     price: 50000,
     durationMinutes: 60,
     description: "컬러 2회 도포 + 큐티클 오버레이 케어 포함",
+    category: "손 젤",
   },
   {
     id: "m-2",
-    name: "이달의 아트",
+    name: "이달의 아트 (10종)",
     price: 70000,
     durationMinutes: 90,
     description: "시즌 맞춤 디자인 아트 10종 중 택1",
+    category: "손 젤",
   },
   {
     id: "m-3",
@@ -49,43 +58,69 @@ export const DEFAULT_MENU_ITEMS: ShopMenuItem[] = [
     price: 65000,
     durationMinutes: 80,
     description: "깔끔하고 세련된 프렌치 또는 그러데이션",
+    category: "손 젤",
   },
   {
     id: "m-4",
-    name: "기본 네일 케어",
+    name: "기본 젤 패디 (원톤)",
+    price: 60000,
+    durationMinutes: 60,
+    description: "풋 스파 큐티클 정리 + 원톤 젤 패디",
+    category: "발 패디",
+  },
+  {
+    id: "m-5",
+    name: "타샵 쏙오프 (젤 제거)",
+    price: 15000,
+    durationMinutes: 30,
+    description: "손톱 손상 최소화 프리미엄 쏙오프",
+    category: "케어 & 쏙오프",
+  },
+  {
+    id: "m-6",
+    name: "프리미엄 네일 영양 케어",
     price: 30000,
     durationMinutes: 40,
     description: "쉐입 정리 + 큐티클 제거 + 프리미엄 영양제",
+    category: "케어 & 쏙오프",
   },
 ];
 
 export const CATEGORY_MENU_PRESETS: Record<string, ShopMenuItem[]> = {
   "네일아트": [
-    { id: "p-n1", name: "기본 젤네일 (원톤)", price: 50000, durationMinutes: 60, description: "컬러 2회 + 기본 케어" },
-    { id: "p-n2", name: "이달의 아트", price: 70000, durationMinutes: 90, description: "시즌 맞춤 트렌디 아트 10종 택1" },
-    { id: "p-n3", name: "타샵 쏙오프 (젤 제거)", price: 15000, durationMinutes: 30, description: "손톱 손상 최소화 프리미엄 쏙오프" },
-    { id: "p-n4", name: "프리미엄 네일 케어", price: 30000, durationMinutes: 40, description: "큐티클 정리 + 쉐입 + 단백질 영양제" },
+    { id: "p-n1", name: "기본 젤네일 (원톤)", price: 50000, durationMinutes: 60, description: "컬러 2회 + 기본 케어", category: "손 젤" },
+    { id: "p-n2", name: "이달의 아트 (10종)", price: 70000, durationMinutes: 90, description: "시즌 맞춤 트렌디 아트 10종 택1", category: "손 젤" },
+    { id: "p-n3", name: "기본 젤 패디 (원톤)", price: 60000, durationMinutes: 60, description: "풋 스파 케어 + 젤 패디", category: "발 패디" },
+    { id: "p-n4", name: "스파 각질 스케일링 패디", price: 80000, durationMinutes: 80, description: "보습 풋스파 + 각질 제거 + 젤 패디", category: "발 패디" },
+    { id: "p-n5", name: "타샵 쏙오프 (젤 제거)", price: 15000, durationMinutes: 30, description: "손톱 손상 최소화 프리미엄 쏙오프", category: "케어 & 쏙오프" },
+    { id: "p-n6", name: "프리미엄 네일 케어", price: 30000, durationMinutes: 40, description: "큐티클 정리 + 쉐입 + 단백질 영양제", category: "케어 & 쏙오프" },
   ],
   "헤어살롱": [
-    { id: "p-h1", name: "디자인 컷 (샴푸 포함)", price: 35000, durationMinutes: 50, description: "얼굴형 맞춤 퍼스널 디자인 커트" },
-    { id: "p-h2", name: "시그니처 열펌 (셋팅/디지털)", price: 140000, durationMinutes: 150, description: "손상 최소화 수분 탄력 펌" },
-    { id: "p-h3", name: "트렌드 컬러 & 염색", price: 95000, durationMinutes: 100, description: "밀크브라운/애쉬 톤다운 퍼스널 컬러" },
-    { id: "p-h4", name: "모발 집중 클리닉 (5단계)", price: 70000, durationMinutes: 60, description: "유수분 밸런스 복구 케어" },
+    { id: "p-h1", name: "디자인 컷 (샴푸 포함)", price: 35000, durationMinutes: 50, description: "얼굴형 맞춤 퍼스널 디자인 커트", category: "커트" },
+    { id: "p-h2", name: "앞머리 컷 & 스타일링", price: 15000, durationMinutes: 20, description: "앞머리 라인 교정 및 질감 정리", category: "커트" },
+    { id: "p-h3", name: "시그니처 열펌 (셋팅/디지털)", price: 140000, durationMinutes: 150, description: "손상 최소화 수분 탄력 펌", category: "펌 & 매직" },
+    { id: "p-h4", name: "볼륨 매직 & 뿌리 교정", price: 160000, durationMinutes: 160, description: "찰랑이는 곱슬 교정 및 C컬", category: "펌 & 매직" },
+    { id: "p-h5", name: "트렌드 퍼스널 컬러 & 염색", price: 95000, durationMinutes: 100, description: "밀크브라운/애쉬 톤다운 퍼스널 컬러", category: "염색 & 클리닉" },
+    { id: "p-h6", name: "모발 집중 클리닉 (5단계)", price: 70000, durationMinutes: 60, description: "유수분 밸런스 복구 케어", category: "염색 & 클리닉" },
   ],
   "에스테틱 / 피부": [
-    { id: "p-a1", name: "물광 수분 리프팅 케어", price: 80000, durationMinutes: 70, description: "초음파 수분 침투 + 진정 모델링 팩" },
-    { id: "p-a2", name: "윤곽 밸런스 페이스 관리", price: 110000, durationMinutes: 90, description: "비대칭 완화 및 붓기 제거 집중 케어" },
-    { id: "p-a3", name: "모공 청정 아쿠아필", price: 65000, durationMinutes: 50, description: "피지 및 각질 딥클렌징 솔루션" },
+    { id: "p-a1", name: "물광 수분 리프팅 케어", price: 80000, durationMinutes: 70, description: "초음파 수분 침투 + 진정 모델링 팩", category: "페이스 케어" },
+    { id: "p-a2", name: "모공 청정 아쿠아필", price: 65000, durationMinutes: 50, description: "피지 및 각질 딥클렌징 솔루션", category: "페이스 케어" },
+    { id: "p-a3", name: "윤곽 밸런스 페이스 & 림프", price: 110000, durationMinutes: 90, description: "비대칭 완화 및 붓기 제거 집중 케어", category: "바디 관리" },
+    { id: "p-a4", name: "등 & 어깨 힐링 릴렉스 케어", price: 85000, durationMinutes: 60, description: "뭉친 근육 이완 및 아로마 테라피", category: "바디 관리" },
+    { id: "p-a5", name: "페이스 솜털 & 인중 왁싱", price: 30000, durationMinutes: 30, description: "피부결 정돈 및 솜털 제거 저자극 왁싱", category: "왁싱" },
   ],
   "속눈썹 & 왁싱": [
-    { id: "p-l1", name: "노글루 수분 영양 펌", price: 40000, durationMinutes: 50, description: "눈매 맞춤 컬링 + 케라틴 영양" },
-    { id: "p-l2", name: "플랫모 속눈썹 연장 (100%)", price: 60000, durationMinutes: 70, description: "가볍고 이물감 없는 프리미엄 모" },
-    { id: "p-l3", name: "브로우 디자인 왁싱", price: 30000, durationMinutes: 30, description: "황금비율 맞춤 눈썹 라인 정리" },
+    { id: "p-l1", name: "노글루 수분 영양 펌", price: 40000, durationMinutes: 50, description: "눈매 맞춤 컬링 + 케라틴 영양", category: "속눈썹" },
+    { id: "p-l2", name: "플랫모 속눈썹 연장 (100%)", price: 60000, durationMinutes: 70, description: "가볍고 이물감 없는 프리미엄 모", category: "속눈썹" },
+    { id: "p-l3", name: "브로우 디자인 왁싱", price: 30000, durationMinutes: 30, description: "황금비율 맞춤 눈썹 라인 정리", category: "페이스 왁싱" },
+    { id: "p-l4", name: "인중 & 턱 라인 왁싱", price: 25000, durationMinutes: 20, description: "깔끔하고 매끄러운 페이스 왁싱", category: "페이스 왁싱" },
+    { id: "p-l5", name: "팔 / 다리 하프 왁싱", price: 45000, durationMinutes: 40, description: "천연 왁스로 자극 없는 바디 왁싱", category: "바디 왁싱" },
   ],
   "바버샵": [
-    { id: "p-b1", name: "바버 시그니처 컷 & 스타일링", price: 45000, durationMinutes: 60, description: "페이드 컷 + 라인 쉐이빙 + 포마드" },
-    { id: "p-b2", name: "정통 핫타월 웻 쉐이빙", price: 35000, durationMinutes: 40, description: "스팀 타월 + 프리미엄 면도" },
-    { id: "p-b3", name: "사이드 다운펌 + 컷", price: 75000, durationMinutes: 80, description: "뜨는 옆머리 밀착 다운펌" },
+    { id: "p-b1", name: "바버 시그니처 컷 & 스타일링", price: 45000, durationMinutes: 60, description: "페이드 컷 + 라인 쉐이빙 + 포마드", category: "커트 & 쉐이빙" },
+    { id: "p-b2", name: "정통 핫타월 웻 쉐이빙", price: 35000, durationMinutes: 40, description: "스팀 타월 + 프리미엄 면도", category: "커트 & 쉐이빙" },
+    { id: "p-b3", name: "사이드 다운펌 + 컷", price: 75000, durationMinutes: 80, description: "뜨는 옆머리 밀착 다운펌", category: "펌 & 다운펌" },
   ],
 };
 
@@ -127,6 +162,10 @@ export const DEFAULT_SHOP_PROFILE: ShopProfile = {
   instagram: "@momo_nail_official",
   menuItems: DEFAULT_MENU_ITEMS,
   isRegistered: true,
+  hasEvent: true,
+  eventTitle: "✨ 10월 첫 방문 10,000원 즉시 할인 & 영양 오일 증정",
+  eventDescription: "체크온 전용 링크로 첫 예약 시 전 시술 10,000원 즉시 할인과 함께 시술 맞춤형 프리미엄 영양 오일을 무료로 증정해 드립니다.",
+  eventBadge: "이달의 스페셜 혜택",
   updatedAt: new Date().toISOString(),
 };
 
@@ -275,6 +314,92 @@ export function sanitizeShopSlug(input: string): string {
     .replace(/\s+/g, "-") // 공백 -> 하이픈
     .replace(/[^a-z0-9-]/g, "") // 특수문자 제거
     .replace(/-+/g, "-"); // 연속 하이픈 단일화
+}
+
+/**
+ * 시스템 예약어 목록 (해당 슬러그는 매장 링크로 사용 불가)
+ */
+export const RESERVED_SLUGS = [
+  "admin",
+  "api",
+  "about",
+  "guide",
+  "experience",
+  "beta",
+  "booking",
+  "intro",
+  "login",
+  "register-shop",
+  "settings",
+  "reservations",
+  "pricing",
+  "terms",
+  "privacy",
+  "auth",
+  "static",
+  "favicon",
+  "robots",
+];
+
+export interface SlugCheckResult {
+  available: boolean;
+  reason?: string;
+  suggestion?: string;
+}
+
+/**
+ * 영문 예약 링크 슬러그 실시간 중복 및 유효성 검사
+ */
+export function checkSlugAvailability(rawSlug: string, currentShopSlug?: string): SlugCheckResult {
+  const slug = sanitizeShopSlug(rawSlug);
+  if (!slug) {
+    return { available: false, reason: "영문 주소를 입력해 주세요." };
+  }
+  if (slug.length < 3) {
+    return { available: false, reason: "최소 3글자 이상이어야 합니다." };
+  }
+  if (RESERVED_SLUGS.includes(slug)) {
+    return {
+      available: false,
+      reason: `'${slug}'는 시스템 예약 주소로 사용할 수 없습니다.`,
+      suggestion: `${slug}-shop`,
+    };
+  }
+
+  // Check client-side collision in checkon_all_shops
+  if (typeof window !== "undefined") {
+    try {
+      const allRaw = localStorage.getItem("checkon_all_shops");
+      if (allRaw) {
+        const allShops: Record<string, ShopProfile> = JSON.parse(allRaw);
+        if (allShops[slug] && (!currentShopSlug || currentShopSlug !== slug)) {
+          return {
+            available: false,
+            reason: `'${slug}' 주소는 이미 등록된 매장이 사용 중입니다.`,
+            suggestion: `${slug}2`,
+          };
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  return { available: true };
+}
+
+/**
+ * 서버 사이드 메타데이터 생성용 ShopProfile 추출
+ */
+export function getShopMetadata(slug: string): ShopProfile {
+  if (slug === "momo-nail") {
+    return DEFAULT_SHOP_PROFILE;
+  }
+  return {
+    ...DEFAULT_SHOP_PROFILE,
+    slug,
+    name: `매장 (${slug})`,
+  };
 }
 
 /**

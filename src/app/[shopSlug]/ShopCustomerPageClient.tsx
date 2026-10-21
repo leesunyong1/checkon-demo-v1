@@ -23,6 +23,7 @@ import {
   ShieldCheck,
   ArrowRight,
   ExternalLink,
+  Gift,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -44,6 +45,17 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
   const menuList: ShopMenuItem[] =
     shop.menuItems && shop.menuItems.length > 0 ? shop.menuItems : DEFAULT_MENU_ITEMS;
   const [selectedMenu, setSelectedMenu] = useState<ShopMenuItem>(menuList[0] || DEFAULT_MENU_ITEMS[0]);
+
+  // Category filter state
+  const [activeCategory, setActiveCategory] = useState("전체");
+  const availableCategories = [
+    "전체",
+    ...Array.from(new Set(menuList.map((m) => m.category || "기본 시술"))).filter(Boolean),
+  ];
+  const displayedMenuList =
+    activeCategory === "전체"
+      ? menuList
+      : menuList.filter((m) => (m.category || "기본 시술") === activeCategory);
 
   // Booking details state
   const [selectedDate, setSelectedDate] = useState("2026-09-30 (화)");
@@ -345,9 +357,47 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
             </div>
           )}
 
+          {/* ================= 2.5. 이달의 스페셜 이벤트 (MONTHLY EVENT BANNER) ================= */}
+          {shop.hasEvent !== false && (shop.eventTitle || shop.eventDescription) && (
+            <div className="overflow-hidden rounded-3xl border border-emerald-500/30 bg-gradient-to-r from-emerald-500/10 via-emerald-500/5 to-teal-500/10 dark:from-emerald-950/40 dark:via-zinc-900 dark:to-teal-950/30 p-5 sm:p-6 shadow-xs relative">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-start gap-3.5">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-600 text-white shrink-0 shadow-xs">
+                    <Gift className="h-6 w-6 animate-pulse" />
+                  </div>
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 text-white px-2.5 py-0.5 text-[0.6875rem] font-extrabold tracking-wide">
+                        <Sparkles className="h-3 w-3" />
+                        {shop.eventBadge || "이달의 스페셜 혜택"}
+                      </span>
+                      <span className="text-[0.6875rem] font-bold text-emerald-700 dark:text-emerald-400">
+                        온라인 단독 프로모션
+                      </span>
+                    </div>
+                    <h3 className="text-base sm:text-lg font-extrabold text-[#111111] dark:text-white">
+                      {shop.eventTitle || "✨ 10월 첫 방문 10,000원 즉시 할인 & 영양 오일 증정"}
+                    </h3>
+                    <p className="text-xs text-[#4B5563] dark:text-zinc-300 leading-relaxed font-medium">
+                      {shop.eventDescription ||
+                        "체크온 링크로 첫 예약 시 전 시술 10,000원 즉시 할인 혜택이 자동 적용됩니다."}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="sm:self-center shrink-0">
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-white dark:bg-zinc-800 px-3 py-1.5 rounded-xl border border-emerald-300/60 dark:border-emerald-700/60 shadow-2xs">
+                    <Check className="h-3.5 w-3.5 text-emerald-600" />
+                    <span>예약 시 혜택 자동 적용</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* ================= 3. TREATMENT MENU & PRICING SELECTION ================= */}
           <div className="rounded-3xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 sm:p-7 shadow-sm space-y-4">
-            <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 pb-3">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-zinc-100 dark:border-zinc-800 pb-3">
               <div className="flex items-center gap-2">
                 <Tag className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
                 <h2 className="text-base sm:text-lg font-bold text-[#111111] dark:text-white">
@@ -359,8 +409,28 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
               </span>
             </div>
 
+            {/* Category Filter Pills (전체, 페이스 케어, 바디 관리 등) */}
+            {availableCategories.length > 2 && (
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                {availableCategories.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setActiveCategory(cat)}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all shrink-0 cursor-pointer ${
+                      activeCategory === cat
+                        ? "bg-emerald-600 text-white shadow-xs"
+                        : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700"
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            )}
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {menuList.map((item) => {
+              {displayedMenuList.map((item) => {
                 const isSelected = selectedMenu.id === item.id;
                 return (
                   <button
@@ -378,9 +448,16 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-sm text-[#111111] dark:text-white">
-                          {item.name}
-                        </span>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {item.category && (
+                            <span className="text-[0.625rem] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-md border border-emerald-200/60 dark:border-emerald-800/60">
+                              {item.category}
+                            </span>
+                          )}
+                          <span className="font-bold text-sm text-[#111111] dark:text-white">
+                            {item.name}
+                          </span>
+                        </div>
                         <div className="flex items-center gap-1.5 shrink-0">
                           <span className="text-[0.6875rem] text-zinc-500 dark:text-zinc-400 flex items-center gap-0.5">
                             <Clock className="h-3 w-3" />

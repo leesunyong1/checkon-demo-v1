@@ -24,6 +24,7 @@ import {
   MapPin,
   ExternalLink,
   Share2,
+  Gift,
 } from "lucide-react";
 import { useShopProfile, sanitizeShopSlug, getShopBookingUrl } from "@/lib/shop-store";
 
@@ -83,13 +84,30 @@ function Field({
 
 export default function Settings() {
   const { isMaster, masterEmail } = useAuth();
-  const { shop } = useShopProfile();
+  const { shop, updateShop } = useShopProfile();
   const [closedDay, setClosedDay] = useState("일");
   const [saved, setSaved] = useState(false);
   const [applicants, setApplicants] = useState<BetaApplicant[]>([]);
   const [isLiveFromFirestore, setIsLiveFromFirestore] = useState(false);
   const [copied, setCopied] = useState(false);
   const [shopLinkCopied, setShopLinkCopied] = useState(false);
+
+  // 이달의 스페셜 이벤트 설정
+  const [hasEvent, setHasEvent] = useState(true);
+  const [eventBadge, setEventBadge] = useState("이달의 스페셜 혜택");
+  const [eventTitle, setEventTitle] = useState("✨ 10월 첫 방문 10,000원 즉시 할인 & 영양 오일 증정");
+  const [eventDescription, setEventDescription] = useState(
+    "체크온 전용 링크로 첫 예약 시 전 시술 10,000원 즉시 할인과 함께 시술 맞춤형 프리미엄 영양 오일을 무료로 증정해 드립니다."
+  );
+
+  useEffect(() => {
+    if (shop) {
+      setHasEvent(shop.hasEvent !== false);
+      if (shop.eventBadge) setEventBadge(shop.eventBadge);
+      if (shop.eventTitle) setEventTitle(shop.eventTitle);
+      if (shop.eventDescription) setEventDescription(shop.eventDescription);
+    }
+  }, [shop]);
 
   const handleCopyLink = () => {
     const fullUrl = getShopBookingUrl(shop.slug);
@@ -146,8 +164,17 @@ export default function Settings() {
     } catch {
       // ignore
     }
+
+    // Save shop event settings
+    updateShop({
+      hasEvent,
+      eventBadge: hasEvent ? eventBadge.trim() : undefined,
+      eventTitle: hasEvent ? eventTitle.trim() : undefined,
+      eventDescription: hasEvent ? eventDescription.trim() : undefined,
+    });
+
     setSaved(true);
-    toast.success("매장 규칙 및 노쇼 방지 예약금 설정이 저장되었습니다.");
+    toast.success("매장 규칙 및 이달의 이벤트 설정이 저장되었습니다.");
     setTimeout(() => setSaved(false), 2500);
   };
 
@@ -646,6 +673,76 @@ export default function Settings() {
                 </div>
               </div>
             ))}
+          </div>
+        )}
+      </div>
+
+      {/* Monthly Event & Promotion Section */}
+      <div className="rounded-2xl border border-emerald-500/30 bg-emerald-50/20 dark:bg-emerald-950/20 p-5 sm:p-7 shadow-2xs space-y-4">
+        <div className="flex items-center justify-between border-b border-emerald-200/50 dark:border-emerald-800/40 pb-3">
+          <div className="flex items-center gap-2">
+            <Gift className="h-4 w-4 text-emerald-600" />
+            <h2 className="text-base font-bold text-[#111111] dark:text-zinc-100">
+              이달의 스페셜 이벤트 & 프로모션
+            </h2>
+            <span className="text-[0.625rem] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-900/60 px-2 py-0.5 rounded-full">
+              고객 화면 실시간 반영
+            </span>
+          </div>
+
+          <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+            <input
+              type="checkbox"
+              checked={hasEvent}
+              onChange={(e) => setHasEvent(e.target.checked)}
+              className="size-4 rounded accent-[#10B981] cursor-pointer"
+            />
+            <span>이벤트 노출</span>
+          </label>
+        </div>
+
+        {hasEvent && (
+          <div className="space-y-3 pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
+                  이벤트 라벨 뱃지
+                </label>
+                <input
+                  type="text"
+                  value={eventBadge}
+                  onChange={(e) => setEventBadge(e.target.value)}
+                  placeholder="예: 이달의 스페셜 혜택"
+                  className="w-full h-9 px-3 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-xs font-semibold focus:outline-none focus:border-emerald-500"
+                />
+              </div>
+
+              <div className="sm:col-span-2 space-y-1">
+                <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
+                  이벤트 제목
+                </label>
+                <input
+                  type="text"
+                  value={eventTitle}
+                  onChange={(e) => setEventTitle(e.target.value)}
+                  placeholder="예: ✨ 10월 첫 방문 10,000원 즉시 할인 & 영양 오일 증정"
+                  className="w-full h-9 px-3 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-xs font-bold text-zinc-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
+                이벤트 혜택 상세 안내
+              </label>
+              <textarea
+                rows={2}
+                value={eventDescription}
+                onChange={(e) => setEventDescription(e.target.value)}
+                placeholder="예: 체크온 링크로 첫 예약 시 전 시술 10,000원 즉시 할인과 함께 프리미엄 영양 오일을 무료로 증정해 드립니다."
+                className="w-full p-2.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-xs text-zinc-800 dark:text-zinc-200 focus:outline-none focus:border-emerald-500 leading-relaxed resize-none"
+              />
+            </div>
           </div>
         )}
       </div>

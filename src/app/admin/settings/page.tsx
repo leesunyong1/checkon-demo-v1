@@ -83,7 +83,7 @@ function Field({
 
 export default function Settings() {
   const { isMaster, masterEmail } = useAuth();
-  const { shop, updateShop, mounted } = useShopProfile();
+  const { shop } = useShopProfile();
   const [closedDay, setClosedDay] = useState("일");
   const [saved, setSaved] = useState(false);
   const [applicants, setApplicants] = useState<BetaApplicant[]>([]);
@@ -91,36 +91,8 @@ export default function Settings() {
   const [copied, setCopied] = useState(false);
   const [shopLinkCopied, setShopLinkCopied] = useState(false);
 
-  // Shop Profile state
-  const [shopName, setShopName] = useState(shop.name);
-  const [shopSlug, setShopSlug] = useState(shop.slug);
-  const [shopCategory, setShopCategory] = useState(shop.category);
-  const [shopPhone, setShopPhone] = useState(shop.phone);
-  const [shopAddress, setShopAddress] = useState(shop.address);
-  const [shopBio, setShopBio] = useState(shop.bio);
-
-  useEffect(() => {
-    if (mounted) {
-      setShopName(shop.name);
-      setShopSlug(shop.slug);
-      setShopCategory(shop.category);
-      setShopPhone(shop.phone);
-      setShopAddress(shop.address);
-      setShopBio(shop.bio);
-    }
-  }, [mounted, shop]);
-
-  const CATEGORY_PRESETS = [
-    "1인 전담 프리미엄 네일샵",
-    "프리미엄 헤어살롱",
-    "1:1 맞춤 에스테틱·피부",
-    "속눈썹 & 왁싱샵",
-    "바버샵",
-    "토탈 뷰티샵",
-  ];
-
   const handleCopyLink = () => {
-    const fullUrl = getShopBookingUrl(shopSlug || shop.slug);
+    const fullUrl = getShopBookingUrl(shop.slug);
     navigator.clipboard.writeText(fullUrl);
     setShopLinkCopied(true);
     toast.success("내 매장 예약 링크가 복사되었습니다! 인스타그램이나 카카오톡에 공유하세요.");
@@ -171,20 +143,11 @@ export default function Settings() {
         message: depositMessage,
       };
       localStorage.setItem("checkon_deposit_settings", JSON.stringify(payload));
-
-      updateShop({
-        name: shopName.trim() || "내 매장",
-        slug: sanitizeShopSlug(shopSlug) || "my-shop",
-        category: shopCategory.trim() || "뷰티샵",
-        phone: shopPhone.trim(),
-        address: shopAddress.trim(),
-        bio: shopBio.trim(),
-      });
     } catch {
       // ignore
     }
     setSaved(true);
-    toast.success("매장 정보, 고유 예약 링크 및 운영 규칙이 저장되었습니다.");
+    toast.success("매장 규칙 및 노쇼 방지 예약금 설정이 저장되었습니다.");
     setTimeout(() => setSaved(false), 2500);
   };
 
@@ -208,222 +171,48 @@ export default function Settings() {
     <div className="max-w-3xl space-y-8 animate-in fade-in duration-300">
       <div className="border-b border-[#E5E7EB] dark:border-zinc-800 pb-5">
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111111] dark:text-zinc-100">
-          매장 정보 및 규칙 설정
+          매장 규칙 및 설정
         </h1>
         <p className="mt-1 text-sm text-[#6B7280] dark:text-zinc-400">
-          고객에게 제공할 매장 기본 정보, 고유 예약 링크 및 자동 안내 규칙을 설정합니다.
+          고객에게 자동 안내할 운영 규칙과 노쇼 방지 예약금 설정을 관리합니다.
         </p>
       </div>
 
-      {/* 1. Shop Profile & Unique Booking Link Section */}
-      <div className="rounded-2xl border border-emerald-500/25 bg-white dark:bg-zinc-900 p-5 sm:p-7 shadow-2xs space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#E5E7EB] dark:border-zinc-800 pb-4">
+      {/* Shop Booking Link Strip */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-2xl border border-emerald-500/25 bg-emerald-50/50 dark:bg-emerald-950/20 p-4">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
+            <Store className="h-4.5 w-4.5" />
+          </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                <Store className="h-4 w-4" />
-              </span>
-              <h2 className="text-base font-bold text-[#111111] dark:text-zinc-100">
-                내 매장 기본 정보 및 고유 예약 링크
-              </h2>
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 text-[0.6875rem] font-bold text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60">
-                <Check className="h-3 w-3" /> AI 예약 링크 연동
+              <span className="text-xs font-bold text-[#111111] dark:text-white">{shop.name}</span>
+              <span className="text-[0.625rem] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-900/50 px-2 py-0.5 rounded-full">
+                AI 실시간 예약 연동 중
               </span>
             </div>
-            <p className="text-xs text-[#6B7280] dark:text-zinc-400 mt-1">
-              사업주님의 매장 정보를 등록하고, 고객이 바로 접속해 예약할 수 있는 고유 주소를 발급합니다.
+            <p className="text-xs font-mono font-semibold text-emerald-600 dark:text-emerald-400 mt-0.5">
+              checkon.kr/{shop.slug}
             </p>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={handleCopyLink}
-              className="flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer"
-            >
-              {shopLinkCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-              <span>{shopLinkCopied ? "복사 완료 ✓" : "링크 복사"}</span>
-            </button>
-            <Link
-              href={`/${shopSlug || shop.slug}`}
-              target="_blank"
-              className="flex items-center gap-1 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-xs font-semibold text-zinc-700 dark:text-zinc-200 hover:border-emerald-500 transition-colors shadow-2xs"
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-              <span>미리보기</span>
-            </Link>
           </div>
         </div>
-
-        <div className="space-y-4">
-          {/* Shop Name */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-[#111111] dark:text-zinc-200 flex items-center justify-between">
-              <span>매장 상호명</span>
-              <span className="text-[0.6875rem] text-subtle font-normal">고객 화면 상단에 표시됩니다</span>
-            </label>
-            <input
-              type="text"
-              value={shopName}
-              onChange={(e) => setShopName(e.target.value)}
-              placeholder="예: 모모네일 신사본점, 살롱 드 봄"
-              className="w-full h-10 px-3.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50/50 dark:bg-zinc-800/50 text-sm font-semibold text-[#111111] dark:text-white placeholder:text-zinc-400 focus:border-emerald-500 focus:bg-white dark:focus:bg-zinc-800 focus:outline-none transition-all"
-            />
-          </div>
-
-          {/* Shop Slug & Custom URL */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-[#111111] dark:text-zinc-200 flex items-center justify-between">
-              <span>매장 고유 링크 주소 (영문 슬러그)</span>
-              <span className="text-[0.6875rem] text-emerald-600 dark:text-emerald-400 font-semibold">
-                https://checkon.kr/{shopSlug || "my-shop"}
-              </span>
-            </label>
-            <div className="flex items-center rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50/50 dark:bg-zinc-800/50 focus-within:border-emerald-500 focus-within:bg-white dark:focus-within:bg-zinc-800 transition-all overflow-hidden">
-              <span className="px-3.5 py-2.5 text-xs font-mono font-bold text-zinc-400 dark:text-zinc-500 bg-zinc-100 dark:bg-zinc-800 border-r border-zinc-200 dark:border-zinc-700 select-none">
-                checkon.kr/
-              </span>
-              <input
-                type="text"
-                value={shopSlug}
-                onChange={(e) => setShopSlug(sanitizeShopSlug(e.target.value))}
-                placeholder="salon-bom"
-                className="flex-1 h-10 px-3 text-sm font-mono font-semibold text-emerald-700 dark:text-emerald-400 bg-transparent focus:outline-none"
-              />
-            </div>
-            <p className="text-[0.6875rem] text-[#6B7280] dark:text-zinc-400">
-              * 영문 소문자, 숫자, 하이픈(-)만 입력 가능하며, 인스타그램 프로필이나 카카오톡 링크에 등록하여 고객 예약을 받습니다.
-            </p>
-          </div>
-
-          {/* Category */}
-          <div className="space-y-2">
-            <label className="text-xs font-bold text-[#111111] dark:text-zinc-200 flex items-center justify-between">
-              <span>업종 카테고리</span>
-              <span className="text-[0.6875rem] text-subtle font-normal">빠른 선택 또는 직접 입력</span>
-            </label>
-            <div className="flex flex-wrap gap-1.5">
-              {CATEGORY_PRESETS.map((preset) => {
-                const isSelected = shopCategory === preset;
-                return (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => setShopCategory(preset)}
-                    className={`rounded-full px-3 py-1 text-xs font-semibold transition-all cursor-pointer ${
-                      isSelected
-                        ? "bg-emerald-600 text-white shadow-2xs scale-102"
-                        : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700"
-                    }`}
-                  >
-                    {preset}
-                  </button>
-                );
-              })}
-            </div>
-            <input
-              type="text"
-              value={shopCategory}
-              onChange={(e) => setShopCategory(e.target.value)}
-              placeholder="직접 입력 (예: 1인 전담 프리미엄 네일샵)"
-              className="w-full h-9 px-3 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50/40 dark:bg-zinc-800/40 text-xs text-zinc-900 dark:text-zinc-100 focus:border-emerald-500 focus:outline-none"
-            />
-          </div>
-
-          {/* Contact & Address Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-[#111111] dark:text-zinc-200 flex items-center gap-1">
-                <Phone className="h-3 w-3 text-emerald-600" />
-                <span>대표 연락처</span>
-              </label>
-              <input
-                type="text"
-                value={shopPhone}
-                onChange={(e) => setShopPhone(e.target.value)}
-                placeholder="예: 02-540-1234 또는 010-1234-5678"
-                className="w-full h-10 px-3.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50/50 dark:bg-zinc-800/50 text-xs font-medium text-[#111111] dark:text-white placeholder:text-zinc-400 focus:border-emerald-500 focus:bg-white dark:focus:bg-zinc-800 focus:outline-none transition-all"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-[#111111] dark:text-zinc-200 flex items-center gap-1">
-                <MapPin className="h-3 w-3 text-emerald-600" />
-                <span>매장 위치 / 상세 주소</span>
-              </label>
-              <input
-                type="text"
-                value={shopAddress}
-                onChange={(e) => setShopAddress(e.target.value)}
-                placeholder="예: 서울 강남구 신사동 540-1 2층 (신사역 8번 출구)"
-                className="w-full h-10 px-3.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50/50 dark:bg-zinc-800/50 text-xs font-medium text-[#111111] dark:text-white placeholder:text-zinc-400 focus:border-emerald-500 focus:bg-white dark:focus:bg-zinc-800 focus:outline-none transition-all"
-              />
-            </div>
-          </div>
-
-          {/* Bio / Notice */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-[#111111] dark:text-zinc-200 flex items-center justify-between">
-              <span>매장 소개 및 고객 안내 문구</span>
-              <span className="text-[0.6875rem] text-subtle font-normal">
-                {shopBio.length}/200자
-              </span>
-            </label>
-            <textarea
-              value={shopBio}
-              onChange={(e) => setShopBio(e.target.value)}
-              maxLength={200}
-              rows={2}
-              placeholder="고객이 예약 링크 접속 시 가장 먼저 읽게 되는 안내문입니다."
-              className="w-full rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50/50 dark:bg-zinc-800/50 p-3 text-xs text-[#111111] dark:text-white placeholder:text-zinc-400 focus:border-emerald-500 focus:bg-white dark:focus:bg-zinc-800 focus:outline-none transition-all resize-none leading-relaxed"
-            />
-          </div>
-
-          {/* Live Mobile Customer View Preview Card */}
-          <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-950/60 p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
-                <Globe className="h-3.5 w-3.5 text-emerald-500" />
-                고객 예약 링크 접속 시 상단 헤더 실시간 미리보기
-              </span>
-              <span className="text-[0.625rem] text-emerald-600 dark:text-emerald-400 font-mono bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800/60">
-                checkon.kr/{shopSlug || "my-shop"}
-              </span>
-            </div>
-
-            <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-xs space-y-2">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-bold text-base text-[#111111] dark:text-white">
-                      {shopName || "매장명을 입력하세요"}
-                    </h3>
-                    <span className="rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 px-2 py-0.5 text-[0.625rem] font-bold border border-emerald-200 dark:border-emerald-800/50">
-                      {shopCategory || "업종"}
-                    </span>
-                  </div>
-                  <p className="text-xs text-[#6B7280] dark:text-zinc-400 mt-1 leading-relaxed">
-                    {shopBio || "매장 소개글이 여기에 노출됩니다."}
-                  </p>
-                </div>
-              </div>
-
-              <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800 flex flex-wrap items-center gap-4 text-[0.6875rem] text-[#6B7280] dark:text-zinc-400">
-                {shopPhone && (
-                  <span className="flex items-center gap-1">
-                    <Phone className="h-3 w-3 text-emerald-600" />
-                    <span>{shopPhone}</span>
-                  </span>
-                )}
-                {shopAddress && (
-                  <span className="flex items-center gap-1">
-                    <MapPin className="h-3 w-3 text-emerald-600" />
-                    <span className="truncate max-w-[280px]">{shopAddress}</span>
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={handleCopyLink}
+            className="flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer"
+          >
+            {shopLinkCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+            <span>{shopLinkCopied ? "복사 완료 ✓" : "예약 링크 복사"}</span>
+          </button>
+          <Link
+            href={`/${shop.slug}`}
+            target="_blank"
+            className="flex items-center gap-1 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-xs font-semibold text-zinc-700 dark:text-zinc-200 hover:border-emerald-500 transition-colors shadow-2xs"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+            <span>고객 화면 열기</span>
+          </Link>
         </div>
       </div>
 

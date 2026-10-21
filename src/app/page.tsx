@@ -106,14 +106,16 @@ export default function Home() {
 
                 <div className="mt-8 sm:mt-10 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-3.5">
                   <Link
-                    href="/about"
-                    className="inline-flex h-12 sm:h-13 w-full sm:w-auto items-center justify-center rounded-full bg-[#111111] dark:bg-white px-7 text-[0.9375rem] font-medium text-white dark:text-zinc-900 transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-black dark:hover:bg-zinc-200 hover:text-white dark:hover:text-zinc-900 shadow-sm hover:shadow-md"
+                    href="/register-shop"
+                    className="inline-flex h-12 sm:h-13 w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-emerald-600 hover:bg-emerald-500 px-7 text-[0.9375rem] font-bold text-white transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] shadow-md hover:shadow-emerald-500/25 cursor-pointer"
                   >
-                    서비스 알아보기 <ArrowRight className="ml-1.5 h-4 w-4" />
+                    <Store className="h-4 w-4" />
+                    <span>3분 내 매장 등록하기</span>
+                    <ArrowRight className="h-4 w-4" />
                   </Link>
                   <Link
                     href="/experience"
-                    className="inline-flex h-12 sm:h-13 w-full sm:w-auto items-center justify-center rounded-full border border-emerald-600/40 bg-emerald-50 dark:bg-emerald-950/40 px-7 text-[0.9375rem] font-semibold text-emerald-800 dark:text-emerald-300 backdrop-blur-xs transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-emerald-600 hover:text-white hover:border-emerald-600 shadow-2xs hover:shadow-md"
+                    className="inline-flex h-12 sm:h-13 w-full sm:w-auto items-center justify-center rounded-full border border-border/80 dark:border-zinc-700 bg-white/80 dark:bg-zinc-900/80 px-7 text-[0.9375rem] font-semibold text-[#111111] dark:text-zinc-200 backdrop-blur-xs transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:border-emerald-600 shadow-2xs hover:shadow-md cursor-pointer"
                   >
                     AI 예약 체험하기 →
                   </Link>

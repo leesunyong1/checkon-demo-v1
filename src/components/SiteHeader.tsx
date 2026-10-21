@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Logo } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
 import { useAuth } from "@/lib/auth-store";
+import { Store } from "lucide-react";
 
 const links = [
   { href: "/about", label: "서비스" },
@@ -65,21 +66,30 @@ export function SiteHeader() {
             );
           })}
 
-          <div className="ml-2 pl-3 border-l border-border/80 dark:border-zinc-800 flex items-center gap-3">
+          <div className="ml-2 pl-3 border-l border-border/80 dark:border-zinc-800 flex items-center gap-2.5">
             {/* Theme Toggle Button */}
             <ThemeToggle />
+
+            {/* 매장 등록하기 CTA Button */}
+            <Link
+              href="/register-shop"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-emerald-600 px-4 text-[0.8125rem] font-semibold text-white shadow-xs transition-all duration-200 ease-out hover:scale-[1.04] active:scale-[0.98] hover:bg-emerald-500 hover:shadow-emerald-500/20"
+            >
+              <Store className="h-3.5 w-3.5" />
+              <span>매장 등록하기</span>
+            </Link>
 
             {mounted && user ? (
               <Link
                 href="/admin"
-                className="inline-flex h-9 items-center justify-center rounded-full bg-brand px-5 text-[0.8125rem] font-semibold text-brand-foreground shadow-xs transition-all duration-200 ease-out hover:scale-[1.04] active:scale-[0.98] hover:bg-emerald-600 hover:shadow-emerald-500/20"
+                className="inline-flex h-9 items-center justify-center rounded-full border border-border/80 dark:border-zinc-700 bg-black/[0.04] dark:bg-white/[0.08] px-3.5 text-[0.8125rem] font-semibold text-foreground hover:bg-black/[0.08] dark:hover:bg-white/[0.12] transition-all"
               >
                 관리자 홈
               </Link>
             ) : (
               <Link
                 href="/login"
-                className="inline-flex h-9 items-center justify-center rounded-full bg-[#111111] dark:bg-white px-5 text-[0.8125rem] font-semibold text-white dark:text-zinc-900 shadow-xs transition-all duration-200 ease-out hover:scale-[1.04] active:scale-[0.98] hover:bg-black dark:hover:bg-zinc-100 hover:shadow-md"
+                className="inline-flex h-9 items-center justify-center rounded-full border border-border/80 dark:border-zinc-700 bg-black/[0.04] dark:bg-white/[0.08] px-3.5 text-[0.8125rem] font-semibold text-foreground hover:bg-black/[0.08] dark:hover:bg-white/[0.12] transition-all"
               >
                 사업자 로그인
               </Link>
@@ -121,7 +131,20 @@ export function SiteHeader() {
             <span className="text-xs font-semibold text-subtle">화면 테마</span>
             <ThemeToggle size="sm" />
           </div>
-          <div className="mt-2 space-y-1">
+          <div className="mt-3 space-y-1.5">
+            {/* 매장 등록하기 Primary Mobile Button */}
+            <Link
+              href="/register-shop"
+              onClick={() => setOpen(false)}
+              className="flex items-center justify-between py-3 px-3.5 rounded-xl bg-emerald-600 text-white font-semibold text-sm shadow-xs mb-2 transition-transform active:scale-[0.98]"
+            >
+              <div className="flex items-center gap-2">
+                <Store className="h-4 w-4" />
+                <span>내 매장 등록하기</span>
+              </div>
+              <span className="text-[0.6875rem] bg-white/20 px-2 py-0.5 rounded-full font-medium">무료 시작</span>
+            </Link>
+
             {[
               ...links,
               mounted && user

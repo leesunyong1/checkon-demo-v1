@@ -1,0 +1,780 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { SiteHeader } from "@/components/SiteHeader";
+import { SiteFooter } from "@/components/SiteFooter";
+import {
+  Store,
+  Sparkles,
+  CheckCircle2,
+  Plus,
+  Trash2,
+  Clock,
+  ArrowRight,
+  ArrowLeft,
+  Copy,
+  Check,
+  ExternalLink,
+  Phone,
+  MapPin,
+  FileText,
+  CreditCard,
+  DollarSign,
+  Tag,
+  ImageIcon,
+} from "lucide-react";
+import { toast } from "sonner";
+import {
+  useShopProfile,
+  sanitizeShopSlug,
+  getShopBookingUrl,
+  CATEGORY_MENU_PRESETS,
+  SAMPLE_STORE_IMAGES,
+  type ShopMenuItem,
+} from "@/lib/shop-store";
+
+const CATEGORIES = [
+  { id: "네일아트", label: "네일아트", desc: "1인 젤네일, 아트, 쏙오프 전문" },
+  { id: "헤어살롱", label: "헤어살롱", desc: "커트, 펌, 염색, 클리닉 전문" },
+  { id: "에스테틱 / 피부", label: "에스테틱 / 피부", desc: "피부 관리, 윤곽 리프팅, 체형" },
+  { id: "속눈썹 & 왁싱", label: "속눈썹 & 왁싱", desc: "속눈썹 펌, 연장, 브로우 왁싱" },
+  { id: "바버샵", label: "바버샵", desc: "남성 전문 페이드 컷, 쉐이빙" },
+  { id: "기타 뷰티샵", label: "기타 뷰티샵", desc: "메이크업, 토탈 뷰티케어 등" },
+];
+
+export default function RegisterShopPage() {
+  const router = useRouter();
+  const { updateShop } = useShopProfile();
+
+  // Wizard Step: 1 (기본정보), 2 (메뉴&가격), 3 (규칙&링크), 4 (완료)
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+
+  // Step 1: Basic Info & Image
+  const [name, setName] = useState("");
+  const [category, setCategory] = useState("네일아트");
+  const [phone, setPhone] = useState("");
+  const [address, setAddress] = useState("");
+  const [bio, setBio] = useState("");
+  const [selectedImage, setSelectedImage] = useState<string>(SAMPLE_STORE_IMAGES[0]?.url || "");
+
+  // Step 2: Menu Items & Pricing
+  const [menuItems, setMenuItems] = useState<ShopMenuItem[]>(
+    CATEGORY_MENU_PRESETS["네일아트"] || []
+  );
+
+  // Step 3: Operating Hours, Deposit & Unique Slug
+  const [openTime, setOpenTime] = useState("10:00");
+  const [closeTime, setCloseTime] = useState("20:00");
+  const [breakTime, setBreakTime] = useState("13:00 ~ 14:00");
+  const [depositEnabled, setDepositEnabled] = useState(true);
+  const [depositAmount, setDepositAmount] = useState("20,000");
+  const [depositAccount, setDepositAccount] = useState("카카오뱅크 3333-12-3456789 (체크온)");
+  const [slug, setSlug] = useState("");
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  // When category changes, auto-suggest preset menu
+  const handleCategoryChange = (newCat: string) => {
+    setCategory(newCat);
+    if (CATEGORY_MENU_PRESETS[newCat]) {
+      setMenuItems(CATEGORY_MENU_PRESETS[newCat] || []);
+    }
+  };
+
+  // Add new menu item
+  const handleAddMenuItem = () => {
+    const newItem: ShopMenuItem = {
+      id: `custom-menu-${Date.now()}`,
+      name: "",
+      price: 30000,
+      durationMinutes: 60,
+      description: "",
+    };
+    setMenuItems((prev) => [...prev, newItem]);
+  };
+
+  // Remove menu item
+  const handleRemoveMenuItem = (id: string) => {
+    if (menuItems.length <= 1) {
+      toast.error("최소 1개 이상의 시술 메뉴가 필요합니다.");
+      return;
+    }
+    setMenuItems((prev) => prev.filter((m) => m.id !== id));
+  };
+
+  // Update menu item
+  const handleUpdateMenuItem = (id: string, field: keyof ShopMenuItem, value: any) => {
+    setMenuItems((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, [field]: value } : item))
+    );
+  };
+
+  // Auto-fill slug from name if empty
+  const handleNameBlur = () => {
+    if (!slug && name.trim()) {
+      // Romanize or sanitize basic characters
+      const candidate = name
+        .toLowerCase()
+        .replace(/[^a-zA-Z0-9가-힣]/g, "-")
+        .replace(/-+/g, "-");
+      // If contains only Korean, provide default
+      const sanitized = sanitizeShopSlug(candidate);
+      if (sanitized) setSlug(sanitized);
+    }
+  };
+
+  // Step Validation & Progression
+  const handleNextStep1 = () => {
+    if (!name.trim()) {
+      toast.error("매장 상호명을 입력해 주세요.");
+      return;
+    }
+    if (!address.trim()) {
+      toast.error("매장 위치(주소)를 입력해 주세요.");
+      return;
+    }
+    setStep(2);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleNextStep2 = () => {
+    const hasEmpty = menuItems.some((m) => !m.name.trim() || m.price <= 0);
+    if (hasEmpty) {
+      toast.error("모든 시술의 이름과 올바른 가격을 입력해 주세요.");
+      return;
+    }
+    // Auto suggest slug if empty
+    if (!slug) {
+      setSlug(sanitizeShopSlug(name) || `shop-${Math.floor(1000 + Math.random() * 9000)}`);
+    }
+    setStep(3);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleCompleteRegistration = () => {
+    const finalSlug = sanitizeShopSlug(slug) || `shop-${Math.floor(1000 + Math.random() * 9000)}`;
+
+    // Save to shop-store
+    updateShop({
+      name: name.trim(),
+      slug: finalSlug,
+      category,
+      phone: phone.trim() || "02-1234-5678",
+      address: address.trim(),
+      hours: `${openTime} ~ ${closeTime} (마지막 접수 1시간 전)`,
+      breakTime,
+      bio: bio.trim() || `${name}에 오신 것을 환영합니다. 1:1 맞춤 예약제로 정성을 다해 시술합니다.`,
+      imageUrl: selectedImage,
+      menuItems,
+      isRegistered: true,
+    });
+
+    // Also persist deposit setting
+    try {
+      localStorage.setItem(
+        "checkon_deposit_settings",
+        JSON.stringify({
+          enabled: depositEnabled,
+          amount: depositAmount,
+          target: "신규 고객",
+          account: depositAccount,
+          message: `안녕하세요, 고객님! 노쇼 방지를 위해 예약금 ${depositAmount}원 입금 확인 후 예약이 최종 확정됩니다.\n\n• 입금 계좌: ${depositAccount}\n\n입금 후 성함을 말씀해주시면 즉시 예약을 확정해 드리겠습니다.`,
+        })
+      );
+    } catch {
+      // ignore
+    }
+
+    setStep(4);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    toast.success("🎉 매장 등록이 성공적으로 완료되었습니다!");
+  };
+
+  const handleCopyLink = () => {
+    const fullUrl = getShopBookingUrl(slug);
+    navigator.clipboard.writeText(fullUrl);
+    setCopiedLink(true);
+    toast.success("내 매장 고유 예약 링크가 복사되었습니다!");
+    setTimeout(() => setCopiedLink(false), 2000);
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F9FAFB] dark:bg-[#09090b] text-[#111111] dark:text-zinc-100 flex flex-col font-sans transition-colors">
+      <SiteHeader />
+
+      <main className="flex-1 py-10 sm:py-14 px-4 sm:px-6">
+        <div className="mx-auto max-w-3xl">
+          {/* Header Title & Wizard Stepper */}
+          <div className="text-center space-y-3 mb-8">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 px-3.5 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60">
+              <Sparkles className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span>체크온 3분 무료 매장 등록</span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111111] dark:text-white">
+              {step === 4 ? "매장 등록이 완료되었습니다!" : "원장님의 매장을 등록하고 AI 예약을 시작하세요"}
+            </h1>
+            <p className="text-xs sm:text-sm text-[#6B7280] dark:text-zinc-400 max-w-lg mx-auto">
+              매장 정보를 등록하면 즉시 인스타그램과 카카오톡에 연동할 수 있는 고유 예약 링크와 관리자 대시보드가 발급됩니다.
+            </p>
+          </div>
+
+          {/* Stepper Progress Bar (Step 1 ~ 3) */}
+          {step < 4 && (
+            <div className="mb-8">
+              <div className="flex items-center justify-between text-xs font-bold text-[#6B7280] dark:text-zinc-400 mb-2">
+                <span className={step >= 1 ? "text-emerald-600 dark:text-emerald-400" : ""}>
+                  1. 매장 기본정보
+                </span>
+                <span className={step >= 2 ? "text-emerald-600 dark:text-emerald-400" : ""}>
+                  2. 시술 메뉴 & 가격
+                </span>
+                <span className={step >= 3 ? "text-emerald-600 dark:text-emerald-400" : ""}>
+                  3. 예약 규칙 & 고유 링크
+                </span>
+              </div>
+              <div className="h-2 w-full bg-zinc-200 dark:bg-zinc-800 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-emerald-500 transition-all duration-300 ease-out"
+                  style={{ width: `${(step / 3) * 100}%` }}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* ================= STEP 1: 매장 기본정보 & 사진 ================= */}
+          {step === 1 && (
+            <div className="rounded-2xl border border-border/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 sm:p-8 shadow-xs space-y-6 animate-in fade-in duration-200">
+              <div className="border-b border-border/60 dark:border-zinc-800 pb-4">
+                <h2 className="text-lg font-bold text-[#111111] dark:text-white flex items-center gap-2">
+                  <Store className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                  <span>1단계: 매장 기본 정보 및 대표 사진</span>
+                </h2>
+                <p className="text-xs text-[#6B7280] dark:text-zinc-400 mt-1">
+                  고객에게 표시될 매장 이름과 위치, 업종을 알려주세요.
+                </p>
+              </div>
+
+              {/* 업종 카테고리 선택 */}
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-[#111111] dark:text-zinc-200">
+                  업종 카테고리 <span className="text-rose-500">*</span>
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  {CATEGORIES.map((cat) => {
+                    const isSelected = category === cat.id;
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => handleCategoryChange(cat.id)}
+                        className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                          isSelected
+                            ? "border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/30 text-emerald-950 dark:text-emerald-300 ring-2 ring-emerald-500/20"
+                            : "border-zinc-200 dark:border-zinc-700 bg-zinc-50/40 dark:bg-zinc-800/40 text-zinc-700 dark:text-zinc-300 hover:border-zinc-300"
+                        }`}
+                      >
+                        <p className="text-xs font-bold">{cat.label}</p>
+                        <p className="text-[0.6875rem] text-[#6B7280] dark:text-zinc-400 mt-0.5 line-clamp-1">
+                          {cat.desc}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 매장 상호명 */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-[#111111] dark:text-zinc-200 flex items-center justify-between">
+                  <span>매장 상호명 <span className="text-rose-500">*</span></span>
+                  <span className="text-[0.6875rem] text-[#6B7280] dark:text-zinc-400 font-normal">
+                    예약 화면 및 영수증에 표시됩니다
+                  </span>
+                </label>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  onBlur={handleNameBlur}
+                  placeholder="예: 살롱 드 봄 한남점, 모모네일 신사본점"
+                  className="w-full h-11 px-4 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50/50 dark:bg-zinc-800/50 text-sm font-semibold text-[#111111] dark:text-white placeholder:text-zinc-400 focus:border-emerald-500 focus:bg-white dark:focus:bg-zinc-800 focus:outline-none transition-all"
+                />
+              </div>
+
+              {/* 매장 대표 사진 선택 */}
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-[#111111] dark:text-zinc-200 flex items-center justify-between">
+                  <span>매장 대표 이미지</span>
+                  <span className="text-[0.6875rem] text-[#6B7280] dark:text-zinc-400 font-normal">
+                    추천 갤러리에서 선택하거나 직접 URL 입력
+                  </span>
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  {SAMPLE_STORE_IMAGES.map((img) => {
+                    const isSelected = selectedImage === img.url;
+                    return (
+                      <button
+                        key={img.id}
+                        type="button"
+                        onClick={() => setSelectedImage(img.url)}
+                        className={`relative rounded-xl overflow-hidden border-2 transition-all cursor-pointer aspect-4/3 group ${
+                          isSelected
+                            ? "border-emerald-500 ring-2 ring-emerald-500/30 scale-102"
+                            : "border-transparent opacity-80 hover:opacity-100 hover:border-zinc-300"
+                        }`}
+                      >
+                        <img
+                          src={img.url}
+                          alt={img.label}
+                          className="w-full h-full object-cover transition-transform group-hover:scale-105"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent flex items-end p-2">
+                          <span className="text-[0.625rem] font-bold text-white leading-tight">
+                            {img.label}
+                          </span>
+                        </div>
+                        {isSelected && (
+                          <div className="absolute top-1.5 right-1.5 bg-emerald-500 text-white rounded-full p-0.5">
+                            <Check className="h-3 w-3" />
+                          </div>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 매장 위치 & 연락처 */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-[#111111] dark:text-zinc-200 flex items-center gap-1">
+                    <MapPin className="h-3 w-3 text-emerald-600" />
+                    <span>매장 주소 / 위치 <span className="text-rose-500">*</span></span>
+                  </label>
+                  <input
+                    type="text"
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    placeholder="예: 서울 강남구 신사동 540-1 2층 (신사역 8번출구 도보 3분)"
+                    className="w-full h-10 px-3.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50/50 dark:bg-zinc-800/50 text-xs font-medium text-[#111111] dark:text-white placeholder:text-zinc-400 focus:border-emerald-500 focus:bg-white dark:focus:bg-zinc-800 focus:outline-none transition-all"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-[#111111] dark:text-zinc-200 flex items-center gap-1">
+                    <Phone className="h-3 w-3 text-emerald-600" />
+                    <span>매장 대표 연락처</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="예: 02-540-1234 또는 010-1234-5678"
+                    className="w-full h-10 px-3.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50/50 dark:bg-zinc-800/50 text-xs font-medium text-[#111111] dark:text-white placeholder:text-zinc-400 focus:border-emerald-500 focus:bg-white dark:focus:bg-zinc-800 focus:outline-none transition-all"
+                  />
+                </div>
+              </div>
+
+              {/* 매장 한 줄 소개 */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-[#111111] dark:text-zinc-200 flex items-center justify-between">
+                  <span>매장 소개 및 고객 안내</span>
+                  <span className="text-[0.6875rem] text-[#6B7280] dark:text-zinc-400 font-normal">
+                    {bio.length}/150자
+                  </span>
+                </label>
+                <textarea
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
+                  maxLength={150}
+                  rows={2}
+                  placeholder="예: 1:1 맞춤 예약제로 운영되며, 예약 슬롯 단위로 여유 있고 꼼꼼하게 시술해 드립니다."
+                  className="w-full rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50/50 dark:bg-zinc-800/50 p-3 text-xs text-[#111111] dark:text-white placeholder:text-zinc-400 focus:border-emerald-500 focus:bg-white dark:focus:bg-zinc-800 focus:outline-none transition-all resize-none leading-relaxed"
+                />
+              </div>
+
+              <div className="pt-4 flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleNextStep1}
+                  className="inline-flex items-center gap-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white px-6 py-3 text-sm font-bold shadow-xs transition-all active:scale-95 cursor-pointer"
+                >
+                  <span>다음: 시술 메뉴 & 가격 등록</span>
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* ================= STEP 2: 시술 메뉴 & 가격 ================= */}
+          {step === 2 && (
+            <div className="rounded-2xl border border-border/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 sm:p-8 shadow-xs space-y-6 animate-in fade-in duration-200">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-border/60 dark:border-zinc-800 pb-4">
+                <div>
+                  <h2 className="text-lg font-bold text-[#111111] dark:text-white flex items-center gap-2">
+                    <Tag className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                    <span>2단계: 시술 메뉴 및 가격 등록</span>
+                  </h2>
+                  <p className="text-xs text-[#6B7280] dark:text-zinc-400 mt-1">
+                    고객이 예약할 대표 시술과 소요 시간, 가격을 등록해 주세요. (나중에 언제든 수정 가능)
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleAddMenuItem}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 hover:border-emerald-500 text-xs font-semibold px-3 py-2 text-zinc-800 dark:text-zinc-200 transition-colors cursor-pointer self-start sm:self-auto"
+                >
+                  <Plus className="h-3.5 w-3.5 text-emerald-600" />
+                  <span>새 시술 추가</span>
+                </button>
+              </div>
+
+              {/* 메뉴 목록 리스트 */}
+              <div className="space-y-3">
+                {menuItems.map((item, idx) => (
+                  <div
+                    key={item.id}
+                    className="p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/40 dark:bg-zinc-800/30 space-y-3"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                        시술 #{idx + 1}
+                      </span>
+                      {menuItems.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveMenuItem(item.id)}
+                          className="text-zinc-400 hover:text-rose-500 transition-colors p-1"
+                          title="시술 삭제"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      {/* 시술명 */}
+                      <div className="sm:col-span-1 space-y-1">
+                        <label className="text-[0.6875rem] font-bold text-zinc-600 dark:text-zinc-300">
+                          시술명
+                        </label>
+                        <input
+                          type="text"
+                          value={item.name}
+                          onChange={(e) => handleUpdateMenuItem(item.id, "name", e.target.value)}
+                          placeholder="예: 기본 젤네일, 볼륨 매직"
+                          className="w-full h-9 px-3 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-xs font-semibold text-zinc-900 dark:text-white focus:border-emerald-500 focus:outline-none"
+                        />
+                      </div>
+
+                      {/* 시술 가격 */}
+                      <div className="space-y-1">
+                        <label className="text-[0.6875rem] font-bold text-zinc-600 dark:text-zinc-300">
+                          시술 가격 (원)
+                        </label>
+                        <input
+                          type="number"
+                          step={1000}
+                          value={item.price}
+                          onChange={(e) =>
+                            handleUpdateMenuItem(item.id, "price", Number(e.target.value))
+                          }
+                          placeholder="50000"
+                          className="w-full h-9 px-3 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-xs font-semibold text-zinc-900 dark:text-white focus:border-emerald-500 focus:outline-none"
+                        />
+                      </div>
+
+                      {/* 소요 시간 */}
+                      <div className="space-y-1">
+                        <label className="text-[0.6875rem] font-bold text-zinc-600 dark:text-zinc-300">
+                          시술 소요 시간 (분)
+                        </label>
+                        <select
+                          value={item.durationMinutes}
+                          onChange={(e) =>
+                            handleUpdateMenuItem(item.id, "durationMinutes", Number(e.target.value))
+                          }
+                          className="w-full h-9 px-2.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-xs font-semibold text-zinc-900 dark:text-white focus:border-emerald-500 focus:outline-none"
+                        >
+                          <option value={30}>30분</option>
+                          <option value={40}>40분</option>
+                          <option value={50}>50분</option>
+                          <option value={60}>60분 (1시간)</option>
+                          <option value={80}>80분</option>
+                          <option value={90}>90분 (1시간 30분)</option>
+                          <option value={120}>120분 (2시간)</option>
+                          <option value={150}>150분 (2시간 30분)</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    {/* 시술 간단 설명 */}
+                    <div className="space-y-1">
+                      <label className="text-[0.6875rem] font-medium text-zinc-500 dark:text-zinc-400">
+                        간단 설명 (고객에게 어필할 특징)
+                      </label>
+                      <input
+                        type="text"
+                        value={item.description}
+                        onChange={(e) =>
+                          handleUpdateMenuItem(item.id, "description", e.target.value)
+                        }
+                        placeholder="예: 컬러 2회 도포 + 큐티클 오버레이 케어 포함"
+                        className="w-full h-8 px-3 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-xs text-zinc-700 dark:text-zinc-200 focus:border-emerald-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="pt-4 flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={() => setStep(1)}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors cursor-pointer"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                  <span>이전 단계</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleNextStep2}
+                  className="inline-flex items-center gap-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white px-6 py-3 text-sm font-bold shadow-xs transition-all active:scale-95 cursor-pointer"
+                >
+                  <span>다음: 운영 규칙 & 고유 링크 발급</span>
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* ================= STEP 3: 운영시간, 노쇼 예약금 & 고유 링크 ================= */}
+          {step === 3 && (
+            <div className="rounded-2xl border border-border/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 sm:p-8 shadow-xs space-y-6 animate-in fade-in duration-200">
+              <div className="border-b border-border/60 dark:border-zinc-800 pb-4">
+                <h2 className="text-lg font-bold text-[#111111] dark:text-white flex items-center gap-2">
+                  <Clock className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                  <span>3단계: 운영 시간 & 고유 예약 링크 발급</span>
+                </h2>
+                <p className="text-xs text-[#6B7280] dark:text-zinc-400 mt-1">
+                  고객에게 공유할 단독 예약 링크 주소와 노쇼 방지 예약금을 설정합니다.
+                </p>
+              </div>
+
+              {/* 고유 예약 링크 슬러그 */}
+              <div className="space-y-1.5 p-4 rounded-xl border border-emerald-500/30 bg-emerald-50/40 dark:bg-emerald-950/20">
+                <label className="text-xs font-bold text-emerald-950 dark:text-emerald-300 flex items-center justify-between">
+                  <span>내 매장 전용 고유 예약 링크 주소 (영문 슬러그) <span className="text-rose-500">*</span></span>
+                  <span className="text-[0.6875rem] font-mono text-emerald-700 dark:text-emerald-400">
+                    https://checkon.kr/{slug || "salon-bom"}
+                  </span>
+                </label>
+                <div className="flex items-center rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 overflow-hidden shadow-2xs">
+                  <span className="px-3.5 py-2.5 text-xs font-mono font-bold text-zinc-400 dark:text-zinc-500 bg-zinc-100 dark:bg-zinc-800 border-r border-zinc-200 dark:border-zinc-700 select-none">
+                    checkon.kr/
+                  </span>
+                  <input
+                    type="text"
+                    value={slug}
+                    onChange={(e) => setSlug(sanitizeShopSlug(e.target.value))}
+                    placeholder="salon-bom"
+                    className="flex-1 h-10 px-3 text-sm font-mono font-bold text-emerald-700 dark:text-emerald-400 bg-transparent focus:outline-none"
+                  />
+                </div>
+                <p className="text-[0.6875rem] text-[#6B7280] dark:text-zinc-400">
+                  * 이 링크를 인스타그램 프로필이나 카카오톡 채널에 등록하면 고객이 AI와 1:1로 24시간 예약할 수 있습니다.
+                </p>
+              </div>
+
+              {/* 운영 시간 & 브레이크 타임 */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-[#111111] dark:text-zinc-200">
+                    영업시간 (시작 ~ 종료)
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={openTime}
+                      onChange={(e) => setOpenTime(e.target.value)}
+                      placeholder="10:00"
+                      className="h-10 w-24 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50/50 dark:bg-zinc-800/50 text-center text-xs font-bold text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-emerald-500"
+                    />
+                    <span className="text-zinc-400">~</span>
+                    <input
+                      type="text"
+                      value={closeTime}
+                      onChange={(e) => setCloseTime(e.target.value)}
+                      placeholder="20:00"
+                      className="h-10 w-24 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50/50 dark:bg-zinc-800/50 text-center text-xs font-bold text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-[#111111] dark:text-zinc-200">
+                    브레이크타임 (식사 및 방역)
+                  </label>
+                  <input
+                    type="text"
+                    value={breakTime}
+                    onChange={(e) => setBreakTime(e.target.value)}
+                    placeholder="13:00 ~ 14:00"
+                    className="w-full h-10 px-3.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50/50 dark:bg-zinc-800/50 text-xs font-medium text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+              </div>
+
+              {/* 노쇼 방지 예약금 안내 */}
+              <div className="p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/40 dark:bg-zinc-800/30 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <CreditCard className="h-4 w-4 text-emerald-600" />
+                    <span className="text-xs font-bold text-[#111111] dark:text-white">
+                      노쇼 방지 예약금 적용
+                    </span>
+                  </div>
+                  <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={depositEnabled}
+                      onChange={(e) => setDepositEnabled(e.target.checked)}
+                      className="size-4 rounded accent-[#10B981] cursor-pointer"
+                    />
+                    <span>예약금 사용</span>
+                  </label>
+                </div>
+
+                {depositEnabled && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                    <div className="space-y-1">
+                      <label className="text-[0.6875rem] font-medium text-zinc-500">
+                        예약금 금액
+                      </label>
+                      <input
+                        type="text"
+                        value={depositAmount}
+                        onChange={(e) => setDepositAmount(e.target.value)}
+                        placeholder="20,000"
+                        className="w-full h-9 px-3 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-xs font-semibold focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[0.6875rem] font-medium text-zinc-500">
+                        입금 안내 계좌
+                      </label>
+                      <input
+                        type="text"
+                        value={depositAccount}
+                        onChange={(e) => setDepositAccount(e.target.value)}
+                        placeholder="카카오뱅크 3333-12-3456789 (체크온)"
+                        className="w-full h-9 px-3 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-xs font-semibold focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="pt-4 flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={() => setStep(2)}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors cursor-pointer"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                  <span>이전 단계</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleCompleteRegistration}
+                  className="inline-flex items-center gap-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white px-7 py-3.5 text-sm font-extrabold shadow-md transition-all active:scale-95 cursor-pointer"
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  <span>내 매장 등록 완료하기</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* ================= STEP 4: 등록 완료 축하 & 링크 발급 화면 ================= */}
+          {step === 4 && (
+            <div className="rounded-3xl border border-emerald-500/30 bg-white dark:bg-zinc-900 p-8 sm:p-10 shadow-lg text-center space-y-6 animate-in zoom-in-95 duration-300">
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 ring-8 ring-emerald-500/10">
+                <CheckCircle2 className="h-8 w-8" />
+              </div>
+
+              <div className="space-y-2">
+                <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">
+                  Shop Activated
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-[#111111] dark:text-white">
+                  축하합니다! &apos;{name}&apos; 매장이 활성화되었습니다
+                </h2>
+                <p className="text-xs sm:text-sm text-[#6B7280] dark:text-zinc-400 max-w-md mx-auto">
+                  이제 등록된 매장 정보를 기반으로 고객용 고유 예약 링크가 생성되었으며, 관리자 페이지에서 예약과 고객을 관리할 수 있습니다.
+                </p>
+              </div>
+
+              {/* 고유 예약 링크 발급 카드 */}
+              <div className="mx-auto max-w-md rounded-2xl border border-emerald-500/25 bg-emerald-50/40 dark:bg-emerald-950/20 p-5 text-left space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-emerald-950 dark:text-emerald-300">
+                    내 매장 고객 예약 링크
+                  </span>
+                  <span className="text-[0.625rem] font-bold text-emerald-600 dark:text-emerald-400 bg-white dark:bg-zinc-900 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
+                    24시간 AI 연동 완료
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 rounded-xl bg-white dark:bg-zinc-900 p-3 border border-emerald-300/60 dark:border-emerald-800/60 shadow-2xs">
+                  <span className="truncate font-mono text-sm font-bold text-emerald-700 dark:text-emerald-400">
+                    checkon.kr/{slug}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleCopyLink}
+                    className="flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 text-xs font-bold shrink-0 transition-all active:scale-95 cursor-pointer"
+                  >
+                    {copiedLink ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                    <span>{copiedLink ? "복사됨" : "링크 복사"}</span>
+                  </button>
+                </div>
+
+                <p className="text-[0.6875rem] text-[#6B7280] dark:text-zinc-400">
+                  인스타그램 프로필 바이오나 카카오톡 링크에 붙여넣어 고객 예약을 시작하세요!
+                </p>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4">
+                <button
+                  type="button"
+                  onClick={() => router.push("/admin")}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[#111111] dark:bg-white text-white dark:text-zinc-900 px-8 py-3.5 text-sm font-bold shadow-md hover:bg-black dark:hover:bg-zinc-100 transition-all active:scale-95 cursor-pointer"
+                >
+                  <span>내 매장 관리자 페이지로 이동하기</span>
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+
+                <Link
+                  href={`/${slug}`}
+                  target="_blank"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:border-emerald-500 px-6 py-3.5 text-sm font-semibold text-zinc-800 dark:text-zinc-200 transition-colors shadow-2xs"
+                >
+                  <ExternalLink className="h-4 w-4" />
+                  <span>고객 예약 화면 미리보기</span>
+                </Link>
+              </div>
+            </div>
+          )}
+        </div>
+      </main>
+
+      <SiteFooter />
+    </div>
+  );
+}

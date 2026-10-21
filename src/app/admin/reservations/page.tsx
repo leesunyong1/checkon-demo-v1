@@ -18,6 +18,9 @@ import {
   statusLabel,
   todayReservations,
   upcomingReservations,
+  getReservationTags,
+  getTagCategory,
+  getTagBadgeClass,
   type Reservation,
   type ReservationStatus,
 } from "@/lib/demo-data";
@@ -149,6 +152,7 @@ export default function Reservations() {
           <ul className="divide-y divide-[#F3F4F6] dark:divide-zinc-800">
             {rows.map((r) => {
               const isReview = r.status === "owner-review";
+              const tags = getReservationTags(r);
               return (
                 <li
                   key={r.id}
@@ -172,6 +176,24 @@ export default function Reservations() {
                       <span className="text-sm text-[#4B5563] dark:text-zinc-300 font-medium">
                         {r.menu}
                       </span>
+
+                      {/* Characteristic Tags in List Row */}
+                      {tags.length > 0 && (
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {tags.slice(0, 3).map((tag, tIdx) => {
+                            const category = getTagCategory(tag);
+                            const badgeClass = getTagBadgeClass(category);
+                            return (
+                              <span
+                                key={tIdx}
+                                className={`text-[0.625rem] font-semibold px-1.5 py-0.5 rounded border ${badgeClass}`}
+                              >
+                                #{tag}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-3">
@@ -209,7 +231,7 @@ export default function Reservations() {
                       ) : (
                         <Sparkles className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
                       )}
-                      <span>메모: {r.note}</span>
+                      <span className="text-zinc-700 dark:text-zinc-300 font-medium">특이사항: {r.note}</span>
                     </div>
                   )}
                 </li>

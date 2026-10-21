@@ -27,7 +27,77 @@ export type Reservation = {
   price: number;
   status: ReservationStatus;
   note?: string;
+  tags?: string[];
 };
+
+export type ReservationTagCategory = "warning" | "vip" | "schedule" | "info";
+
+export function getTagCategory(tag: string): ReservationTagCategory {
+  if (
+    tag.includes("주의") ||
+    tag.includes("알러지") ||
+    tag.includes("노쇼") ||
+    tag.includes("확인") ||
+    tag.includes("얇음") ||
+    tag.includes("내성") ||
+    tag.includes("조심") ||
+    tag.includes("안내 필요")
+  ) {
+    return "warning";
+  }
+  if (
+    tag.includes("VIP") ||
+    tag.includes("단골") ||
+    tag.includes("첫") ||
+    tag.includes("신규") ||
+    tag.includes("웨딩")
+  ) {
+    return "vip";
+  }
+  if (
+    tag.includes("연장") ||
+    tag.includes("조율") ||
+    tag.includes("지연") ||
+    tag.includes("동시") ||
+    tag.includes("시간")
+  ) {
+    return "schedule";
+  }
+  return "info";
+}
+
+export function getTagBadgeClass(category: ReservationTagCategory): string {
+  switch (category) {
+    case "warning":
+      return "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300";
+    case "vip":
+      return "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300";
+    case "schedule":
+      return "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300";
+    case "info":
+    default:
+      return "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-300";
+  }
+}
+
+export function getReservationTags(r: Reservation): string[] {
+  if (r.tags && r.tags.length > 0) return r.tags;
+  const autoTags: string[] = [];
+  if (r.note) {
+    if (r.note.includes("신규")) autoTags.push("신규 고객");
+    if (r.note.includes("알러지")) autoTags.push("알러지 주의");
+    if (r.note.includes("연장")) autoTags.push("시술 연장");
+    if (r.note.includes("조율")) autoTags.push("시간 조율");
+    if (r.note.includes("확인")) autoTags.push("원장 확인");
+    if (r.note.includes("노쇼")) autoTags.push("노쇼 주의");
+  }
+  if (autoTags.length === 0) {
+    if (r.menu.includes("웨딩")) autoTags.push("웨딩 고객");
+    else if (r.price >= 80000) autoTags.push("VIP 케어");
+    else autoTags.push("일반 예약");
+  }
+  return autoTags;
+}
 
 export function getReservationIsoDate(r: Reservation, defaultYear = 2026): string {
   if (r.isoDate) return r.isoDate;
@@ -51,6 +121,7 @@ export const todayReservations: Reservation[] = [
     menu: "젤 네일",
     price: 60000,
     status: "done",
+    tags: ["단골 VIP", "젤 제거 없음"],
   },
   {
     id: "r2",
@@ -61,6 +132,8 @@ export const todayReservations: Reservation[] = [
     menu: "제거 + 젤",
     price: 70000,
     status: "done",
+    tags: ["손톱 얇음 주의", "타샵 젤제거"],
+    note: "손톱이 매우 얇아 드릴 오프 시 각별한 주의 필요",
   },
   {
     id: "r3",
@@ -71,6 +144,7 @@ export const todayReservations: Reservation[] = [
     menu: "제거 + 젤 네일",
     price: 70000,
     status: "owner-review",
+    tags: ["신규 고객", "예약금 안내 필요"],
     note: "신규 고객, 예약금 안내 필요",
   },
   {
@@ -82,6 +156,8 @@ export const todayReservations: Reservation[] = [
     menu: "속눈썹 연장",
     price: 55000,
     status: "coordinated",
+    tags: ["첫 방문", "자연스러운 컬 선호"],
+    note: "인위적인 느낌 싫어하심, JC컬 10mm 추천",
   },
   {
     id: "r5",
@@ -92,6 +168,7 @@ export const todayReservations: Reservation[] = [
     menu: "젤 네일",
     price: 60000,
     status: "ai-coordinating",
+    tags: ["퇴근 후 방문", "시간 조율 중"],
     note: "18:30 / 19:00 중 시간 조율 중",
   },
   {
@@ -103,6 +180,8 @@ export const todayReservations: Reservation[] = [
     menu: "에스테틱 60분",
     price: 80000,
     status: "ai-coordinating",
+    tags: ["피부 극건성", "수분 집중 케어"],
+    note: "환절기 홍조 심함, 진정 팩 추가 요망",
   },
 ];
 
@@ -116,6 +195,7 @@ export const upcomingReservations: Reservation[] = [
     menu: "젤 네일",
     price: 60000,
     status: "coordinated",
+    tags: ["디자인 지참", "컬러 테스트 희망"],
   },
   {
     id: "r8",
@@ -126,6 +206,7 @@ export const upcomingReservations: Reservation[] = [
     menu: "제거",
     price: 10000,
     status: "coordinated",
+    tags: ["빠른 시술 희망", "점심시간 방문"],
   },
   {
     id: "r9",
@@ -136,6 +217,7 @@ export const upcomingReservations: Reservation[] = [
     menu: "속눈썹 리터치",
     price: 40000,
     status: "failed",
+    tags: ["노쇼 이력 주의", "시간 미스매칭"],
     note: "가능한 시간이 없어 안내 후 종료",
   },
   {
@@ -147,6 +229,7 @@ export const upcomingReservations: Reservation[] = [
     menu: "기본 케어 + 영양",
     price: 30000,
     status: "done",
+    tags: ["손톱 찢어짐 케어"],
   },
   {
     id: "r11",
@@ -157,6 +240,7 @@ export const upcomingReservations: Reservation[] = [
     menu: "젤 패디큐어",
     price: 65000,
     status: "owner-review",
+    tags: ["아트 추가", "시술 30분 연장"],
     note: "아트 추가 문의, 시술 시간 30분 연장 필요",
   },
   {
@@ -168,6 +252,8 @@ export const upcomingReservations: Reservation[] = [
     menu: "이달의 아트",
     price: 75000,
     status: "done",
+    tags: ["개천절 공휴일 예약", "파츠 추가"],
+    note: "공휴일 방문, 이달의 아트 3번 지정",
   },
   {
     id: "r13",
@@ -178,6 +264,7 @@ export const upcomingReservations: Reservation[] = [
     menu: "속눈썹 펌",
     price: 45000,
     status: "coordinated",
+    tags: ["속눈썹 펌 2회차", "바짝 올리는 뷰러컬"],
   },
   {
     id: "r14",
@@ -188,6 +275,7 @@ export const upcomingReservations: Reservation[] = [
     menu: "에스테틱 수분케어",
     price: 90000,
     status: "done",
+    tags: ["대체공휴일 방문", "어깨 결림 집중"],
   },
   {
     id: "r15",
@@ -198,6 +286,7 @@ export const upcomingReservations: Reservation[] = [
     menu: "젤 네일 + 파츠",
     price: 85000,
     status: "ai-coordinating",
+    tags: ["파츠 재고 확인", "디자인 상담"],
     note: "디자인 상담 및 재고 확인 중",
   },
   {
@@ -209,6 +298,7 @@ export const upcomingReservations: Reservation[] = [
     menu: "젤 제거 + 기본케어",
     price: 35000,
     status: "done",
+    tags: ["자연네일 유지 희망"],
   },
   {
     id: "r17",
@@ -219,6 +309,7 @@ export const upcomingReservations: Reservation[] = [
     menu: "젤 네일 그라데이션",
     price: 70000,
     status: "coordinated",
+    tags: ["시럽 그라데이션 선호"],
   },
   {
     id: "r18",
@@ -229,6 +320,7 @@ export const upcomingReservations: Reservation[] = [
     menu: "속눈썹 연장 볼륨",
     price: 60000,
     status: "owner-review",
+    tags: ["알러지 주의", "글루 패치테스트"],
     note: "이전 시술 알러지 이력 확인 필요",
   },
   {
@@ -240,6 +332,8 @@ export const upcomingReservations: Reservation[] = [
     menu: "웨딩 네일 풀패키지",
     price: 130000,
     status: "done",
+    tags: ["웨딩 D-3", "화려한 스톤아트", "VIP"],
+    note: "토요일 예비신부님 시술, 촬영용 최고급 스와로브스키 사용",
   },
   {
     id: "r20",
@@ -250,6 +344,8 @@ export const upcomingReservations: Reservation[] = [
     menu: "젤 패디큐어",
     price: 65000,
     status: "coordinated",
+    tags: ["토요일 주말", "내성발톱 조심"],
+    note: "오른쪽 엄지발가락 내성발톱 통증 주의",
   },
   {
     id: "r21",
@@ -260,6 +356,7 @@ export const upcomingReservations: Reservation[] = [
     menu: "기본 케어 + 큐티클 영양",
     price: 30000,
     status: "done",
+    tags: ["큐티클 연약함 주의"],
   },
   {
     id: "r22",
@@ -270,6 +367,7 @@ export const upcomingReservations: Reservation[] = [
     menu: "젤 네일 원톤",
     price: 60000,
     status: "coordinated",
+    tags: ["피치 톤 선호", "단골"],
   },
   {
     id: "r23",
@@ -280,6 +378,7 @@ export const upcomingReservations: Reservation[] = [
     menu: "속눈썹 펌 + 틴팅",
     price: 50000,
     status: "ai-coordinating",
+    tags: ["도착 시간 유동적", "야근 가능성"],
     note: "18:00~18:30 중 도착 시간 조율 중",
   },
   {
@@ -291,6 +390,7 @@ export const upcomingReservations: Reservation[] = [
     menu: "에스테틱 탄력케어",
     price: 95000,
     status: "done",
+    tags: ["VIP 단골", "리프팅 앰플 요청"],
   },
   {
     id: "r25",
@@ -301,6 +401,7 @@ export const upcomingReservations: Reservation[] = [
     menu: "네일 + 패디 세트",
     price: 120000,
     status: "owner-review",
+    tags: ["토요일 피크", "동시 시술 확인 필요"],
     note: "동시 시술 가능 여부 확인 필요",
   },
   {
@@ -312,6 +413,7 @@ export const upcomingReservations: Reservation[] = [
     menu: "프렌치 젤 네일",
     price: 65000,
     status: "coordinated",
+    tags: ["화이트 딥프렌치"],
   },
   {
     id: "r27",
@@ -322,6 +424,7 @@ export const upcomingReservations: Reservation[] = [
     menu: "젤 제거 + 기본 케어",
     price: 35000,
     status: "done",
+    tags: ["손톱 휴식기", "영양제 추천"],
   },
 ];
 

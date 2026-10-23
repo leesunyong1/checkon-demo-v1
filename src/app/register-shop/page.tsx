@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@/lib/auth-store";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import {
@@ -78,7 +79,15 @@ const EVENT_TEMPLATES = [
 
 export default function RegisterShopPage() {
   const router = useRouter();
-  const { updateShop } = useShopProfile();
+  const { user, loading, isTesterApproved, isMaster } = useAuth();
+  const { updateShop } = useShopProfile(user?.uid);
+
+  // Authentication Guard: Redirect to login if not authenticated
+  useEffect(() => {
+    if (!loading && !user) {
+      router.push("/login?redirect=/register-shop");
+    }
+  }, [loading, user, router]);
 
   // Wizard Step: 1 (기본정보), 2 (메뉴&가격), 3 (규칙&링크), 4 (완료)
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
@@ -263,16 +272,17 @@ export default function RegisterShopPage() {
 
     // Also persist deposit setting
     try {
-      localStorage.setItem(
-        "checkon_deposit_settings",
-        JSON.stringify({
-          enabled: depositEnabled,
-          amount: depositAmount,
-          target: "신규 고객",
-          account: depositAccount,
-          message: `안녕하세요, 고객님! 노쇼 방지를 위해 예약금 ${depositAmount}원 입금 확인 후 예약이 최종 확정됩니다.\n\n• 입금 계좌: ${depositAccount}\n\n입금 후 성함을 말씀해주시면 즉시 예약을 확정해 드리겠습니다.`,
-        })
-      );
+      const depositPayload = JSON.stringify({
+        enabled: depositEnabled,
+        amount: depositAmount,
+        target: "신규 고객",
+        account: depositAccount,
+        message: `안녕하세요, 고객님! 노쇼 방지를 위해 예약금 ${depositAmount}원 입금 확인 후 예약이 최종 확정됩니다.\n\n• 입금 계좌: ${depositAccount}\n\n입금 후 성함을 말씀해주시면 즉시 예약을 확정해 드리겠습니다.`,
+      });
+      localStorage.setItem("checkon_deposit_settings", depositPayload);
+      if (user?.uid) {
+        localStorage.setItem(`checkon_deposit_settings_${user.uid}`, depositPayload);
+      }
     } catch {
       // ignore
     }
@@ -290,6 +300,63 @@ export default function RegisterShopPage() {
     setTimeout(() => setCopiedLink(false), 2000);
   };
 
+  if (loading) {
+    return (
+      <div className="flex min-h-screen flex-col bg-[#F9FAFB] dark:bg-[#09090b] text-[#111111] dark:text-zinc-100 font-sans transition-colors">
+        <SiteHeader />
+        <div className="flex flex-1 items-center justify-center py-28">
+          <div className="flex flex-col items-center gap-3">
+            <span className="h-8 w-8 animate-spin rounded-full border-3 border-[#10B981] border-t-transparent" />
+            <p className="text-xs text-subtle font-medium">매장 등록 권한 확인 중...</p>
+          </div>
+        </div>
+        <SiteFooter />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return null;
+  }
+
+  // Beta Tester Guard: Only approved testers or master can register a shop
+  if (!isTesterApproved && !isMaster) {
+    return (
+      <div className="min-h-screen bg-stone-50 dark:bg-[#09090b] flex flex-col transition-colors">
+        <SiteHeader />
+        <main className="flex-1 flex items-center justify-center p-6">
+          <div className="max-w-md w-full bg-white dark:bg-zinc-900 rounded-3xl p-8 border border-stone-200 dark:border-zinc-800 shadow-xl text-center space-y-5">
+            <div className="w-16 h-16 rounded-2xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto text-2xl font-bold shadow-inner">
+              ⏳
+            </div>
+            <div className="space-y-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300">
+                베타 테스터 승인 대기
+              </span>
+              <h1 className="text-xl font-bold text-stone-900 dark:text-white mt-2">
+                매장 등록 권한 안내
+              </h1>
+              <p className="text-sm text-stone-600 dark:text-zinc-400 leading-relaxed">
+                현재 체크온은 승인된 베타 테스터 대표님에 한하여 실매장 등록 및 실시간 연동을 지원하고 있습니다.<br />
+                승인 전까지는 관리자 대시보드에서 체크온의 기능 예시를 자유롭게 둘러보실 수 있습니다.
+              </p>
+            </div>
+
+            <div className="pt-2">
+              <Link
+                href="/admin"
+                className="inline-flex items-center justify-center w-full py-3.5 px-4 rounded-xl bg-stone-900 hover:bg-stone-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-zinc-900 font-semibold text-sm transition text-center shadow-sm"
+              >
+                관리자 대시보드로 이동
+              </Link>
+            </div>
+          </div>
+        </main>
+        <SiteFooter />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#F9FAFB] dark:bg-[#09090b] text-[#111111] dark:text-zinc-100 flex flex-col font-sans transition-colors">
       <SiteHeader />
@@ -298,10 +365,23 @@ export default function RegisterShopPage() {
         <div className="mx-auto max-w-3xl">
           {/* Header Title & Wizard Stepper */}
           <div className="text-center space-y-3 mb-8">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 px-3.5 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60">
+            <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 dark:bg-emerald-950/50 px-3.5 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60">
               <Sparkles className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
               <span>체크온 3분 무료 매장 등록</span>
             </div>
+
+            {user && (
+              <div className="flex items-center justify-center gap-2 text-xs text-subtle">
+                <span className="inline-block h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span>
+                  사업자 계정:{" "}
+                  <strong className="text-foreground font-semibold">
+                    {user.email || user.name || "인증된 사업자"}
+                  </strong>
+                </span>
+              </div>
+            )}
+
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111111] dark:text-white">
               {step === 4 ? "매장 등록이 완료되었습니다!" : "원장님의 매장을 등록하고 AI 예약을 시작하세요"}
             </h1>

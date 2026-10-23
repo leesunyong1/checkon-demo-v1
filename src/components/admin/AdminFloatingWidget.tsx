@@ -23,7 +23,7 @@ const INITIAL_MESSAGES: AdminChatMessage[] = [
     id: "init-1",
     role: "assistant",
     content:
-      "안녕하세요, 원장님! 체크온 매장 전담 AI 비서입니다.\n\n오늘의 예약 현황, 시간순 일정, 확인 필요 건, 빈 시간 등 궁금하신 내용을 편하게 물어보세요.",
+      "안녕하세요, 대표님! 체크온 매장 전담 AI 비서입니다.\n\n오늘의 예약 현황, 시간순 일정, 확인 필요 건, 빈 시간 등 궁금하신 내용을 편하게 물어보세요.",
     timestamp: "방금 전",
   },
 ];

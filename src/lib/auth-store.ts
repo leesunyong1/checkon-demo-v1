@@ -23,6 +23,42 @@ export interface CheckOnUser {
 
 const STORAGE_KEY = "checkon_auth_user";
 
+export const APPROVED_TESTERS_KEY = "checkon_approved_testers";
+
+export function getApprovedTesters(): string[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(APPROVED_TESTERS_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function isUserTesterApproved(user: CheckOnUser | null): boolean {
+  if (!user) return false;
+  // Master accounts or default owner accounts are always approved
+  if (
+    user.isMaster ||
+    user.email?.toLowerCase() === MASTER_ADMIN_EMAIL.toLowerCase() ||
+    user.email === "owner@checkon.kr"
+  ) {
+    return true;
+  }
+  const list = getApprovedTesters();
+  return list.includes(user.email) || list.includes(user.uid);
+}
+
+export function setTesterApproved(emailOrUid: string, approved: boolean) {
+  if (typeof window === "undefined") return;
+  const list = getApprovedTesters();
+  const next = approved
+    ? Array.from(new Set([...list, emailOrUid]))
+    : list.filter((id) => id !== emailOrUid);
+  localStorage.setItem(APPROVED_TESTERS_KEY, JSON.stringify(next));
+  window.dispatchEvent(new Event("checkon_testers_updated"));
+}
+
 export function getStoredUser(): CheckOnUser | null {
   if (typeof window === "undefined") return null;
   try {
@@ -42,14 +78,32 @@ export function setStoredUser(user: CheckOnUser | null) {
     } else {
       localStorage.removeItem(STORAGE_KEY);
     }
+    // Notify shop profile and testers to update immediately
+    window.dispatchEvent(new Event("checkon_shop_updated"));
+    window.dispatchEvent(new Event("checkon_testers_updated"));
   } catch {
     // ignore
   }
 }
 
 export function useAuth() {
-  const [user, setUser] = useState<CheckOnUser | null>(() => getStoredUser());
+  const [user, setUser] = useState<CheckOnUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [testerApproved, setTesterApprovedState] = useState<boolean>(false);
+
+  useEffect(() => {
+    const syncTester = () => {
+      const current = getStoredUser();
+      setTesterApprovedState(isUserTesterApproved(current));
+    };
+    syncTester();
+    window.addEventListener("checkon_testers_updated", syncTester);
+    window.addEventListener("storage", syncTester);
+    return () => {
+      window.removeEventListener("checkon_testers_updated", syncTester);
+      window.removeEventListener("storage", syncTester);
+    };
+  }, [user]);
 
   useEffect(() => {
     // Initial sync with localStorage
@@ -73,7 +127,7 @@ export function useAuth() {
               (sbUser.user_metadata?.["nickname"] as string | undefined) ||
               (sbUser.user_metadata?.["full_name"] as string | undefined) ||
               sbUser.email?.split("@")[0] ||
-              "원장님",
+              "대표님",
             provider:
               sbUser.app_metadata?.["provider"] === "kakao"
                 ? "kakao"
@@ -110,7 +164,7 @@ export function useAuth() {
             const mappedUser: CheckOnUser = {
               uid: fbUser.uid,
               email: fbUser.email || "user@checkon.kr",
-              name: fbUser.displayName || fbUser.email?.split("@")[0] || "원장님",
+              name: fbUser.displayName || fbUser.email?.split("@")[0] || "대표님",
               provider: fbUser.providerData[0]?.providerId === "google.com" ? "google" : "email",
             };
             setUser(mappedUser);
@@ -156,7 +210,7 @@ export function useAuth() {
     const mapped: CheckOnUser = {
       uid: fbUser.uid,
       email: fbUser.email || "",
-      name: fbUser.displayName || "원장님",
+      name: fbUser.displayName || "대표님",
       provider: "google",
     };
     setUser(mapped);
@@ -180,7 +234,7 @@ export function useAuth() {
     const fallbackUser: CheckOnUser = {
       uid: `kakao-${Date.now()}`,
       email: "kakao_owner@checkon.kr",
-      name: "카카오 원장님",
+      name: "카카오 대표님",
       provider: "kakao",
     };
     setUser(fallbackUser);
@@ -210,7 +264,7 @@ export function useAuth() {
         const mapped: CheckOnUser = {
           uid: data.user?.id || `sb-${Date.now()}`,
           email,
-          name: username || email.split("@")[0] || "원장님",
+          name: username || email.split("@")[0] || "대표님",
           provider: "email",
         };
         setUser(mapped);
@@ -230,7 +284,7 @@ export function useAuth() {
         const mapped: CheckOnUser = {
           uid: cred.user.uid,
           email: cred.user.email || email,
-          name: username || email.split("@")[0] || "원장님",
+          name: username || email.split("@")[0] || "대표님",
           provider: "email",
         };
         setUser(mapped);
@@ -241,7 +295,7 @@ export function useAuth() {
         const fallbackUser: CheckOnUser = {
           uid: `local-${Date.now()}`,
           email,
-          name: username || email.split("@")[0] || "원장님",
+          name: username || email.split("@")[0] || "대표님",
           provider: "email",
         };
         setUser(fallbackUser);
@@ -259,7 +313,7 @@ export function useAuth() {
         const demoUser: CheckOnUser = {
           uid: "demo-owner-id",
           email: "owner@checkon.kr",
-          name: "원장님 (데모)",
+          name: "대표님 (데모)",
           provider: "demo",
         };
         setUser(demoUser);
@@ -279,7 +333,7 @@ export function useAuth() {
           name:
             (data.user.user_metadata?.["name"] as string | undefined) ||
             email.split("@")[0] ||
-            "원장님",
+            "대표님",
           provider: "email",
         };
         setUser(mapped);
@@ -292,7 +346,7 @@ export function useAuth() {
         const mapped: CheckOnUser = {
           uid: cred.user.uid,
           email: cred.user.email || email,
-          name: cred.user.displayName || email.split("@")[0] || "원장님",
+          name: cred.user.displayName || email.split("@")[0] || "대표님",
           provider: "email",
         };
         setUser(mapped);
@@ -303,7 +357,7 @@ export function useAuth() {
         const fallbackUser: CheckOnUser = {
           uid: `local-${Date.now()}`,
           email,
-          name: email.split("@")[0] || "원장님",
+          name: email.split("@")[0] || "대표님",
           provider: "email",
         };
         setUser(fallbackUser);
@@ -329,17 +383,20 @@ export function useAuth() {
   }, []);
 
   const isMaster = user?.email?.toLowerCase() === MASTER_ADMIN_EMAIL.toLowerCase();
+  const isApproved = isUserTesterApproved(user) || testerApproved;
 
   return {
     user,
     loading,
     isAuthenticated: !!user,
     isMaster,
+    isTesterApproved: isApproved,
     masterEmail: MASTER_ADMIN_EMAIL,
     loginWithGoogle,
     loginWithKakao,
     signUpWithEmail,
     loginWithEmail,
     logout,
+    setTesterApproved,
   };
 }

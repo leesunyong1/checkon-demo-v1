@@ -16,7 +16,7 @@ export async function POST(req: Request) {
     if (!apiKey) {
       console.warn("GEMINI_API_KEY is not set. Serving deterministic booking response.");
       return NextResponse.json(
-        getDeterministicBookingFallback(lastUserMessage, data.currentSummary),
+        getDeterministicBookingFallback(lastUserMessage, data.currentSummary, data.shopInfo),
       );
     }
 
@@ -26,7 +26,7 @@ export async function POST(req: Request) {
       parts: [{ text: (msg.content || "").trim().slice(0, 300) }],
     }));
 
-    const systemPrompt = buildSystemPrompt();
+    const systemPrompt = buildSystemPrompt(data.shopInfo);
     const requestBody = {
       contents,
       systemInstruction: {
@@ -38,10 +38,10 @@ export async function POST(req: Request) {
       },
     };
 
-    const primaryModel = process.env.GEMINI_MODEL || "gemini-flash-latest";
+    const primaryModel = process.env.GEMINI_MODEL || "gemini-3.1-flash-lite";
     const modelsToTry = Array.from(
       new Set(
-        [primaryModel, "gemini-flash-latest", "gemini-3.1-flash-lite", "gemini-3.6-flash"].filter(
+        [primaryModel, "gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.5-flash"].filter(
           Boolean,
         ),
       ),
@@ -56,6 +56,7 @@ export async function POST(req: Request) {
             "Content-Type": "application/json",
           },
           body: JSON.stringify(requestBody),
+          signal: AbortSignal.timeout(4000),
         });
 
         if (!response.ok) {
@@ -93,6 +94,7 @@ export async function POST(req: Request) {
             const parsed = JSON.parse(jsonStr) as Partial<BookingSummaryData>;
             parsedSummary = {
               customerName: parsed.customerName ?? data.currentSummary?.customerName,
+              customerPhone: parsed.customerPhone ?? data.currentSummary?.customerPhone,
               menuName: parsed.menuName ?? data.currentSummary?.menuName,
               addons: parsed.addons ?? data.currentSummary?.addons ?? [],
               date: parsed.date ?? data.currentSummary?.date,
@@ -119,7 +121,9 @@ export async function POST(req: Request) {
       }
     }
 
-    return NextResponse.json(getDeterministicBookingFallback(lastUserMessage, data.currentSummary));
+    return NextResponse.json(
+      getDeterministicBookingFallback(lastUserMessage, data.currentSummary, data.shopInfo),
+    );
   } catch (err) {
     console.error("Booking chat API error:", err);
     return NextResponse.json(

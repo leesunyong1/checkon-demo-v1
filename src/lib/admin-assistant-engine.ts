@@ -126,7 +126,7 @@ export function buildAdminFactSheet(): string {
 
 [오늘 예약 현황 (기준일: 9월 30일 화요일)]
 - 오늘 총 예약 건수: ${today.totalCount}건
-- 상태별 건수: 완료 ${today.byStatus.done}건, 원장 확인 필요 ${today.byStatus.ownerReview}건, 조율 완료 ${today.byStatus.coordinated}건, 조율 중 ${today.byStatus.coordinating}건, 취소(실패) ${today.byStatus.failed}건
+- 상태별 건수: 완료 ${today.byStatus.done}건, 확인필요 ${today.byStatus.ownerReview}건, 조율완료 ${today.byStatus.coordinated}건, 조율중 ${today.byStatus.coordinating}건, 취소/실패 ${today.byStatus.failed}건
 - 오늘 예약 시간순 목록:
 ${todayListStr}
 - 오늘 마지막 예약: ${today.lastReservation ? `${today.lastReservation.time} (${today.lastReservation.customer}님 - ${today.lastReservation.menu})` : "없음"}
@@ -135,7 +135,7 @@ ${todayListStr}
       ? today.needsReviewList
           .map(
             (r) =>
-              `${r.time} ${r.customer}님 (${r.menu}, ${r.price.toLocaleString()}원) - 사유: ${r.note || "원장 확인 필요"}`,
+              `${r.time} ${r.customer}님 (${r.menu}, ${r.price.toLocaleString()}원) - 사유: ${r.note || "확인필요"}`,
           )
           .join(", ")
       : "없음 (모두 처리됨)"

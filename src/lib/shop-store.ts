@@ -161,7 +161,7 @@ export const DEFAULT_SHOP_PROFILE: ShopProfile = {
   imageUrl: SAMPLE_STORE_IMAGES[0]?.url,
   instagram: "@momo_nail_official",
   menuItems: DEFAULT_MENU_ITEMS,
-  isRegistered: true,
+  isRegistered: false,
   hasEvent: true,
   eventTitle: "✨ 10월 첫 방문 10,000원 즉시 할인 & 영양 오일 증정",
   eventDescription: "체크온 전용 링크로 첫 예약 시 전 시술 10,000원 즉시 할인과 함께 시술 맞춤형 프리미엄 영양 오일을 무료로 증정해 드립니다.",
@@ -175,14 +175,34 @@ const RESERVATIONS_KEY = "checkon_customer_reservations";
 const EVENT_KEY = "checkon_shop_updated";
 export const RESERVATIONS_EVENT = "checkon_reservations_updated";
 
+export function getUserStorageKey(userUid?: string): string {
+  if (userUid) return `checkon_shop_profile_${userUid}`;
+  if (typeof window !== "undefined") {
+    try {
+      const rawUser = localStorage.getItem("checkon_auth_user");
+      if (rawUser) {
+        const u = JSON.parse(rawUser);
+        if (u?.uid) return `checkon_shop_profile_${u.uid}`;
+      }
+    } catch {}
+  }
+  return "checkon_shop_profile";
+}
+
 /**
- * 로컬 스토리지에서 매장 프로필 불러오기 (SSR 안전)
+ * 로컬 스토리지에서 매장 프로필 불러오기 (SSR 안전 & 계정별 분리)
  */
-export function getStoredShopProfile(): ShopProfile {
+export function getStoredShopProfile(userUid?: string): ShopProfile {
   if (typeof window === "undefined") return DEFAULT_SHOP_PROFILE;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_SHOP_PROFILE;
+    const key = getUserStorageKey(userUid);
+    const raw = localStorage.getItem(key);
+    if (!raw) {
+      return {
+        ...DEFAULT_SHOP_PROFILE,
+        isRegistered: false,
+      };
+    }
     const parsed = JSON.parse(raw);
     return {
       ...DEFAULT_SHOP_PROFILE,
@@ -190,7 +210,10 @@ export function getStoredShopProfile(): ShopProfile {
       menuItems: parsed.menuItems?.length ? parsed.menuItems : DEFAULT_MENU_ITEMS,
     };
   } catch {
-    return DEFAULT_SHOP_PROFILE;
+    return {
+      ...DEFAULT_SHOP_PROFILE,
+      isRegistered: false,
+    };
   }
 }
 
@@ -222,11 +245,11 @@ export function getShopBySlug(slug: string): ShopProfile {
       return DEFAULT_SHOP_PROFILE;
     }
 
-    // 4. Return shop with this slug based on current or default
+    // 4. Fallback for unspecified slug: use clean default profile with slug identifier
     return {
-      ...current,
+      ...DEFAULT_SHOP_PROFILE,
       slug,
-      name: current.name || `매장 (${slug})`,
+      name: `매장 (${slug})`,
     };
   } catch {
     return { ...DEFAULT_SHOP_PROFILE, slug };
@@ -234,20 +257,21 @@ export function getShopBySlug(slug: string): ShopProfile {
 }
 
 /**
- * 매장 프로필 저장 및 모든 컴포넌트에 즉시 이벤트 브로드캐스트
+ * 매장 프로필 저장 및 모든 컴포넌트에 즉시 이벤트 브로드캐스트 (계정별 분리 저장)
  */
-export function setStoredShopProfile(updates: Partial<ShopProfile>): ShopProfile {
+export function setStoredShopProfile(updates: Partial<ShopProfile>, userUid?: string): ShopProfile {
   if (typeof window === "undefined") {
     return { ...DEFAULT_SHOP_PROFILE, ...updates };
   }
   try {
-    const current = getStoredShopProfile();
+    const current = getStoredShopProfile(userUid);
     const updated: ShopProfile = {
       ...current,
       ...updates,
       updatedAt: new Date().toISOString(),
     };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+    const key = getUserStorageKey(userUid);
+    localStorage.setItem(key, JSON.stringify(updated));
 
     // Also persist to all shops dictionary by slug
     if (updated.slug) {
@@ -405,16 +429,16 @@ export function getShopMetadata(slug: string): ShopProfile {
 /**
  * 매장 프로필 상태 구독 React Hook
  */
-export function useShopProfile() {
+export function useShopProfile(explicitUid?: string) {
   const [shop, setShop] = useState<ShopProfile>(DEFAULT_SHOP_PROFILE);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
-    setShop(getStoredShopProfile());
+    setShop(getStoredShopProfile(explicitUid));
 
     const handleUpdate = () => {
-      setShop(getStoredShopProfile());
+      setShop(getStoredShopProfile(explicitUid));
     };
 
     window.addEventListener(EVENT_KEY, handleUpdate);
@@ -423,13 +447,13 @@ export function useShopProfile() {
       window.removeEventListener(EVENT_KEY, handleUpdate);
       window.removeEventListener("storage", handleUpdate);
     };
-  }, []);
+  }, [explicitUid]);
 
   const updateShop = useCallback((updates: Partial<ShopProfile>) => {
-    const result = setStoredShopProfile(updates);
+    const result = setStoredShopProfile(updates, explicitUid);
     setShop(result);
     return result;
-  }, []);
+  }, [explicitUid]);
 
   return {
     shop,
@@ -442,7 +466,11 @@ export function useShopProfile() {
  * 특정 슬러그에 해당하는 매장 정보 구독 React Hook
  */
 export function useShopBySlug(slug: string) {
-  const [shop, setShop] = useState<ShopProfile>(() => getShopBySlug(slug));
+  // Always initialize with deterministic baseline on both SSR and client first render
+  const [shop, setShop] = useState<ShopProfile>(() => ({
+    ...DEFAULT_SHOP_PROFILE,
+    slug,
+  }));
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {

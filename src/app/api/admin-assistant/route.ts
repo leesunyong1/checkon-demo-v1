@@ -45,10 +45,10 @@ export async function POST(req: Request) {
         },
       };
 
-      const primaryModel = process.env.GEMINI_MODEL || "gemini-flash-latest";
+      const primaryModel = process.env.GEMINI_MODEL || "gemini-3.1-flash-lite";
       const modelsToTry = Array.from(
         new Set(
-          [primaryModel, "gemini-flash-latest", "gemini-3.1-flash-lite", "gemini-3.6-flash"].filter(
+          [primaryModel, "gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.5-flash"].filter(
             Boolean,
           ),
         ),
@@ -63,6 +63,7 @@ export async function POST(req: Request) {
               "Content-Type": "application/json",
             },
             body: JSON.stringify(requestBody),
+            signal: AbortSignal.timeout(4000),
           });
 
           if (!response.ok) {

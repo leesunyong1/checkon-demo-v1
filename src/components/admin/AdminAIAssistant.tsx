@@ -21,7 +21,7 @@ const INITIAL_MESSAGES: AdminChatMessage[] = [
     id: "init-1",
     role: "assistant",
     content:
-      "안녕하세요, 원장님! 체크온 매장 전담 AI 비서입니다.\n\n오늘의 예약 건수, 시간순 일정, 확인이 필요한 예약, 취소 고객, 빈 시간 등 매장 운영 현황에 대해 무엇이든 편하게 물어보세요.",
+      "안녕하세요, 대표님! 체크온 매장 전담 AI 비서입니다.\n\n오늘의 예약 건수, 시간순 일정, 확인이 필요한 예약, 취소 고객, 빈 시간 등 매장 운영 현황에 대해 무엇이든 편하게 물어보세요.",
     timestamp: "방금 전",
   },
 ];
@@ -300,7 +300,7 @@ export function AdminAIAssistant() {
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
             disabled={isLoading}
-            placeholder="원장님, 궁금하신 매장 현황을 물어보세요 (예: 오늘 예약 몇 건이야?)"
+            placeholder="대표님, 궁금하신 매장 현황을 물어보세요 (예: 오늘 예약 몇 건이야?)"
             className="flex-1 h-12 rounded-xl border border-[#E5E7EB] dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/80 px-4 text-sm text-[#111111] dark:text-zinc-100 placeholder:text-[#9CA3AF] dark:placeholder:text-zinc-500 focus:border-[#10B981] focus:bg-white dark:focus:bg-zinc-800 focus:outline-none transition-colors"
           />
           <Button

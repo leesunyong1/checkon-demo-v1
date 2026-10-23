@@ -37,7 +37,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const { user, loading, logout, isMaster } = useAuth();
-  const { shop } = useShopProfile();
+  const { shop } = useShopProfile(user?.uid);
   const router = useRouter();
   const pathname = usePathname();
 
@@ -142,7 +142,19 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               <Store className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
               <span className="truncate text-xs font-semibold text-white">{shop.name}</span>
             </div>
-            <span className="flex h-2 w-2 rounded-full bg-emerald-400 animate-pulse shrink-0" title="실시간 AI 예약 연동 중" />
+            {shop.isRegistered ? (
+              <span className="flex items-center gap-1 text-[0.625rem] text-emerald-400 font-bold shrink-0">
+                <span className="flex h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span>연동 중</span>
+              </span>
+            ) : (
+              <Link
+                href="/register-shop"
+                className="text-[0.625rem] text-amber-300 hover:text-white font-bold bg-amber-400/20 px-1.5 py-0.5 rounded border border-amber-400/30 transition-colors shrink-0"
+              >
+                매장 등록 →
+              </Link>
+            )}
           </div>
           <div className="flex items-center justify-between gap-1.5 rounded-xl bg-black/50 px-2.5 py-1.5 border border-white/10">
             <span className="truncate font-mono text-[0.6875rem] text-emerald-400">
@@ -209,7 +221,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
-                <p className="truncate text-xs font-semibold text-white">{user.name}</p>
+                <p className="truncate text-xs font-semibold text-white">환영합니다</p>
                 {isMaster && (
                   <span className="shrink-0 rounded bg-amber-400/20 px-1 py-0.2 text-[0.625rem] font-bold text-amber-300 ring-1 ring-amber-400/30">
                     마스터

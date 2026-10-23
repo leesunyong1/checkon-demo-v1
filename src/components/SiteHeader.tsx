@@ -80,7 +80,7 @@ export function SiteHeader() {
 
             {/* 매장 등록하기 CTA Button */}
             <Link
-              href="/register-shop"
+              href={mounted && !user ? "/login?redirect=/register-shop" : "/register-shop"}
               className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-emerald-600 px-4 text-[0.8125rem] font-semibold text-white shadow-xs transition-all duration-200 ease-out hover:scale-[1.04] active:scale-[0.98] hover:bg-emerald-500 hover:shadow-emerald-500/20"
             >
               <Store className="h-3.5 w-3.5" />
@@ -142,7 +142,7 @@ export function SiteHeader() {
           <div className="mt-3 space-y-1.5">
             {/* 매장 등록하기 Primary Mobile Button */}
             <Link
-              href="/register-shop"
+              href={mounted && !user ? "/login?redirect=/register-shop" : "/register-shop"}
               onClick={() => setOpen(false)}
               className="flex items-center justify-between py-3 px-3.5 rounded-xl bg-emerald-600 text-white font-semibold text-sm shadow-xs mb-2 transition-transform active:scale-[0.98]"
             >

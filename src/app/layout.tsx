@@ -6,36 +6,80 @@ import { Providers } from "./providers";
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  themeColor: "#10B981",
 };
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://checkon.kr"),
   title: {
-    template: "%s — CheckOn",
-    default: "CheckOn — 예약이 필요한 모든 순간, 체크온",
+    template: "%s | 체크온 (CheckOn)",
+    default: "체크온 (CheckOn) — 24시간 실시간 AI 예약 조율 파트너",
   },
   description:
-    "고객 문의부터 예약 조건 조율까지, 사장님의 전문 파트너 CheckOn입니다. 1인샵을 위한 스마트 예약 관리 솔루션.",
+    "고객 문의부터 실시간 예약 조건 조율까지, 24시간 잠들지 않는 대표님의 1인샵 AI 예약 관리 파트너 CheckOn입니다. 노쇼 방지 예약금 관리와 매장 전용 예약 링크 제공.",
+  applicationName: "체크온 (CheckOn)",
+  authors: [{ name: "체크온 (CheckOn)", url: "https://checkon.kr" }],
+  creator: "체크온 (CheckOn)",
+  publisher: "체크온 (CheckOn)",
+  keywords: [
+    "체크온",
+    "CheckOn",
+    "1인샵 예약관리",
+    "뷰티샵 예약",
+    "네일샵 예약",
+    "헤어살롱 예약",
+    "AI 예약 비서",
+    "실시간 예약 조율",
+    "노쇼 방지",
+    "예약금 자동 안내",
+  ],
   openGraph: {
-    title: "CheckOn — 예약이 필요한 모든 순간, 체크온",
-    description: "고객 문의부터 예약 조건 조율까지, 사장님의 전문 파트너 CheckOn입니다.",
-    type: "website",
+    title: "체크온 (CheckOn) — 24시간 실시간 AI 예약 조율 파트너",
+    description:
+      "고객 문의부터 실시간 예약 조건 조율까지, 24시간 잠들지 않는 대표님의 1인샵 AI 예약 파트너 CheckOn입니다.",
+    url: "https://checkon.kr",
+    siteName: "체크온 (CheckOn)",
+    images: [
+      {
+        url: "/checkon-logo.png",
+        width: 1024,
+        height: 1024,
+        alt: "체크온 (CheckOn) 공식 로고",
+      },
+    ],
     locale: "ko_KR",
-    siteName: "CheckOn",
+    type: "website",
   },
   twitter: {
-    card: "summary_large_image",
-    title: "CheckOn — 예약이 필요한 모든 순간, 체크온",
-    description: "고객 문의부터 예약 조건 조율까지, 사장님의 전문 파트너 CheckOn입니다.",
+    card: "summary",
+    title: "체크온 (CheckOn) — 24시간 실시간 AI 예약 조율 파트너",
+    description:
+      "고객 문의부터 실시간 예약 조건 조율까지, 24시간 잠들지 않는 대표님의 1인샵 AI 예약 파트너 CheckOn입니다.",
+    images: ["/checkon-logo.png"],
   },
   icons: {
-    icon: "/favicon.ico",
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/favicon-32x32.png", type: "image/png", sizes: "32x32" },
+      { url: "/favicon-16x16.png", type: "image/png", sizes: "16x16" },
+      { url: "/icon.png", type: "image/png", sizes: "512x512" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: [
+      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
   },
+  manifest: "/manifest.json",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ko" suppressHydrationWarning>
       <head>
+        <link rel="icon" href="/favicon.ico" sizes="any" />
+        <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+        <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+        <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link

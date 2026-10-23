@@ -10,6 +10,7 @@ import {
   ArrowRight,
   ShieldCheck,
   ChevronDown,
+  Sparkles,
 } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -106,11 +107,11 @@ export default function Home() {
 
                 <div className="mt-8 sm:mt-10 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-3.5">
                   <Link
-                    href="/register-shop"
+                    href="/beta"
                     className="inline-flex h-12 sm:h-13 w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-emerald-600 hover:bg-emerald-500 px-7 text-[0.9375rem] font-bold text-white transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] shadow-md hover:shadow-emerald-500/25 cursor-pointer"
                   >
-                    <Store className="h-4 w-4" />
-                    <span>3분 내 매장 등록하기</span>
+                    <Sparkles className="h-4 w-4" />
+                    <span>베타테스터 모집</span>
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                   <Link

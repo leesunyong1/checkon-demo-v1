@@ -5,28 +5,19 @@ import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { formatPrice, menuItems } from "@/lib/demo-data";
-import { subscribeBetaApplicants, type BetaApplicant } from "@/lib/beta-applicants";
-import { useAuth } from "@/lib/auth-store";
 import {
-  Users,
-  Phone,
-  Copy,
-  Cloud,
-  ShieldCheck,
   CreditCard,
   Check,
   Info,
+  Copy,
+  Store,
+  ExternalLink,
+  Gift,
   FileText,
   MessageSquare,
-  Sparkles,
-  Store,
-  Globe,
-  MapPin,
-  ExternalLink,
-  Share2,
-  Gift,
 } from "lucide-react";
 import { useShopProfile, sanitizeShopSlug, getShopBookingUrl } from "@/lib/shop-store";
+import { useAuth } from "@/lib/auth-store";
 
 interface DepositSettings {
   enabled: boolean;
@@ -83,13 +74,10 @@ function Field({
 }
 
 export default function Settings() {
-  const { isMaster, masterEmail } = useAuth();
-  const { shop, updateShop } = useShopProfile();
+  const { user } = useAuth();
+  const { shop, updateShop } = useShopProfile(user?.uid);
   const [closedDay, setClosedDay] = useState("일");
   const [saved, setSaved] = useState(false);
-  const [applicants, setApplicants] = useState<BetaApplicant[]>([]);
-  const [isLiveFromFirestore, setIsLiveFromFirestore] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [shopLinkCopied, setShopLinkCopied] = useState(false);
 
   // 이달의 스페셜 이벤트 설정
@@ -129,7 +117,8 @@ export default function Settings() {
   // Load saved settings from localStorage
   useEffect(() => {
     try {
-      const stored = localStorage.getItem("checkon_deposit_settings");
+      const userKey = user?.uid ? `checkon_deposit_settings_${user.uid}` : "checkon_deposit_settings";
+      const stored = localStorage.getItem(userKey) || localStorage.getItem("checkon_deposit_settings");
       if (stored) {
         const parsed = JSON.parse(stored);
         if (typeof parsed.enabled === "boolean") setDepositEnabled(parsed.enabled);
@@ -141,7 +130,7 @@ export default function Settings() {
     } catch {
       // ignore
     }
-  }, []);
+  }, [user]);
 
   const handleApplyTemplate = (tpl: typeof DEPOSIT_TEMPLATES[0]) => {
     setDepositAmount(tpl.amount);
@@ -161,6 +150,9 @@ export default function Settings() {
         message: depositMessage,
       };
       localStorage.setItem("checkon_deposit_settings", JSON.stringify(payload));
+      if (user?.uid) {
+        localStorage.setItem(`checkon_deposit_settings_${user.uid}`, JSON.stringify(payload));
+      }
     } catch {
       // ignore
     }
@@ -176,22 +168,6 @@ export default function Settings() {
     setSaved(true);
     toast.success("매장 규칙 및 이달의 이벤트 설정이 저장되었습니다.");
     setTimeout(() => setSaved(false), 2500);
-  };
-
-  useEffect(() => {
-    const unsubscribe = subscribeBetaApplicants((list, fromDb) => {
-      setApplicants(list);
-      setIsLiveFromFirestore(fromDb);
-    });
-    return () => unsubscribe();
-  }, []);
-
-  const handleCopyApplicants = () => {
-    if (applicants.length === 0) return;
-    const text = JSON.stringify(applicants, null, 2);
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
   };
 
   return (
@@ -561,120 +537,6 @@ export default function Settings() {
             </li>
           ))}
         </ul>
-      </div>
-
-      {/* Beta Applicants Monitoring Section */}
-      <div className="rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 sm:p-7 shadow-2xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#E5E7EB] dark:border-zinc-800 pb-3 gap-2">
-          <div className="flex items-center gap-2">
-            <Users className="h-4 w-4 text-[#10B981]" />
-            <h2 className="text-base font-bold text-[#111111] dark:text-zinc-100">
-              1기 베타테스터 신청 접수 현황
-            </h2>
-            <span className="rounded-full bg-emerald-100 dark:bg-emerald-950/60 px-2 py-0.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-              {applicants.length}명
-            </span>
-
-            {isLiveFromFirestore ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 text-[0.625rem] font-semibold text-emerald-700 dark:text-emerald-400">
-                <Cloud className="h-3 w-3" />
-                실시간 연동
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-[0.625rem] font-medium text-subtle">
-                로컬 캐시
-              </span>
-            )}
-          </div>
-
-          {applicants.length > 0 && (
-            <button
-              type="button"
-              onClick={handleCopyApplicants}
-              className="flex items-center gap-1.5 text-xs text-[#6B7280] dark:text-zinc-400 hover:text-[#111111] dark:hover:text-white cursor-pointer"
-            >
-              <Copy className="h-3.5 w-3.5" />
-              <span>{copied ? "클립보드 복사됨!" : "JSON 복사"}</span>
-            </button>
-          )}
-        </div>
-
-        {/* Master Account Status Banner */}
-        <div className="rounded-xl border border-amber-200/80 dark:border-amber-900/50 bg-amber-50/70 dark:bg-amber-950/20 p-3 text-xs leading-relaxed">
-          <div className="flex items-center gap-2 font-bold text-amber-900 dark:text-amber-300">
-            <ShieldCheck className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-            <span>마스터 관리자: {masterEmail}</span>
-            {isMaster && (
-              <span className="rounded bg-amber-200/80 dark:bg-amber-800/60 px-1.5 py-0.5 text-[0.625rem] font-bold text-amber-950 dark:text-amber-200">
-                인증됨 ✓
-              </span>
-            )}
-          </div>
-          <p className="mt-1 text-[0.6875rem] text-amber-800/80 dark:text-amber-300/80">
-            신규 신청서가 접수되면 안전하게 보관되며, 마스터 이메일({masterEmail})로 알림이
-            관리됩니다.
-          </p>
-        </div>
-
-        {applicants.length === 0 ? (
-          <div className="py-8 text-center text-xs text-[#6B7280] dark:text-zinc-400 space-y-1">
-            <p className="font-medium">아직 접수된 베타테스터 신청 내역이 없습니다.</p>
-            <p className="text-[0.6875rem] text-[#9CA3AF]">
-              고객용 사이트의 [베타테스터 모집] 페이지에서 원장님 신청서가 제출되면 이곳에 즉시
-              실시간으로 누적됩니다.
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {applicants.map((app) => (
-              <div
-                key={app.id}
-                className="rounded-xl border border-border/80 bg-zinc-50/60 dark:bg-zinc-800/40 p-4 space-y-2 text-xs"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-sm text-[#111111] dark:text-white">
-                      {app.name}
-                    </span>
-                    <span className="rounded bg-zinc-200 dark:bg-zinc-700 px-2 py-0.5 text-[0.6875rem] font-medium text-body">
-                      {app.industry}
-                    </span>
-                    <span className="rounded bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 text-[0.6875rem] font-medium text-emerald-700 dark:text-emerald-400">
-                      {app.operationType}
-                    </span>
-                    {app.region && (
-                      <span className="text-subtle text-[0.6875rem]">{app.region}</span>
-                    )}
-                  </div>
-                  <span className="text-[0.6875rem] text-subtle">
-                    {new Date(app.createdAt).toLocaleString("ko-KR", {
-                      month: "2-digit",
-                      day: "2-digit",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-3 text-body font-medium">
-                  <span className="flex items-center gap-1">
-                    <Phone className="h-3 w-3 text-emerald-600" />
-                    <span>
-                      {app.contactMethod}: {app.contactInfo}
-                    </span>
-                  </span>
-                  {app.bookingMethods?.length > 0 && (
-                    <span className="text-subtle">현재 방식: {app.bookingMethods.join(", ")}</span>
-                  )}
-                </div>
-
-                <div className="rounded-lg bg-white dark:bg-zinc-900 p-2.5 text-body text-[0.6875rem] leading-relaxed border border-border/50">
-                  <strong className="text-foreground">고민/업무:</strong> {app.painPoint}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
 
       {/* Monthly Event & Promotion Section */}

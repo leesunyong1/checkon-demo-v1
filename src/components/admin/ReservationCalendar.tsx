@@ -473,7 +473,7 @@ export function ReservationCalendar({
                         {hasReview && (
                           <span
                             className="flex h-4 w-4 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-400 text-[0.625rem] font-bold"
-                            title="원장 확인 필요 예약 존재"
+                            title="확인필요 예약 존재"
                           >
                             !
                           </span>
@@ -794,11 +794,11 @@ export function ReservationCalendar({
                         }}
                         className="rounded-lg border border-border bg-white dark:bg-zinc-800 px-2 py-1 text-[0.6875rem] font-medium text-body hover:border-zinc-400 cursor-pointer"
                       >
-                        <option value="owner-review">원장 확인 필요</option>
-                        <option value="coordinated">조율 완료</option>
-                        <option value="ai-coordinating">조율 중</option>
-                        <option value="done">예약 완료</option>
-                        <option value="failed">예약 실패</option>
+                        <option value="owner-review">확인필요</option>
+                        <option value="coordinated">조율완료</option>
+                        <option value="ai-coordinating">조율중</option>
+                        <option value="done">완료</option>
+                        <option value="failed">취소/실패</option>
                       </select>
                     </div>
                   </div>

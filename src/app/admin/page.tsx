@@ -23,6 +23,7 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/StatusPill";
+import { useAuth } from "@/lib/auth-store";
 import { useShopProfile, getShopBookingUrl, getCustomerBookings, RESERVATIONS_EVENT } from "@/lib/shop-store";
 import {
   todayReservations,
@@ -50,7 +51,7 @@ const recentInquiries = [
     customer: "허수진",
     preview: "젤네일 + 제거 가능한가요?",
     time: "10:18",
-    status: "조율 중",
+    status: "조율중",
     statusType: "coordinating",
     avatar: "허",
   },
@@ -59,7 +60,7 @@ const recentInquiries = [
     customer: "박서연",
     preview: "5시에 예약 가능한가요?",
     time: "10:12",
-    status: "확인 필요",
+    status: "확인필요",
     statusType: "review",
     avatar: "박",
   },
@@ -68,24 +69,64 @@ const recentInquiries = [
     customer: "정하은",
     preview: "첫 방문 할인 되나요?",
     time: "10:05",
-    status: "대기 중",
+    status: "대기중",
     statusType: "idle",
     avatar: "정",
   },
 ];
 
+// 3단계 시간대별 감성 멘트 생성 함수
+function getDynamicGreeting(shopName: string, isRegistered: boolean) {
+  const hour = new Date().getHours();
+
+  // 1. 아침 오픈 (06:00 ~ 11:59)
+  if (hour >= 6 && hour < 12) {
+    return {
+      title: isRegistered ? `좋은 아침입니다, ${shopName} 대표님! ☀️` : "좋은 아침입니다, 대표님! ☀️",
+      subtitle: "오늘도 활기찬 하루 시작하세요. 고객 예약과 문의는 체크온 AI가 꼼꼼히 챙길게요!",
+      badge: "오전 오픈 준비 중",
+      timeLabel: "아침 오픈",
+    };
+  }
+
+  // 2. 점심 & 오후 (12:00 ~ 17:59)
+  if (hour >= 12 && hour < 18) {
+    return {
+      title: isRegistered ? `${shopName} 대표님, 맛있는 점심 식사는 챙기셨나요? ☕` : "대표님, 맛있는 점심 식사는 챙기셨나요? ☕",
+      subtitle: "바쁜 시술 중에도 물 한 잔, 커피 한 잔의 여유 잊지 마세요. 스케줄 조율은 체크온에 맡겨두세요!",
+      badge: "오후 시술 집중 시간",
+      timeLabel: "점심 & 오후",
+    };
+  }
+
+  // 3. 저녁 마감 & 심야 (18:00 ~ 05:59)
+  return {
+    title: isRegistered ? `오늘 하루도 정말 고생 많으셨어요, ${shopName} 대표님 🌙` : "오늘 하루도 정말 고생 많으셨어요, 대표님 🌙",
+    subtitle: "오늘도 쉼 없이 달려오시느라 수고하셨습니다. 편안한 밤 되세요. 야간 예약은 AI가 밤새 지킵니다!",
+    badge: "영업 마감 · 24시간 AI 자동응대",
+    timeLabel: "저녁 마감 & 심야",
+  };
+}
+
 export default function Overview() {
-  const [todayList, setTodayList] = useState<Reservation[]>(todayReservations);
+  const { user, isTesterApproved, isMaster, setTesterApproved } = useAuth();
+  const { shop } = useShopProfile(user?.uid);
+  const isRegistered = !!shop.isRegistered;
+
+  const [todayList, setTodayList] = useState<Reservation[]>([]);
   const [scheduleFilter, setScheduleFilter] = useState<"all" | "memo" | "owner-review">("all");
   const [confirmed, setConfirmed] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
-  const { shop } = useShopProfile();
 
-  // Sync today's reservations with newly booked customer reservations
+  // Sync today's reservations: 매장 등록 시 실제 고객 예약만 연동, 미등록 시 이해를 돕기 위한 예시 데이터 표시
   useEffect(() => {
     const sync = () => {
       const customerList = getCustomerBookings();
-      setTodayList([...customerList, ...todayReservations]);
+      if (isRegistered) {
+        setTodayList(customerList);
+      } else {
+        setTodayList(todayReservations);
+      }
     };
     sync();
     window.addEventListener(RESERVATIONS_EVENT, sync);
@@ -94,7 +135,9 @@ export default function Overview() {
       window.removeEventListener(RESERVATIONS_EVENT, sync);
       window.removeEventListener("storage", sync);
     };
-  }, []);
+  }, [isRegistered]);
+
+  const greeting = getDynamicGreeting(shop.name, isRegistered);
 
   const handleCopyShopLink = () => {
     navigator.clipboard.writeText(getShopBookingUrl(shop.slug));
@@ -114,7 +157,7 @@ export default function Overview() {
           ? {
               ...item,
               status: "done",
-              note: item.note ? `${item.note} (원장 승인 완료)` : "원장 승인 완료",
+              note: item.note ? `${item.note} (대표님 승인 완료)` : "대표님 승인 완료",
             }
           : item
       )
@@ -130,80 +173,152 @@ export default function Overview() {
 
   return (
     <div className="space-y-8 animate-in fade-in duration-300">
-      {/* Top Welcome Header */}
+      {/* Top Welcome Header with 3-Stage Dynamic Greeting */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-[#E5E7EB] dark:border-zinc-800 pb-6">
         <div>
+          <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 px-2.5 py-0.5 text-[0.6875rem] font-bold text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60">
+              {greeting.badge}
+            </span>
+            <span className="text-xs text-zinc-400">·</span>
+            <span className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">
+              {isRegistered ? shop.name : "체크온 체험 예시"}
+            </span>
+            {!isRegistered && (
+              <span className="text-[0.625rem] font-bold bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 px-2 py-0.5 rounded-full border border-zinc-200 dark:border-zinc-700">
+                예시 대시보드
+              </span>
+            )}
+          </div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111111] dark:text-white">
-            안녕하세요, 원장님
+            {greeting.title}
           </h1>
-          <p className="mt-1 text-sm text-[#6B7280] dark:text-zinc-400">오늘도 수고 많으셨어요.</p>
+          <p className="mt-1 text-sm text-[#6B7280] dark:text-zinc-400">{greeting.subtitle}</p>
         </div>
 
-        <Link
-          href="/admin/reservations"
-          className="flex items-center gap-2 self-start rounded-full border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] px-4 py-2 text-xs font-semibold text-[#374151] dark:text-zinc-300 shadow-2xs hover:border-[#10B981] hover:text-[#10B981] hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer"
-        >
-          <Calendar className="h-3.5 w-3.5 text-[#10B981]" />
-          <span>오늘의 예약 2026.09.30 (화) · 캘린더 보기 →</span>
-        </Link>
+        <div className="flex items-center gap-2 self-start flex-wrap">
+          <Link
+            href="/admin/reservations"
+            className="flex items-center gap-2 rounded-full border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] px-4 py-2 text-xs font-semibold text-[#374151] dark:text-zinc-300 shadow-2xs hover:border-[#10B981] hover:text-[#10B981] hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer"
+          >
+            <Calendar className="h-3.5 w-3.5 text-[#10B981]" />
+            <span>예약 캘린더 보기 →</span>
+          </Link>
+        </div>
       </div>
 
-      {/* Unique Shop Booking Link Banner */}
-      <div className="relative overflow-hidden rounded-2xl border border-emerald-500/25 bg-gradient-to-r from-emerald-500/10 via-emerald-500/[0.04] to-transparent p-5 sm:p-6 dark:border-emerald-500/25 dark:bg-emerald-950/20 shadow-xs">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2">
-              <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="text-xs font-bold text-emerald-800 dark:text-emerald-400 tracking-wide">
-                실시간 24시간 AI 예약 연동 중
+      {/* Unregistered State: Tester Approval & Onboarding Guidance */}
+      {!isRegistered && (
+        <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 sm:p-6 shadow-2xs space-y-3 animate-in fade-in duration-300">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start sm:items-center gap-3.5">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                {isTesterApproved ? <Sparkles className="h-5 w-5 text-emerald-600 dark:text-emerald-400" /> : <AlertCircle className="h-5 w-5" />}
               </span>
-              <span className="text-xs text-[#9CA3AF] dark:text-zinc-500">·</span>
-              <div className="flex items-center gap-1 text-xs font-semibold text-[#111111] dark:text-zinc-200">
-                <Store className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                <span>{shop.name}</span>
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                    {isTesterApproved ? "🎉 베타 테스터 승인이 완료되었습니다!" : "🔒 1기 베타 테스터 승인 대기 중"}
+                  </span>
+                  <span className={`text-[0.6875rem] rounded-full px-2 py-0.5 font-bold ${
+                    isTesterApproved
+                      ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300"
+                      : "bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300"
+                  }`}>
+                    {isTesterApproved ? "매장 등록 가능" : "체험 예시 화면 표시 중"}
+                  </span>
+                </div>
+                <p className="text-xs text-[#6B7280] dark:text-zinc-400 leading-relaxed">
+                  {isTesterApproved
+                    ? "대표님 매장의 기본 정보와 시술 메뉴를 등록하시면, 우리 매장 전용 24시간 실시간 AI 예약 링크가 생성됩니다."
+                    : "현재 화면은 체크온 기능 이해를 돕기 위한 예시 화면입니다. 관리자 승인 후 내 매장 등록 및 실시간 24시간 AI 연동이 활성화됩니다."}
+                </p>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 pt-0.5">
-              <span className="text-sm font-semibold text-[#111111] dark:text-white">
-                내 매장 고유 예약 링크:
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-white dark:bg-zinc-900 px-3 py-1 font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400 border border-emerald-300/60 dark:border-emerald-800/60 shadow-2xs">
-                checkon.kr/{shop.slug}
-              </span>
+            <div className="flex items-center gap-2 shrink-0">
+              {isTesterApproved ? (
+                <Link
+                  href="/register-shop"
+                  className="rounded-xl bg-[#111111] dark:bg-white text-white dark:text-zinc-900 px-4 py-2.5 text-xs font-bold shadow-xs hover:scale-[1.02] active:scale-95 transition-all"
+                >
+                  내 매장 등록하기 →
+                </Link>
+              ) : isMaster && user ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTesterApproved(user.email, true);
+                    toast.success(`${user.email} 계정이 테스터로 승인되었습니다.`);
+                  }}
+                  className="rounded-xl bg-amber-600 hover:bg-amber-500 text-white px-3.5 py-2 text-xs font-bold shadow-xs cursor-pointer transition-all active:scale-95"
+                >
+                  ⚡ 관리자: 테스터 승인 처리
+                </button>
+              ) : null}
             </div>
-
-            <p className="text-xs text-[#6B7280] dark:text-zinc-400 leading-relaxed">
-              인스타그램 프로필이나 카카오톡 채널에 이 링크를 넣으면 고객이 AI와 1:1로 실시간 예약을 진행합니다.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 shrink-0 pt-1 sm:pt-0">
-            <button
-              type="button"
-              onClick={handleCopyShopLink}
-              className="flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 text-xs font-bold shadow-xs transition-all active:scale-95 cursor-pointer"
-            >
-              {linkCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-              <span>{linkCopied ? "복사 완료 ✓" : "예약 링크 복사"}</span>
-            </button>
-            <Link
-              href={`/${shop.slug}`}
-              target="_blank"
-              className="flex items-center gap-1.5 rounded-xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-emerald-500/60 text-xs font-semibold text-[#374151] dark:text-zinc-200 px-3.5 py-2.5 shadow-2xs transition-all hover:bg-zinc-50 dark:hover:bg-zinc-800 cursor-pointer"
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-              <span>고객 화면 열기</span>
-            </Link>
-            <Link
-              href="/admin/settings"
-              className="flex items-center gap-1 rounded-xl text-xs font-semibold text-[#6B7280] hover:text-[#111111] dark:text-zinc-400 dark:hover:text-white px-2.5 py-2.5 transition-colors"
-            >
-              <span>매장 정보 수정 →</span>
-            </Link>
           </div>
         </div>
-      </div>
+      )}
+
+      {/* Registered State: Unique Shop Booking Link Banner */}
+      {isRegistered && (
+        <div className="relative overflow-hidden rounded-2xl border border-emerald-500/25 bg-gradient-to-r from-emerald-500/10 via-emerald-500/[0.04] to-transparent p-5 sm:p-6 dark:border-emerald-500/25 dark:bg-emerald-950/20 shadow-xs">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2">
+                <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="text-xs font-bold text-emerald-800 dark:text-emerald-400 tracking-wide">
+                  실시간 24시간 AI 예약 연동 중
+                </span>
+                <span className="text-xs text-[#9CA3AF] dark:text-zinc-500">·</span>
+                <div className="flex items-center gap-1 text-xs font-semibold text-[#111111] dark:text-zinc-200">
+                  <Store className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <span>{shop.name}</span>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                <span className="text-sm font-semibold text-[#111111] dark:text-white">
+                  내 매장 고유 예약 링크:
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-lg bg-white dark:bg-zinc-900 px-3 py-1 font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400 border border-emerald-300/60 dark:border-emerald-800/60 shadow-2xs">
+                  checkon.kr/{shop.slug}
+                </span>
+              </div>
+
+              <p className="text-xs text-[#6B7280] dark:text-zinc-400 leading-relaxed">
+                인스타그램 프로필이나 카카오톡 채널에 이 링크를 넣으면 고객이 AI와 1:1로 실시간 예약을 진행합니다.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0 pt-1 sm:pt-0">
+              <button
+                type="button"
+                onClick={handleCopyShopLink}
+                className="flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 text-xs font-bold shadow-xs transition-all active:scale-95 cursor-pointer"
+              >
+                {linkCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                <span>{linkCopied ? "복사 완료 ✓" : "예약 링크 복사"}</span>
+              </button>
+              <Link
+                href={`/${shop.slug}`}
+                target="_blank"
+                className="flex items-center gap-1.5 rounded-xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-emerald-500/60 text-xs font-semibold text-[#374151] dark:text-zinc-200 px-3.5 py-2.5 shadow-2xs transition-all hover:bg-zinc-50 dark:hover:bg-zinc-800 cursor-pointer"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                <span>고객 화면 열기</span>
+              </Link>
+              <Link
+                href="/admin/settings"
+                className="flex items-center gap-1 rounded-xl text-xs font-semibold text-[#6B7280] hover:text-[#111111] dark:text-zinc-400 dark:hover:text-white px-2.5 py-2.5 transition-colors"
+              >
+                <span>매장 정보 수정 →</span>
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 3 Metric Stat Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-6">
@@ -264,7 +379,7 @@ export default function Overview() {
               {needsOwner}건
             </p>
             <p className="mt-2 flex items-center justify-between text-xs text-[#6B7280] dark:text-zinc-400">
-              <span>원장님 확인 대기</span>
+              <span>대표님 확인 대기</span>
               <span className="font-medium text-amber-600 dark:text-amber-400">바로 확인 →</span>
             </p>
           </div>
@@ -472,9 +587,49 @@ export default function Overview() {
           })}
 
           {filteredSchedule.length === 0 && (
-            <div className="py-10 text-center text-xs text-zinc-500">
-              해당 필터 조건에 맞는 예약이 없습니다.
-            </div>
+            todayList.length === 0 && isRegistered ? (
+              <div className="rounded-2xl border border-dashed border-emerald-500/30 bg-emerald-50/40 dark:bg-emerald-950/20 p-8 text-center space-y-4 my-2">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400 shadow-2xs">
+                  <Store className="h-7 w-7" />
+                </div>
+                <div className="max-w-md mx-auto space-y-1.5">
+                  <h3 className="text-base font-bold text-[#111111] dark:text-white">
+                    🎉 {shop.name} 대표님, 첫 예약 받을 준비가 완료되었습니다!
+                  </h3>
+                  <p className="text-xs text-[#6B7280] dark:text-zinc-400 leading-relaxed">
+                    아직 접수된 오늘 예약이 없습니다. 대표님의 고유 예약 링크를 복사하여 인스타그램 프로필이나 카카오톡 채널에 등록해 보세요. 고객이 AI와 나눈 예약이 이곳에 실시간으로 연동됩니다.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+                  <button
+                    type="button"
+                    onClick={handleCopyShopLink}
+                    className="flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 text-xs font-bold shadow-xs transition-all active:scale-95 cursor-pointer"
+                  >
+                    {linkCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                    <span>{linkCopied ? "예약 링크 복사 완료 ✓" : "내 예약 링크 복사"}</span>
+                  </button>
+                  <Link
+                    href={`/${shop.slug}`}
+                    target="_blank"
+                    className="flex items-center gap-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 hover:border-emerald-500/60 px-4 py-2.5 text-xs font-semibold shadow-2xs transition-all cursor-pointer"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    <span>고객 예약 화면 열기</span>
+                  </Link>
+                  <Link
+                    href="/admin/settings"
+                    className="flex items-center gap-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 hover:border-emerald-500/60 px-4 py-2.5 text-xs font-semibold shadow-2xs transition-all cursor-pointer"
+                  >
+                    <span>매장 규칙 설정 →</span>
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <div className="py-10 text-center text-xs text-zinc-500">
+                해당 필터 조건에 맞는 예약이 없습니다.
+              </div>
+            )
           )}
         </div>
       </div>
@@ -556,7 +711,7 @@ export default function Overview() {
                   <AlertCircle className="h-4 w-4" />
                 </span>
                 <h2 className="text-base sm:text-lg font-bold text-[#111111] dark:text-white">
-                  원장님 확인 필요
+                  대표님 확인 필요
                 </h2>
               </div>
               <span className="rounded-full bg-amber-100 dark:bg-amber-900/60 px-2.5 py-0.5 text-xs font-bold text-amber-800 dark:text-amber-300">
@@ -588,7 +743,7 @@ export default function Overview() {
                   <strong className="text-[#111111] dark:text-white">희망 일시:</strong> 오늘 17:00
                 </p>
                 <p className="text-[#DC2626] dark:text-red-400 font-medium bg-red-50 dark:bg-red-950/40 p-2 rounded-lg border border-red-100 dark:border-red-900/40">
-                  기존 18:00 예약과 30분 겹칠 가능성이 있어 자동 확정하지 않고 원장님 확인으로
+                  기존 18:00 예약과 30분 겹칠 가능성이 있어 자동 확정하지 않고 대표님 확인으로
                   분류했습니다.
                 </p>
               </div>

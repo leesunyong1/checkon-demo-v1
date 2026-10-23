@@ -24,6 +24,10 @@ import {
   ArrowRight,
   ExternalLink,
   Gift,
+  RotateCcw,
+  AlertCircle,
+  ShoppingBag,
+  HelpCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -33,10 +37,36 @@ import {
   type ShopMenuItem,
   DEFAULT_MENU_ITEMS,
 } from "@/lib/shop-store";
+import {
+  ChatMessage,
+  sendBookingChatMessage,
+} from "@/lib/gemini-booking-service";
+import type { BookingSummaryData } from "@/lib/virtual-shop-data";
 
 interface ShopCustomerPageClientProps {
   slug: string;
 }
+
+export const AVAILABLE_DATES = [
+  { dateStr: "2026-09-30 (화)", shortDate: "09.30", day: "30", dow: "화", label: "오늘", available: true },
+  { dateStr: "2026-10-01 (수)", shortDate: "10.01", day: "01", dow: "수", label: "내일", available: true },
+  { dateStr: "2026-10-02 (목)", shortDate: "10.02", day: "02", dow: "목", available: true },
+  { dateStr: "2026-10-03 (금)", shortDate: "10.03", day: "03", dow: "금", label: "개천절", available: true },
+  { dateStr: "2026-10-04 (토)", shortDate: "10.04", day: "04", dow: "토", available: true },
+  { dateStr: "2026-10-05 (일)", shortDate: "10.05", day: "05", dow: "일", label: "정기휴무", available: false },
+  { dateStr: "2026-10-06 (월)", shortDate: "10.06", day: "06", dow: "월", available: true },
+];
+
+export const TIME_SLOTS = [
+  { time: "10:30", period: "오전", status: "available" as const },
+  { time: "11:30", period: "오전", status: "available" as const },
+  { time: "13:00", period: "오후", status: "break" as const, label: "휴게/소독" },
+  { time: "14:00", period: "오후", status: "available" as const, label: "추천" },
+  { time: "15:00", period: "오후", status: "booked" as const, label: "마감" },
+  { time: "16:30", period: "오후", status: "available" as const },
+  { time: "17:30", period: "오후", status: "booked" as const, label: "마감" },
+  { time: "18:30", period: "오후", status: "available" as const, label: "마지막" },
+];
 
 export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientProps) {
   const { shop, mounted } = useShopBySlug(slug);
@@ -56,6 +86,10 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
     activeCategory === "전체"
       ? menuList
       : menuList.filter((m) => (m.category || "기본 시술") === activeCategory);
+
+  // Booking mode: "ai" (default: 체크온 상담 예약) vs "calendar" (캘린더 예약하기)
+  const [bookingMode, setBookingMode] = useState<"ai" | "calendar">("ai");
+  const [closedSlotNotice, setClosedSlotNotice] = useState<{ time: string; reason: string } | null>(null);
 
   // Booking details state
   const [selectedDate, setSelectedDate] = useState("2026-09-30 (화)");
@@ -90,18 +124,34 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
     }
   }, []);
 
-  // AI Chat state for 1:1 coordination
-  const [chatMessages, setChatMessages] = useState<Array<{ id: string; role: "ai" | "user"; text: string; time: string }>>([
+  // AI Chat state for 1:1 coordination with BookingSummaryData
+  const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: "ai-init",
-      role: "ai",
-      text: `안녕하세요! '${shop.name}' 24시간 실시간 AI 예약 비서입니다.\n\n원하시는 시술과 희망하시는 날짜·시간을 편하게 말씀해 주세요. (예: 내일 오후 2시에 예약 가능한가요?)`,
-      time: "방금 전",
+      role: "assistant",
+      content: `안녕하세요! '${shop.name}' 24시간 실시간 AI 예약 도우미입니다.\n\n원하시는 시술과 희망하시는 날짜·시간대를 편하게 말씀해 주시면, 매장 예약 가능 슬롯을 실시간으로 확인하여 일정을 조율해 드립니다.\n(예: "오늘 저녁 예약 가능한가요?", "제거도 추가하면 얼마예요?")`,
+      timestamp: "방금 전",
     },
   ]);
+
+  const [summary, setSummary] = useState<BookingSummaryData>({
+    customerName: "",
+    menuName: selectedMenu?.name || "기본 시술",
+    addons: [],
+    date: "오늘 (09.30)",
+    time: "14:00",
+    durationMinutes: selectedMenu?.durationMinutes || 60,
+    totalPrice: selectedMenu?.price || 50000,
+    isComplete: false,
+    notes: "AI와 대화하며 예약 조건을 조율해 보세요.",
+  });
+
   const [inputText, setInputText] = useState("");
-  const [isAiTyping, setIsAiTyping] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
   const chatBottomRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const scrollToChatBottom = () => {
     chatBottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -109,76 +159,389 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
 
   useEffect(() => {
     scrollToChatBottom();
-  }, [chatMessages, isAiTyping]);
+  }, [messages, isLoading]);
 
-  // Handle customer message send
-  const handleSendMessage = (textToSend?: string) => {
-    const text = (textToSend || inputText).trim();
-    if (!text || isAiTyping) return;
+  // Sync initial AI greeting message when shop name is loaded/updated
+  useEffect(() => {
+    if (shop?.name) {
+      setMessages((prev) => {
+        if (prev.length === 1 && prev[0].id === "ai-init") {
+          return [
+            {
+              ...prev[0],
+              content: `안녕하세요! '${shop.name}' 24시간 실시간 AI 예약 도우미입니다.\n\n원하시는 시술과 희망하시는 날짜·시간대를 편하게 말씀해 주시면, 매장 예약 가능 슬롯을 실시간으로 확인하여 일정을 조율해 드립니다.\n(예: "오늘 저녁 예약 가능한가요?", "제거도 추가하면 얼마예요?")`,
+            },
+          ];
+        }
+        return prev;
+      });
+    }
+  }, [shop?.name]);
 
-    const userMsg = {
+  // Sync menu when shop profile loads
+  useEffect(() => {
+    if (shop?.menuItems && shop.menuItems.length > 0) {
+      setSelectedMenu((prev) => {
+        const found = shop.menuItems.find((m) => m.id === prev.id);
+        return found || shop.menuItems[0];
+      });
+    }
+  }, [shop?.menuItems]);
+
+  // Real-time live typing extraction: immediately updates the summary card as the customer types!
+  const [isTypingDetected, setIsTypingDetected] = useState(false);
+
+  useEffect(() => {
+    if (!inputText.trim()) {
+      setIsTypingDetected(false);
+      return;
+    }
+
+    const text = inputText.toLowerCase();
+
+    // 1. Detect date
+    let detectedDate: string | undefined;
+    if (text.includes("오늘")) detectedDate = "오늘 (09.30)";
+    else if (text.includes("내일")) detectedDate = "내일 (10.01)";
+    else if (text.includes("모레")) detectedDate = "모레 (10.02)";
+    else if (text.includes("토요일") || text.includes("토욜")) detectedDate = "10.04 (토)";
+    else if (text.includes("수요일") || text.includes("수욜")) detectedDate = "10.01 (수)";
+    else if (text.includes("목요일") || text.includes("목욜")) detectedDate = "10.02 (목)";
+
+    // 2. Detect time
+    let detectedTime: string | undefined;
+    const timeMatch = text.match(/(오전|오후|저녁|낮)?\s*(\d{1,2})시(\s*반|\s*30분)?/);
+    if (timeMatch) {
+      const period = timeMatch[1] || "";
+      let hour = parseInt(timeMatch[2], 10);
+      const isHalf = Boolean(timeMatch[3]);
+      if ((period.includes("오후") || period.includes("저녁")) && hour < 12) {
+        hour += 12;
+      }
+      const minute = isHalf ? "30" : "00";
+      detectedTime = `${String(hour).padStart(2, "0")}:${minute}`;
+    } else {
+      const directMatch = text.match(/(\d{1,2}):(\d{2})/);
+      if (directMatch) {
+        detectedTime = `${directMatch[1].padStart(2, "0")}:${directMatch[2]}`;
+      }
+    }
+
+    // 3. Detect menu from shop.menuItems
+    let detectedMenu: ShopMenuItem | undefined;
+    if (menuList && menuList.length > 0) {
+      detectedMenu = menuList.find(
+        (m) =>
+          text.includes(m.name.toLowerCase()) ||
+          (m.category && text.includes(m.category.toLowerCase())) ||
+          (m.name.includes("젤") && text.includes("젤")) ||
+          (m.name.includes("펌") && text.includes("펌")) ||
+          (m.name.includes("컷") && text.includes("컷"))
+      );
+    }
+
+    // 4. Detect addons (쏙오프/제거, 연장, 아트 등)
+    const detectedAddons: string[] = [];
+    if (text.includes("제거") || text.includes("쏙오프") || text.includes("쏙")) {
+      detectedAddons.push("타샵 젤 제거 (+15,000원)");
+    }
+    if (text.includes("연장") || text.includes("팁")) {
+      detectedAddons.push("손톱 팁 연장 (+30,000원)");
+    }
+    if (text.includes("아트") || text.includes("파츠")) {
+      detectedAddons.push("포인트 파츠/아트 (+10,000원)");
+    }
+
+    // 5. Detect customer name if typed ("이름은 김민지", "제 이름은 ...")
+    const nameMatch = text.match(/(?:이름(?:은|이)?|성함(?:은|이)?)\s*([가-힣a-zA-Z]{2,5})/);
+    const detectedName = nameMatch ? nameMatch[1] : undefined;
+
+    // 6. Detect mobile phone number if typed ("010-1234-5678", "010 1234 5678", "01012345678")
+    const phoneMatch = text.match(/(?:010[-.\s]?\d{3,4}[-.\s]?\d{4})/);
+    const detectedPhone = phoneMatch ? phoneMatch[0].replace(/[.\s]/g, "-") : undefined;
+
+    const hasMatch = Boolean(
+      detectedDate || detectedTime || detectedMenu || detectedAddons.length > 0 || detectedName || detectedPhone
+    );
+    setIsTypingDetected(hasMatch);
+
+    if (hasMatch) {
+      setSummary((prev) => {
+        const targetMenu = detectedMenu || selectedMenu;
+        const basePrice = targetMenu ? targetMenu.price : prev.totalPrice || 50000;
+        const addonTotal =
+          (detectedAddons.length > 0 ? detectedAddons.length : prev.addons?.length || 0) * 15000;
+        const duration = targetMenu ? targetMenu.durationMinutes : prev.durationMinutes;
+
+        const liveNotes = [
+          detectedDate && `일자: ${detectedDate}`,
+          detectedTime && `시간: ${detectedTime}`,
+          detectedMenu && `시술: ${detectedMenu.name}`,
+          detectedAddons.length > 0 && `옵션: ${detectedAddons.join(", ")}`,
+          detectedName && `고객명: ${detectedName}`,
+          detectedPhone && `연락처: ${detectedPhone}`,
+        ]
+          .filter(Boolean)
+          .join(" · ");
+
+        return {
+          ...prev,
+          customerName: detectedName || prev.customerName || customerName,
+          customerPhone: detectedPhone || prev.customerPhone || customerPhone,
+          menuName: targetMenu ? targetMenu.name : prev.menuName,
+          date: detectedDate || prev.date,
+          time: detectedTime || prev.time,
+          addons: detectedAddons.length > 0 ? detectedAddons : prev.addons,
+          totalPrice: basePrice + addonTotal,
+          durationMinutes: duration,
+          notes: liveNotes ? `⚡ 실시간 타이핑 감지: ${liveNotes}` : prev.notes,
+        };
+      });
+
+      if (detectedDate) {
+        if (detectedDate.includes("오늘")) setSelectedDate("2026-09-30 (화)");
+        else if (detectedDate.includes("내일")) setSelectedDate("2026-10-01 (수)");
+        else if (detectedDate.includes("모레")) setSelectedDate("2026-10-02 (목)");
+        else if (detectedDate.includes("토")) setSelectedDate("2026-10-04 (토)");
+      }
+      if (detectedTime) setSelectedTime(detectedTime);
+      if (detectedMenu) setSelectedMenu(detectedMenu);
+      if (detectedName) setCustomerName(detectedName);
+      if (detectedPhone) setCustomerPhone(detectedPhone);
+    }
+  }, [inputText, menuList, selectedMenu, customerName, customerPhone]);
+
+  // Sync customer form fields directly with summary card in real-time
+  useEffect(() => {
+    if (customerName) {
+      setSummary((prev) => ({ ...prev, customerName }));
+    }
+  }, [customerName]);
+
+  useEffect(() => {
+    if (customerPhone) {
+      setSummary((prev) => ({ ...prev, customerPhone }));
+    }
+  }, [customerPhone]);
+
+  useEffect(() => {
+    if (selectedDate) {
+      setSummary((prev) => ({ ...prev, date: selectedDate }));
+    }
+  }, [selectedDate]);
+
+  useEffect(() => {
+    if (selectedTime) {
+      setSummary((prev) => ({ ...prev, time: selectedTime }));
+    }
+  }, [selectedTime]);
+
+  // Handle menu item click and sync with AI summary
+  const handleSelectMenu = (item: ShopMenuItem) => {
+    setSelectedMenu(item);
+    setSummary((prev) => ({
+      ...prev,
+      menuName: item.name,
+      totalPrice: item.price + (prev.addons?.length ? prev.addons.length * 15000 : 0),
+      durationMinutes: item.durationMinutes,
+      notes: `'${item.name}' 시술이 선택되었습니다.`,
+    }));
+    toast.success(`'${item.name}' 시술이 선택되었습니다.`);
+    inputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setTimeout(() => inputRef.current?.focus(), 300);
+  };
+
+  // Handle customer message send with real API integration
+  const handleSendMessage = async (textToSend?: string) => {
+    const text = (textToSend ?? inputText).trim();
+    if (!text || isLoading) return;
+
+    if (text.length > 200) {
+      setErrorMessage("입력은 최대 200자까지 가능합니다.");
+      return;
+    }
+
+    setErrorMessage(null);
+    setInputText("");
+
+    const userMessage: ChatMessage = {
       id: `user-${Date.now()}`,
-      role: "user" as const,
-      text,
-      time: "방금",
+      role: "user",
+      content: text,
+      timestamp: new Date().toLocaleTimeString("ko-KR", {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
     };
 
-    setChatMessages((prev) => [...prev, userMsg]);
-    setInputText("");
-    setIsAiTyping(true);
+    const newHistory = [...messages, userMessage];
+    setMessages(newHistory);
+    setIsLoading(true);
 
-    setTimeout(() => {
-      let reply = "";
-      if (text.includes("내일") || text.includes("오늘") || text.includes("시간") || text.includes("예약")) {
-        reply = `네, 고객님! 말씀해주신 시간대 가능합니다. 원장님 시술 스케줄과 겹치지 않도록 조율을 완료했습니다. 아래 예약 신청서에서 성함과 연락처를 남겨주시면 확정됩니다.`;
-        if (text.includes("3시") || text.includes("15시")) setSelectedTime("15:00");
-        else if (text.includes("4시") || text.includes("16시")) setSelectedTime("16:00");
-        else if (text.includes("오전") || text.includes("11시")) setSelectedTime("11:00");
-      } else if (text.includes("가격") || text.includes("얼마")) {
-        reply = `선택하신 '${selectedMenu.name}'의 시술 가격은 ${selectedMenu.price.toLocaleString()}원(소요시간 약 ${selectedMenu.durationMinutes}분)입니다. 추가 문의사항이 있으신가요?`;
-      } else {
-        reply = `네, 확인했습니다! '${selectedMenu.name}' 시술로 ${selectedDate} ${selectedTime}에 예약 접수가 준비되었습니다.`;
-      }
-
-      setChatMessages((prev) => [
-        ...prev,
-        {
-          id: `ai-${Date.now()}`,
-          role: "ai",
-          text: reply,
-          time: "방금",
+    try {
+      const response = await sendBookingChatMessage({
+        data: {
+          history: newHistory.map((m) => ({
+            role: m.role,
+            content: m.content,
+          })),
+          currentSummary: summary,
+          shopInfo: {
+            name: shop.name,
+            category: shop.category,
+            address: shop.address,
+            hours: shop.hours,
+            breakTime: shop.breakTime,
+            closedDays: shop.closedDays,
+            menuItems: menuList.map((m) => ({
+              id: m.id,
+              name: m.name,
+              price: m.price,
+              durationMinutes: m.durationMinutes,
+              description: m.description,
+              category: m.category,
+            })),
+          },
         },
-      ]);
-      setIsAiTyping(false);
-    }, 700);
+      });
+
+      if (response.success) {
+        const assistantMessage: ChatMessage = {
+          id: `assistant-${Date.now()}`,
+          role: "assistant",
+          content: response.message,
+          timestamp: new Date().toLocaleTimeString("ko-KR", {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+        };
+        setMessages((prev) => [...prev, assistantMessage]);
+
+        if (response.summary) {
+          setSummary(response.summary);
+
+          // 1. Sync Menu with selectedMenu if recognized
+          if (response.summary.menuName) {
+            const matched = menuList.find(
+              (m) =>
+                m.name.toLowerCase() === response.summary.menuName?.toLowerCase() ||
+                response.summary.menuName?.toLowerCase().includes(m.name.toLowerCase()) ||
+                m.name.toLowerCase().includes(response.summary.menuName?.toLowerCase() || ""),
+            );
+            if (matched) {
+              setSelectedMenu(matched);
+            }
+          }
+
+          // 2. Sync Time
+          if (response.summary.time) {
+            setSelectedTime(response.summary.time);
+          }
+
+          // 3. Sync Date
+          if (response.summary.date) {
+            if (response.summary.date.includes("내일")) {
+              setSelectedDate("2026-10-01 (수)");
+            } else if (response.summary.date.includes("오늘")) {
+              setSelectedDate("2026-09-30 (화)");
+            }
+          }
+
+          // 4. Sync Customer Name if recognized
+          if (
+            response.summary.customerName &&
+            !["체험 고객", "고객", "예약 고객"].includes(response.summary.customerName)
+          ) {
+            setCustomerName(response.summary.customerName);
+          }
+
+          // 5. Sync Customer Phone if recognized
+          if (response.summary.customerPhone) {
+            setCustomerPhone(response.summary.customerPhone);
+          }
+        }
+      } else {
+        setErrorMessage(response.message || "답변을 생성하지 못했습니다. 다시 시도해 주세요.");
+      }
+    } catch (err) {
+      console.error(err);
+      setErrorMessage("네트워크 또는 서버 통신 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
+    } finally {
+      setIsLoading(false);
+      setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 100);
+    }
+  };
+
+  // Reset chat coordination
+  const handleResetChat = () => {
+    setMessages([
+      {
+        id: `ai-init-${Date.now()}`,
+        role: "assistant",
+        content: `안녕하세요! '${shop.name}' 24시간 실시간 AI 예약 도우미입니다.\n\n원하시는 시술과 희망하시는 날짜·시간대를 편하게 말씀해 주시면, 매장 예약 가능 슬롯을 실시간으로 확인하여 일정을 조율해 드립니다.`,
+        timestamp: "방금 전",
+      },
+    ]);
+    setSummary({
+      customerName: "",
+      customerPhone: "",
+      menuName: selectedMenu?.name || "기본 시술",
+      addons: [],
+      date: selectedDate,
+      time: selectedTime,
+      durationMinutes: selectedMenu?.durationMinutes || 60,
+      totalPrice: selectedMenu?.price || 50000,
+      isComplete: false,
+      notes: "대화가 초기화되었습니다. 조건을 말씀해 주세요.",
+    });
+    setInputText("");
+    setErrorMessage(null);
+    toast.info("AI 예약 대화가 초기화되었습니다.");
+  };
+
+  // Transfer handoff from closed calendar slot to AI scheduling
+  const handleRequestAiCoordinateForSlot = (time: string) => {
+    setBookingMode("ai");
+    setClosedSlotNotice(null);
+    const query = `${selectedDate} ${time} 타임 예약이 마감되었는데, 가능한 가장 가까운 다른 시간대로 조율해 주세요.`;
+    handleSendMessage(query);
   };
 
   // Submit Final Reservation
   const handleConfirmReservation = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!customerName.trim()) {
+    const finalCustomer = (customerName || summary.customerName || "").trim();
+    const finalPhone = (customerPhone || summary.customerPhone || "").trim();
+
+    if (!finalCustomer) {
       toast.error("예약자 성함을 입력해 주세요.");
       return;
     }
-    if (!customerPhone.trim()) {
+    if (!finalPhone) {
       toast.error("예약자 연락처(휴대폰 번호)를 입력해 주세요.");
       return;
     }
 
+    const finalMenuName = summary.menuName || selectedMenu.name;
+    const finalPrice = summary.totalPrice || selectedMenu.price;
+    const finalDuration = summary.durationMinutes || selectedMenu.durationMinutes;
+    const finalTime = selectedTime || summary.time || "14:00";
+    const finalDate = selectedDate || summary.date || "2026-09-30 (화)";
+
     const newRes = {
       id: `res-${Date.now()}`,
-      time: selectedTime,
-      date: "09.30",
-      isoDate: "2026-09-30",
-      customer: customerName.trim(),
-      menu: selectedMenu.name,
-      price: selectedMenu.price,
-      status: "coordinated",
-      summary: `${selectedMenu.name} · ${selectedMenu.durationMinutes}분 (고유 링크 접수)`,
-      duration: `${selectedMenu.durationMinutes}분`,
-      soakOff: "해당 없음",
-      note: `고객 연락처: ${customerPhone.trim()} ${customerMemo ? `/ 메모: ${customerMemo.trim()}` : ""}`,
-      tags: ["고유링크예약", "온라인신규"],
+      time: finalTime,
+      date: finalDate.includes("10-01") ? "10.01" : "09.30",
+      isoDate: finalDate.includes("10-01") ? "2026-10-01" : "2026-09-30",
+      customer: finalCustomer,
+      menu: finalMenuName,
+      price: finalPrice,
+      status: "coordinated" as const,
+      summary: `${finalMenuName} · ${finalDuration}분 (${bookingMode === "calendar" ? "캘린더 직접 예약" : "AI 조율 예약"})`,
+      duration: `${finalDuration}분`,
+      soakOff: summary.addons && summary.addons.length > 0 ? summary.addons.join(", ") : "해당 없음",
+      note: `고객 연락처: ${finalPhone} ${customerMemo ? `/ 메모: ${customerMemo.trim()}` : ""} ${summary.notes ? `[AI 조율: ${summary.notes}]` : ""}`,
+      tags: ["고객예약", bookingMode === "calendar" ? "캘린더예약" : "AI조율", "온라인접수"],
     };
 
     // Save to customer bookings so admin calendar displays it immediately!
@@ -194,6 +557,31 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
     navigator.clipboard.writeText(getShopBookingUrl(shop.slug));
     toast.success("매장 링크가 복사되었습니다!");
   };
+
+  if (!mounted) {
+    return (
+      <div className="min-h-screen bg-[#F9FAFB] dark:bg-[#09090b] text-[#111111] dark:text-zinc-100 flex flex-col font-sans transition-colors">
+        <SiteHeader />
+        <main className="flex-1 flex flex-col items-center justify-center py-24 px-4">
+          <div className="flex flex-col items-center gap-4 text-center max-w-sm">
+            <div className="relative flex items-center justify-center">
+              <div className="h-12 w-12 rounded-full border-3 border-emerald-500/20 border-t-emerald-500 animate-spin" />
+              <Store className="h-5 w-5 text-emerald-500 absolute" />
+            </div>
+            <div className="space-y-1">
+              <p className="text-sm font-semibold text-foreground">
+                매장 예약 페이지 로딩 중
+              </p>
+              <p className="text-xs text-[#6B7280] dark:text-zinc-400">
+                실시간 예약 정보를 안전하게 불러오고 있습니다...
+              </p>
+            </div>
+          </div>
+        </main>
+        <SiteFooter />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#F9FAFB] dark:bg-[#09090b] text-[#111111] dark:text-zinc-100 flex flex-col font-sans transition-colors">
@@ -395,17 +783,610 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
             </div>
           )}
 
-          {/* ================= 3. TREATMENT MENU & PRICING SELECTION ================= */}
+          {/* ================= 3. DUAL-MODE BOOKING: DIRECT CALENDAR & AI COORDINATION ================= */}
+          <div className="space-y-4">
+            {/* Mode Switcher Tabs */}
+            <div className="flex items-center gap-2 p-1.5 bg-zinc-100 dark:bg-zinc-800/70 rounded-2xl border border-zinc-200/80 dark:border-zinc-700/80">
+              <button
+                type="button"
+                onClick={() => setBookingMode("ai")}
+                className={`flex-1 flex items-center justify-center gap-2 py-3 px-3 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                  bookingMode === "ai"
+                    ? "bg-white dark:bg-zinc-900 text-zinc-950 dark:text-white shadow-sm ring-1 ring-zinc-200/80 dark:ring-zinc-700/80"
+                    : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+                }`}
+              >
+                <Sparkles className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                <span>체크온 상담 예약</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setBookingMode("calendar");
+                  setClosedSlotNotice(null);
+                }}
+                className={`flex-1 flex items-center justify-center gap-2 py-3 px-3 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                  bookingMode === "calendar"
+                    ? "bg-white dark:bg-zinc-900 text-zinc-950 dark:text-white shadow-sm ring-1 ring-zinc-200/80 dark:ring-zinc-700/80"
+                    : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+                }`}
+              >
+                <CalendarIcon className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                <span>캘린더 예약하기</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+              {/* Left Column (3 cols): Either Visual Calendar OR AI Chat */}
+              {bookingMode === "calendar" ? (
+                /* ================= LEFT: DIRECT CALENDAR / TIME SLOT SELECTION ================= */
+                <div className="lg:col-span-3 rounded-3xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 sm:p-6 shadow-sm flex flex-col justify-between min-h-[540px]">
+                  <div className="space-y-5">
+                    {/* Header */}
+                    <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 pb-3">
+                      <div className="flex items-center gap-2.5">
+                        <span className="flex h-8 w-8 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shadow-2xs">
+                          <CalendarIcon className="h-4 w-4" />
+                        </span>
+                        <div>
+                          <div className="flex items-center gap-1.5">
+                            <h3 className="text-sm font-bold text-[#111111] dark:text-white">
+                              날짜 및 실시간 예약 가능 시간 선택
+                            </h3>
+                            <span className="inline-block h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                          </div>
+                          <p className="text-[0.6875rem] text-zinc-500 dark:text-zinc-400 font-medium">
+                            원하시는 날짜와 빈 시간대 버튼을 터치하시면 즉시 반영됩니다.
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="hidden sm:flex items-center gap-1.5 text-[0.6875rem] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-full border border-emerald-200 dark:border-emerald-800">
+                        <Clock className="h-3 w-3" />
+                        <span>실시간 잔여 슬롯 조회 중</span>
+                      </div>
+                    </div>
+
+                    {/* 1. Date Strip Slider */}
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
+                          <span>1. 예약 희망 날짜 선택</span>
+                          <span className="text-[0.6875rem] font-normal text-emerald-600 dark:text-emerald-400 font-semibold">
+                            (선택: {selectedDate})
+                          </span>
+                        </label>
+                        <span className="text-[0.6875rem] text-zinc-400">일요일 정기휴무</span>
+                      </div>
+
+                      <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+                        {AVAILABLE_DATES.map((item) => {
+                          const isSelected = selectedDate === item.dateStr;
+                          return (
+                            <button
+                              key={item.dateStr}
+                              type="button"
+                              disabled={!item.available}
+                              onClick={() => {
+                                if (!item.available) return;
+                                setSelectedDate(item.dateStr);
+                                setSummary((prev) => ({ ...prev, date: item.dateStr }));
+                                setClosedSlotNotice(null);
+                                toast.success(`${item.dateStr} 선택됨`);
+                              }}
+                              className={`flex flex-col items-center justify-center py-2.5 px-1 rounded-2xl transition-all cursor-pointer border text-center ${
+                                !item.available
+                                  ? "bg-zinc-100 dark:bg-zinc-800/40 border-zinc-200/50 dark:border-zinc-800 text-zinc-400 dark:text-zinc-600 cursor-not-allowed opacity-60"
+                                  : isSelected
+                                  ? "bg-emerald-600 text-white border-emerald-600 shadow-md shadow-emerald-600/20 scale-[1.02]"
+                                  : "bg-zinc-50 dark:bg-zinc-800/60 border-zinc-200/80 dark:border-zinc-700/80 text-zinc-700 dark:text-zinc-300 hover:border-emerald-500 hover:bg-emerald-50/50 dark:hover:bg-zinc-800"
+                              }`}
+                            >
+                              <span className={`text-[0.625rem] font-bold ${
+                                isSelected ? "text-emerald-100" : item.dow === "일" ? "text-rose-500" : item.dow === "토" ? "text-blue-500" : "text-zinc-500"
+                              }`}>
+                                {item.dow}
+                              </span>
+                              <span className={`text-sm sm:text-base font-extrabold my-0.5 ${isSelected ? "text-white" : "text-zinc-900 dark:text-zinc-100"}`}>
+                                {item.day}
+                              </span>
+                              <span className={`text-[0.5625rem] font-medium px-1.5 py-0.2 rounded-full ${
+                                isSelected
+                                  ? "bg-white/20 text-white font-bold"
+                                  : item.label === "오늘"
+                                  ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold"
+                                  : item.label === "내일"
+                                  ? "bg-teal-100 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 font-bold"
+                                  : item.label === "정기휴무"
+                                  ? "bg-zinc-200 dark:bg-zinc-700 text-zinc-500"
+                                  : "text-zinc-400"
+                              }`}>
+                                {item.label || item.shortDate}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* 2. Available Time Slots Grid */}
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
+                          <span>2. 예약 가능 시간대 선택</span>
+                          <span className="text-[0.6875rem] font-normal text-emerald-600 dark:text-emerald-400 font-semibold">
+                            (선택: {selectedTime})
+                          </span>
+                        </label>
+                        <span className="text-[0.6875rem] text-zinc-500 dark:text-zinc-400">
+                          영업시간: {shop.hours || "10:00 ~ 20:00"}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-4 gap-2">
+                        {TIME_SLOTS.map((slot) => {
+                          const isSelected = selectedTime === slot.time && slot.status === "available";
+                          const isBooked = slot.status === "booked";
+                          const isBreak = slot.status === "break";
+
+                          return (
+                            <button
+                              key={slot.time}
+                              type="button"
+                              onClick={() => {
+                                if (isBreak) {
+                                  toast.info("13:00는 매장 소독 및 휴게 시간입니다.");
+                                  return;
+                                }
+                                if (isBooked) {
+                                  setClosedSlotNotice({
+                                    time: slot.time,
+                                    reason: `${selectedDate} ${slot.time} 타임은 이미 다른 예약이 확정되어 마감되었습니다.`,
+                                  });
+                                  return;
+                                }
+                                setSelectedTime(slot.time);
+                                setSummary((prev) => ({ ...prev, time: slot.time, date: selectedDate }));
+                                setClosedSlotNotice(null);
+                                toast.success(`${slot.time} 시간대가 선택되었습니다.`);
+                              }}
+                              className={`relative flex flex-col items-center justify-center py-3 px-2 rounded-2xl border transition-all cursor-pointer ${
+                                isBreak
+                                  ? "bg-zinc-100 dark:bg-zinc-800/40 border-zinc-200/50 dark:border-zinc-800 text-zinc-400 dark:text-zinc-600 cursor-not-allowed opacity-50"
+                                  : isBooked
+                                  ? "bg-zinc-100/80 dark:bg-zinc-800/50 border-dashed border-zinc-300 dark:border-zinc-700 text-zinc-400 hover:border-amber-400 hover:bg-amber-50/30"
+                                  : isSelected
+                                  ? "bg-emerald-600 text-white border-emerald-600 shadow-md shadow-emerald-600/25 scale-[1.02] ring-2 ring-emerald-500/30"
+                                  : "bg-zinc-50/80 dark:bg-zinc-800/60 border-zinc-200 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 hover:border-emerald-500 hover:bg-emerald-50/40"
+                              }`}
+                            >
+                              <span className="text-[0.625rem] text-zinc-400 dark:text-zinc-500 font-medium">
+                                {slot.period}
+                              </span>
+                              <span className={`text-sm sm:text-base font-extrabold tracking-tight ${
+                                isSelected ? "text-white" : isBooked ? "line-through text-zinc-400" : "text-zinc-900 dark:text-zinc-100"
+                              }`}>
+                                {slot.time}
+                              </span>
+
+                              {slot.label && (
+                                <span className={`text-[0.5625rem] px-1.5 py-0.2 rounded-full font-bold mt-0.5 ${
+                                  isSelected
+                                    ? "bg-white/20 text-white"
+                                    : isBooked
+                                    ? "bg-zinc-200 dark:bg-zinc-700 text-zinc-500"
+                                    : slot.label === "추천"
+                                    ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                                    : "bg-teal-100 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300"
+                                }`}>
+                                  {slot.label}
+                                </span>
+                              )}
+
+                              {isSelected && (
+                                <div className="absolute top-1 right-1.5">
+                                  <CheckCircle2 className="h-3.5 w-3.5 text-white" />
+                                </div>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {/* Closed Slot Notice with AI Transfer CTA */}
+                      {closedSlotNotice && (
+                        <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs space-y-2 animate-in fade-in duration-200">
+                          <div className="flex items-center gap-1.5 font-bold text-amber-800 dark:text-amber-300">
+                            <AlertCircle className="h-4 w-4 text-amber-600 shrink-0" />
+                            <span>{closedSlotNotice.reason}</span>
+                          </div>
+                          <p className="text-[0.6875rem] text-zinc-600 dark:text-zinc-300 leading-relaxed">
+                            원장님 시술 소요 시간과 중간 빈틈을 확인하여 가장 가까운 시간대로 AI가 즉시 조율해 드릴 수 있습니다.
+                          </p>
+                          <div className="flex items-center gap-2 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => handleRequestAiCoordinateForSlot(closedSlotNotice.time)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xs cursor-pointer transition-all active:scale-95"
+                            >
+                              <Sparkles className="h-3.5 w-3.5" />
+                              <span>💬 AI에게 {closedSlotNotice.time} 전후 대체 시간 조율 요청하기 ➜</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setClosedSlotNotice(null)}
+                              className="px-2.5 py-1.5 text-[0.6875rem] text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 cursor-pointer"
+                            >
+                              닫기
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* 3. Customer Memo */}
+                    <div className="space-y-1.5 pt-1">
+                      <label className="text-xs font-bold text-zinc-800 dark:text-zinc-200 flex items-center justify-between">
+                        <span>3. 원장님 전달 메모 (선택)</span>
+                        <span className="text-[0.6875rem] font-normal text-zinc-400">
+                          쏙오프 여부, 손톱 상태 등
+                        </span>
+                      </label>
+                      <input
+                        type="text"
+                        value={customerMemo}
+                        onChange={(e) => setCustomerMemo(e.target.value)}
+                        placeholder="예: 타샵 젤 제거 있어요, 손톱이 얇아서 꼼꼼히 부탁드려요"
+                        className="w-full h-10 px-3.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50/60 dark:bg-zinc-800/50 text-xs text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:border-emerald-500 focus:bg-white dark:focus:bg-zinc-800"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Quick Guidance Footer on Left */}
+                  <div className="pt-4 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-[0.6875rem] text-zinc-500">
+                    <div className="flex items-center gap-1.5">
+                      <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                      <span>원장님 직접 시술 · 100% 실시간 확정</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setBookingMode("ai")}
+                      className="text-emerald-600 dark:text-emerald-400 font-semibold hover:underline flex items-center gap-1 cursor-pointer"
+                    >
+                      <span>맞춤 상담이 필요하신가요? AI 조율 전환</span>
+                      <ArrowRight className="h-3 w-3" />
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                /* ================= LEFT: AI 1:1 LIVE CHAT COORDINATION ================= */
+                <div className="lg:col-span-3 rounded-3xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 sm:p-6 shadow-sm flex flex-col h-[540px]">
+              {/* Header */}
+              <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shadow-2xs">
+                    <Sparkles className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <div className="flex items-center gap-1.5">
+                      <h3 className="text-sm font-bold text-[#111111] dark:text-white">
+                        {shop.name} AI 예약 도우미
+                      </h3>
+                      <span className="inline-block h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                    </div>
+                    <p className="text-[0.6875rem] text-emerald-600 dark:text-emerald-400 font-medium">
+                      24시간 실시간 일정 조율 및 응답 중
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleResetChat}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-200 transition-all hover:bg-zinc-100 dark:hover:bg-zinc-700 shadow-2xs cursor-pointer"
+                  title="대화 초기화"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  <span>초기화</span>
+                </button>
+              </div>
+
+              {/* Chat Message Scroll Area */}
+              <div
+                ref={chatBottomRef}
+                className="flex-1 overflow-y-auto py-4 space-y-3.5 pr-1 text-xs scroll-smooth"
+              >
+                {messages.map((msg) => (
+                  <div
+                    key={msg.id}
+                    className={`flex flex-col ${
+                      msg.role === "user" ? "items-end" : "items-start"
+                    }`}
+                  >
+                    <div className="flex items-end gap-2 max-w-[85%]">
+                      {msg.role === "assistant" && (
+                        <div className="mb-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-zinc-900 dark:bg-white text-[10px] font-bold text-white dark:text-zinc-900 shadow-2xs">
+                          C
+                        </div>
+                      )}
+                      <div
+                        className={`rounded-2xl px-4 py-2.5 leading-relaxed whitespace-pre-wrap shadow-2xs ${
+                          msg.role === "user"
+                            ? "bg-emerald-600 text-white rounded-br-xs font-medium"
+                            : "bg-[#F4F4F5] dark:bg-zinc-800 text-[#111111] dark:text-zinc-100 rounded-bl-xs"
+                        }`}
+                      >
+                        {msg.content}
+                      </div>
+                    </div>
+                    <span className="text-[0.625rem] text-zinc-400 mt-1 px-1">
+                      {msg.timestamp}
+                    </span>
+                  </div>
+                ))}
+
+                {isLoading && (
+                  <div className="flex items-start gap-2 max-w-[85%]">
+                    <div className="mb-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-zinc-900 dark:bg-white text-[10px] font-bold text-white dark:text-zinc-900">
+                      C
+                    </div>
+                    <div className="flex items-center gap-1.5 text-zinc-400 bg-[#F4F4F5] dark:bg-zinc-800 px-3.5 py-2.5 rounded-2xl rounded-bl-xs shadow-2xs">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-bounce" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-bounce [animation-delay:0.2s]" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-bounce [animation-delay:0.4s]" />
+                      <span className="text-[0.6875rem] ml-1 text-zinc-600 dark:text-zinc-300">
+                        매장 일정 확인 및 조건 조율 중...
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Error Message */}
+              {errorMessage && (
+                <div className="flex items-center gap-2 border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 px-3.5 py-2 text-xs text-red-700 dark:text-red-300 rounded-xl mb-2">
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0 text-red-600" />
+                  <span>{errorMessage}</span>
+                </div>
+              )}
+
+              {/* Quick Prompt Chips */}
+              <div className="py-2.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                {[
+                  `오늘 저녁 ${selectedMenu.name} 가능한가요?`,
+                  "타샵 젤 제거(쏙오프)도 추가하면 얼마예요?",
+                  "7시는 안 되고 8시 이후로 가능한가요?",
+                  "그럼 내일 오후 시간대로 바꿀게요.",
+                  "소요 시간은 얼마나 걸리나요?",
+                ].map((chip) => (
+                  <button
+                    key={chip}
+                    type="button"
+                    disabled={isLoading}
+                    onClick={() => handleSendMessage(chip)}
+                    className="shrink-0 rounded-full bg-zinc-100 dark:bg-zinc-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 hover:text-emerald-700 dark:hover:text-emerald-400 border border-transparent hover:border-emerald-200 dark:hover:border-emerald-800 text-[0.6875rem] font-medium text-zinc-700 dark:text-zinc-300 px-3 py-1 transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    {chip}
+                  </button>
+                ))}
+              </div>
+
+              {/* Chat Input */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleSendMessage();
+                }}
+                className="pt-2 flex flex-col gap-1.5"
+              >
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-1">
+                    <input
+                      ref={inputRef}
+                      type="text"
+                      value={inputText}
+                      onChange={(e) => setInputText(e.target.value)}
+                      placeholder="원하시는 시술과 일정을 말씀해 주세요 (예: 내일 오후 3시 예약)"
+                      maxLength={200}
+                      disabled={isLoading}
+                      className="w-full h-11 px-3.5 pr-14 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-xs font-medium focus:outline-none focus:border-emerald-500 focus:bg-white dark:focus:bg-zinc-800 transition-colors disabled:opacity-50"
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-zinc-400">
+                      {inputText.length}/200
+                    </span>
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={!inputText.trim() || isLoading}
+                    className="h-11 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white text-xs font-bold transition-all cursor-pointer flex items-center justify-center shrink-0 shadow-xs"
+                  >
+                    <Send className="h-4 w-4" />
+                  </button>
+                </div>
+                {isTypingDetected && (
+                  <div className="flex items-center gap-1.5 text-[0.6875rem] text-emerald-600 dark:text-emerald-400 font-semibold px-1 animate-pulse">
+                    <Sparkles className="h-3 w-3" />
+                    <span>⚡ 입력 중인 조건이 우측 예약 요약 카드에 실시간 반영 중입니다.</span>
+                  </div>
+                )}
+              </form>
+              </div>
+            )}
+
+            {/* Right: Real-time Booking Summary & Confirmation Form (2 cols) */}
+            <form
+              onSubmit={handleConfirmReservation}
+              className="lg:col-span-2 rounded-3xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 sm:p-6 shadow-sm space-y-4 flex flex-col justify-between"
+            >
+              <div className="space-y-4">
+                {/* Header */}
+                <div className="border-b border-zinc-100 dark:border-zinc-800 pb-3 flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <ShoppingBag className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                    <h3 className="text-sm font-bold text-[#111111] dark:text-white">
+                      {bookingMode === "ai" ? "체크온 상담 요약" : "캘린더 예약 확인"}
+                    </h3>
+                  </div>
+                  {bookingMode === "calendar" ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-0.5 text-[0.6875rem] font-bold text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-600/30">
+                      <CheckCircle2 className="h-3 w-3 text-emerald-600" />
+                      캘린더 선택 완료
+                    </span>
+                  ) : summary.isComplete ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-0.5 text-[0.6875rem] font-bold text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-600/30">
+                      <CheckCircle2 className="h-3 w-3 text-emerald-600" />
+                      AI 조율 완료
+                    </span>
+                  ) : isTypingDetected ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 dark:bg-emerald-500/20 px-2.5 py-0.5 text-[0.6875rem] font-bold text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-500/40 animate-pulse">
+                      <Sparkles className="h-3 w-3 animate-spin" />
+                      실시간 감지 반영 중
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-950/40 px-2.5 py-0.5 text-[0.6875rem] font-bold text-amber-700 dark:text-amber-300 ring-1 ring-amber-500/30">
+                      <Clock className="h-3 w-3 text-amber-600 animate-spin" />
+                      조건 조율 중
+                    </span>
+                  )}
+                </div>
+
+                {/* Real-time Summary Card */}
+                <div className="rounded-2xl border border-emerald-500/20 bg-emerald-50/40 dark:bg-emerald-950/20 p-4 space-y-2 text-xs">
+                  <div className="flex items-center justify-between pb-1.5 border-b border-emerald-200/40 dark:border-emerald-900/40">
+                    <span className="text-zinc-500 dark:text-zinc-400">예약 매장</span>
+                    <span className="font-bold text-zinc-900 dark:text-zinc-100">
+                      {shop.name}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between pb-1.5 border-b border-emerald-200/40 dark:border-emerald-900/40">
+                    <span className="text-zinc-500 dark:text-zinc-400">선택 시술</span>
+                    <span className="font-bold text-emerald-700 dark:text-emerald-400">
+                      {summary.menuName || selectedMenu.name}
+                    </span>
+                  </div>
+                  {summary.addons && summary.addons.length > 0 && (
+                    <div className="flex items-center justify-between pb-1.5 border-b border-emerald-200/40 dark:border-emerald-900/40">
+                      <span className="text-zinc-500 dark:text-zinc-400">추가 옵션</span>
+                      <span className="font-semibold text-zinc-900 dark:text-zinc-100">
+                        {summary.addons.join(", ")}
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between pb-1.5 border-b border-emerald-200/40 dark:border-emerald-900/40">
+                    <span className="text-zinc-500 dark:text-zinc-400">예약 일시</span>
+                    <span className="font-bold text-emerald-700 dark:text-emerald-400">
+                      {selectedDate} {selectedTime}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between pb-1.5 border-b border-emerald-200/40 dark:border-emerald-900/40">
+                    <span className="text-zinc-500 dark:text-zinc-400">예상 소요 시간</span>
+                    <span className="font-semibold text-zinc-900 dark:text-zinc-100">
+                      약 {summary.durationMinutes || selectedMenu.durationMinutes}분
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between pt-0.5">
+                    <span className="text-zinc-500 dark:text-zinc-400 font-semibold">총 예상 금액</span>
+                    <span className="font-extrabold text-sm text-emerald-700 dark:text-emerald-400">
+                      {(summary.totalPrice || selectedMenu.price).toLocaleString()}원
+                    </span>
+                  </div>
+                  {(customerMemo || summary.notes) && (
+                    <div className="pt-2 text-[0.6875rem] text-emerald-800 dark:text-emerald-300 bg-white/70 dark:bg-zinc-900/70 p-2.5 rounded-xl border border-emerald-200/50 dark:border-emerald-900/50 leading-relaxed">
+                      <span className="font-bold">전달 메모: </span>
+                      <span>{customerMemo || summary.notes}</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Customer Name & Phone Input (Essential for both modes) */}
+                <div className="space-y-2.5 pt-1">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <label className="text-[0.6875rem] font-bold text-zinc-700 dark:text-zinc-300">
+                        예약자 성함 <span className="text-rose-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={customerName}
+                        onChange={(e) => {
+                          setCustomerName(e.target.value);
+                          setSummary((prev) => ({ ...prev, customerName: e.target.value }));
+                        }}
+                        placeholder="예: 김민지"
+                        className="w-full h-9 px-2.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-xs font-semibold text-zinc-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-[0.6875rem] font-bold text-zinc-700 dark:text-zinc-300">
+                        휴대폰 연락처 <span className="text-rose-500">*</span>
+                      </label>
+                      <input
+                        type="tel"
+                        value={customerPhone}
+                        onChange={(e) => {
+                          setCustomerPhone(e.target.value);
+                          setSummary((prev) => ({ ...prev, customerPhone: e.target.value }));
+                        }}
+                        placeholder="예: 010-1234-5678"
+                        className="w-full h-9 px-2.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-xs font-semibold text-zinc-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Deposit Notice Callout */}
+                {depositSettings.enabled && (
+                  <div className="p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-800/40 text-[0.6875rem] space-y-1 text-zinc-600 dark:text-zinc-400">
+                    <div className="flex items-center gap-1 font-bold text-zinc-900 dark:text-zinc-200">
+                      <CreditCard className="h-3.5 w-3.5 text-emerald-600" />
+                      <span>노쇼 방지 예약금 안내</span>
+                    </div>
+                    <p>• 금액: {depositSettings.amount}원</p>
+                    <p>• 계좌: {depositSettings.account}</p>
+                    <p className="text-[0.625rem] text-zinc-500 dark:text-zinc-400">
+                      신청 완료 후 계좌로 입금해 주시면 원장님 확인 후 최종 확정됩니다.
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Submit Button */}
+              <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800">
+                <button
+                  type="submit"
+                  className={`w-full h-11 rounded-full text-white text-xs font-bold shadow-md transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-1.5 ${
+                    bookingMode === "ai" && summary.isComplete
+                      ? "bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 shadow-emerald-500/20"
+                      : "bg-emerald-600 hover:bg-emerald-500 shadow-emerald-600/20"
+                  }`}
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  <span>
+                    {bookingMode === "ai"
+                      ? summary.isComplete
+                        ? "🎉 상담 조율 확정 및 예약 완료하기"
+                        : "체크온 상담 예약 완료하기"
+                      : "캘린더 예약 완료하기"}
+                  </span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+          {/* ================= 4. TREATMENT MENU & PRICING SELECTION ================= */}
           <div className="rounded-3xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 sm:p-7 shadow-sm space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-zinc-100 dark:border-zinc-800 pb-3">
               <div className="flex items-center gap-2">
                 <Tag className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
                 <h2 className="text-base sm:text-lg font-bold text-[#111111] dark:text-white">
-                  시술 메뉴 & 가격 선택
+                  시술 메뉴 & 가격 상세
                 </h2>
               </div>
               <span className="text-xs text-[#6B7280] dark:text-zinc-400">
-                원하시는 시술을 탭하세요
+                원하시는 시술을 탭하면 AI 예약 조율기에 바로 반영됩니다
               </span>
             </div>
 
@@ -447,10 +1428,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => {
-                      setSelectedMenu(item);
-                      toast.success(`'${item.name}' 시술이 선택되었습니다.`);
-                    }}
+                    onClick={() => handleSelectMenu(item)}
                     className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
                       isSelected
                         ? "border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/30 ring-2 ring-emerald-500/20 shadow-xs"
@@ -497,242 +1475,6 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                 );
               })}
             </div>
-          </div>
-
-          {/* ================= 4. AI 1:1 BOOKING COORDINATION & FORM ================= */}
-          <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-            {/* Left: AI 1:1 Live Chat (3 cols) */}
-            <div className="lg:col-span-3 rounded-3xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 sm:p-6 shadow-sm flex flex-col h-[520px]">
-              <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 pb-3">
-                <div className="flex items-center gap-2">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                    <Sparkles className="h-4 w-4" />
-                  </span>
-                  <div>
-                    <h3 className="text-sm font-bold text-[#111111] dark:text-white">
-                      AI 1:1 실시간 예약 도우미
-                    </h3>
-                    <p className="text-[0.6875rem] text-emerald-600 dark:text-emerald-400 font-semibold">
-                      ● 24시간 실시간 응답 중
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Chat Message Scroll Area */}
-              <div className="flex-1 overflow-y-auto py-4 space-y-3 pr-1 text-xs">
-                {chatMessages.map((msg) => (
-                  <div
-                    key={msg.id}
-                    className={`flex flex-col ${
-                      msg.role === "user" ? "items-end" : "items-start"
-                    }`}
-                  >
-                    <div
-                      className={`max-w-[85%] rounded-2xl px-4 py-2.5 leading-relaxed whitespace-pre-wrap ${
-                        msg.role === "user"
-                          ? "bg-emerald-600 text-white rounded-br-xs font-medium"
-                          : "bg-zinc-100 dark:bg-zinc-800 text-[#111111] dark:text-zinc-100 rounded-bl-xs"
-                      }`}
-                    >
-                      {msg.text}
-                    </div>
-                    <span className="text-[0.625rem] text-zinc-400 mt-1 px-1">
-                      {msg.time}
-                    </span>
-                  </div>
-                ))}
-                {isAiTyping && (
-                  <div className="flex items-center gap-1.5 text-zinc-400 bg-zinc-100 dark:bg-zinc-800 px-3 py-2 rounded-xl w-fit">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-bounce" />
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-bounce delay-100" />
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-bounce delay-200" />
-                    <span className="text-[0.6875rem] ml-1">AI 일정 조율 중...</span>
-                  </div>
-                )}
-                <div ref={chatBottomRef} />
-              </div>
-
-              {/* Quick Prompt Chips */}
-              <div className="py-2 border-t border-zinc-100 dark:border-zinc-800 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                {[
-                  "내일 오후 2시 가능한가요?",
-                  "오늘 저녁 예약 원해요",
-                  "소요 시간은 얼마나 걸리나요?",
-                ].map((chip) => (
-                  <button
-                    key={chip}
-                    type="button"
-                    onClick={() => handleSendMessage(chip)}
-                    className="shrink-0 rounded-full bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 text-[0.6875rem] font-medium text-zinc-700 dark:text-zinc-300 px-3 py-1 transition-colors cursor-pointer"
-                  >
-                    {chip}
-                  </button>
-                ))}
-              </div>
-
-              {/* Chat Input */}
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  handleSendMessage();
-                }}
-                className="pt-2 flex items-center gap-2"
-              >
-                <input
-                  type="text"
-                  value={inputText}
-                  onChange={(e) => setInputText(e.target.value)}
-                  placeholder="예: 내일 오후 3시 예약하고 싶어요"
-                  className="flex-1 h-10 px-3.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-xs font-medium focus:outline-none focus:border-emerald-500"
-                />
-                <button
-                  type="submit"
-                  disabled={!inputText.trim() || isAiTyping}
-                  className="h-10 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white text-xs font-bold transition-all cursor-pointer flex items-center justify-center shrink-0"
-                >
-                  <Send className="h-4 w-4" />
-                </button>
-              </form>
-            </div>
-
-            {/* Right: Booking Form & Final Confirmation (2 cols) */}
-            <form
-              onSubmit={handleConfirmReservation}
-              className="lg:col-span-2 rounded-3xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 sm:p-6 shadow-sm space-y-4 flex flex-col justify-between"
-            >
-              <div className="space-y-4">
-                <div className="border-b border-zinc-100 dark:border-zinc-800 pb-3">
-                  <h3 className="text-sm font-bold text-[#111111] dark:text-white flex items-center gap-1.5">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                    <span>예약자 정보 및 일정 확인</span>
-                  </h3>
-                  <p className="text-[0.6875rem] text-[#6B7280] dark:text-zinc-400 mt-0.5">
-                    아래 정보를 확인 후 예약 신청을 완료해 주세요.
-                  </p>
-                </div>
-
-                {/* Selected Menu Pill */}
-                <div className="p-3 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-500/20 text-xs space-y-1">
-                  <div className="flex justify-between items-center">
-                    <span className="text-zinc-500 dark:text-zinc-400">선택한 시술:</span>
-                    <span className="font-bold text-emerald-700 dark:text-emerald-400">
-                      {selectedMenu.name}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-zinc-500 dark:text-zinc-400">시술 가격:</span>
-                    <span className="font-extrabold text-zinc-900 dark:text-white">
-                      {selectedMenu.price.toLocaleString()}원
-                    </span>
-                  </div>
-                </div>
-
-                {/* Date & Time Select */}
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="space-y-1">
-                    <label className="text-[0.6875rem] font-bold text-zinc-700 dark:text-zinc-300">
-                      희망 일자
-                    </label>
-                    <select
-                      value={selectedDate}
-                      onChange={(e) => setSelectedDate(e.target.value)}
-                      className="w-full h-9 px-2 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-xs font-semibold text-zinc-900 dark:text-white focus:outline-none focus:border-emerald-500"
-                    >
-                      <option value="2026-09-30 (화)">9월 30일 (화)</option>
-                      <option value="2026-10-01 (수)">10월 1일 (수)</option>
-                      <option value="2026-10-02 (목)">10월 2일 (목)</option>
-                      <option value="2026-10-04 (토)">10월 4일 (토)</option>
-                    </select>
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="text-[0.6875rem] font-bold text-zinc-700 dark:text-zinc-300">
-                      희망 시간
-                    </label>
-                    <select
-                      value={selectedTime}
-                      onChange={(e) => setSelectedTime(e.target.value)}
-                      className="w-full h-9 px-2 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-xs font-semibold text-zinc-900 dark:text-white focus:outline-none focus:border-emerald-500"
-                    >
-                      <option value="10:30">10:30</option>
-                      <option value="11:30">11:30</option>
-                      <option value="14:00">14:00</option>
-                      <option value="15:00">15:00</option>
-                      <option value="16:30">16:30</option>
-                      <option value="17:30">17:30</option>
-                      <option value="18:30">18:30</option>
-                    </select>
-                  </div>
-                </div>
-
-                {/* Customer Name & Phone */}
-                <div className="space-y-1">
-                  <label className="text-[0.6875rem] font-bold text-zinc-700 dark:text-zinc-300">
-                    예약자 성함 <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
-                    placeholder="예: 김민지"
-                    className="w-full h-9 px-3 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-xs font-semibold text-zinc-900 dark:text-white focus:outline-none focus:border-emerald-500"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-[0.6875rem] font-bold text-zinc-700 dark:text-zinc-300">
-                    휴대폰 연락처 <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="tel"
-                    value={customerPhone}
-                    onChange={(e) => setCustomerPhone(e.target.value)}
-                    placeholder="예: 010-1234-5678"
-                    className="w-full h-9 px-3 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-xs font-semibold text-zinc-900 dark:text-white focus:outline-none focus:border-emerald-500"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-[0.6875rem] font-medium text-zinc-500">
-                    원장님 전달 메모 (선택)
-                  </label>
-                  <input
-                    type="text"
-                    value={customerMemo}
-                    onChange={(e) => setCustomerMemo(e.target.value)}
-                    placeholder="예: 타샵 젤 제거 있어요, 손톱이 얇아요"
-                    className="w-full h-8 px-3 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-xs text-zinc-800 dark:text-zinc-200 focus:outline-none focus:border-emerald-500"
-                  />
-                </div>
-
-                {/* Deposit Notice Callout */}
-                {depositSettings.enabled && (
-                  <div className="p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-800/40 text-[0.6875rem] space-y-1 text-zinc-600 dark:text-zinc-400">
-                    <div className="flex items-center gap-1 font-bold text-zinc-900 dark:text-zinc-200">
-                      <CreditCard className="h-3.5 w-3.5 text-emerald-600" />
-                      <span>노쇼 방지 예약금 안내</span>
-                    </div>
-                    <p>• 금액: {depositSettings.amount}원</p>
-                    <p>• 계좌: {depositSettings.account}</p>
-                    <p className="text-[0.625rem] text-zinc-500 dark:text-zinc-400">
-                      신청 완료 후 계좌로 입금해 주시면 원장님 확인 후 최종 확정됩니다.
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              {/* Submit Button */}
-              <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800">
-                <button
-                  type="submit"
-                  className="w-full h-11 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-1.5"
-                >
-                  <CheckCircle2 className="h-4 w-4" />
-                  <span>예약 신청 완료하기</span>
-                </button>
-              </div>
-            </form>
           </div>
         </div>
       </main>

@@ -1,0 +1,26 @@
+{
+  "name": "체크온 (CheckOn)",
+  "short_name": "체크온",
+  "description": "고객 문의부터 실시간 예약 조건 조율까지, 1인샵을 위한 24시간 AI 예약 관리 파트너",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#10B981",
+  "icons": [
+    {
+      "src": "/favicon-32x32.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

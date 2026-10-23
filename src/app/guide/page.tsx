@@ -4,13 +4,13 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { FaqSection } from "@/components/faq/FaqSection";
 
 export const metadata: Metadata = {
-  title: "FAQ 자주 묻는 질문 — CheckOn",
+  title: "자주 묻는 질문 FAQ",
   description:
-    "원장님의 번거로운 응대는 줄이고, 고객 응대부터 예약 관리까지 더 편리하게. CheckOn 도입 전 자주 묻는 질문 총정리.",
+    "대표님의 번거로운 응대는 줄이고, 고객 응대부터 예약 관리까지 더 편리하게. CheckOn 도입 전 자주 묻는 질문 총정리.",
   openGraph: {
-    title: "FAQ 자주 묻는 질문 — CheckOn",
+    title: "자주 묻는 질문 FAQ | 체크온 (CheckOn)",
     description:
-      "원장님의 번거로운 응대는 줄이고, 고객 응대부터 예약 관리까지 더 편리하게. CheckOn 도입 전 자주 묻는 질문 총정리.",
+      "대표님의 번거로운 응대는 줄이고, 고객 응대부터 예약 관리까지 더 편리하게. CheckOn 도입 전 자주 묻는 질문 총정리.",
   },
 };
 

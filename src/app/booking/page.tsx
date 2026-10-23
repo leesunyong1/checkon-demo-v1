@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function BookingPage() {
-  redirect("/experience");
+  redirect("/momo-nail");
 }

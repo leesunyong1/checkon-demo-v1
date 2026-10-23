@@ -134,6 +134,7 @@ export const allBusinessSlots = [
 
 export type BookingSummaryData = {
   customerName?: string | undefined;
+  customerPhone?: string | undefined;
   menuName?: string | undefined;
   addons?: string[] | undefined;
   date?: string | undefined;

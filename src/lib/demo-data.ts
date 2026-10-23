@@ -2,11 +2,11 @@ export type ReservationStatus =
   "ai-coordinating" | "coordinated" | "owner-review" | "done" | "failed";
 
 export const statusLabel: Record<ReservationStatus, string> = {
-  "ai-coordinating": "업무 파트너 조율 중",
-  coordinated: "조율 완료",
-  "owner-review": "원장 확인 필요",
-  done: "예약 완료",
-  failed: "예약 실패",
+  "ai-coordinating": "조율중",
+  coordinated: "조율완료",
+  "owner-review": "확인필요",
+  done: "완료",
+  failed: "취소/실패",
 };
 
 export const statusTone: Record<ReservationStatus, string> = {
@@ -521,8 +521,8 @@ export const conversationStages = [
   "문의",
   "예약 의사",
   "조건 조율",
-  "원장 확인",
-  "예약 완료",
+  "확인필요",
+  "완료",
 ] as const;
 
 export type Conversation = {
@@ -552,7 +552,7 @@ export const conversations: Conversation[] = [
       { from: "customer", text: "3시로 할게요." },
       {
         from: "ai",
-        text: "확인했습니다. 신규 고객이라 예약금 안내가 필요해 원장님 확인 후 알려드릴게요.",
+        text: "확인했습니다. 신규 고객이라 예약금 안내가 필요해 대표님 확인 후 알려드릴게요.",
       },
     ],
   },

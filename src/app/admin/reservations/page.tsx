@@ -27,7 +27,8 @@ import {
   type Reservation,
   type ReservationStatus,
 } from "@/lib/demo-data";
-import { getCustomerBookings, RESERVATIONS_EVENT } from "@/lib/shop-store";
+import { useAuth } from "@/lib/auth-store";
+import { getCustomerBookings, RESERVATIONS_EVENT, useShopProfile } from "@/lib/shop-store";
 
 const filters: ("all" | ReservationStatus)[] = [
   "all",
@@ -39,18 +40,23 @@ const filters: ("all" | ReservationStatus)[] = [
 ];
 
 export default function Reservations() {
+  const { user, isTesterApproved } = useAuth();
+  const { shop } = useShopProfile(user?.uid);
+  const isRegistered = !!shop.isRegistered;
+
   const [viewMode, setViewMode] = useState<"calendar" | "list">("calendar");
   const [filter, setFilter] = useState<"all" | ReservationStatus>("all");
-  const [reservations, setReservations] = useState<Reservation[]>([
-    ...todayReservations,
-    ...upcomingReservations,
-  ]);
+  const [reservations, setReservations] = useState<Reservation[]>([]);
 
-  // Sync customer reservations from localStorage
+  // Sync customer reservations: 등록 매장이면 실제 예약만 연동, 미등록 시 예시 데이터 표시
   useEffect(() => {
     const sync = () => {
       const customerList = getCustomerBookings();
-      setReservations([...customerList, ...todayReservations, ...upcomingReservations]);
+      if (isRegistered) {
+        setReservations(customerList);
+      } else {
+        setReservations([...todayReservations, ...upcomingReservations]);
+      }
     };
     sync();
     window.addEventListener(RESERVATIONS_EVENT, sync);
@@ -59,7 +65,7 @@ export default function Reservations() {
       window.removeEventListener(RESERVATIONS_EVENT, sync);
       window.removeEventListener("storage", sync);
     };
-  }, []);
+  }, [isRegistered]);
 
   // Handle in-place reservation updates (e.g. approve, change status)
   const handleUpdateReservation = (updated: Reservation) => {
@@ -121,6 +127,42 @@ export default function Reservations() {
           </button>
         </div>
       </div>
+
+      {/* Unregistered State Notice Banner */}
+      {!isRegistered && (
+        <div className="relative overflow-hidden rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 sm:p-5 shadow-2xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start sm:items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                <Sparkles className="h-5 w-5" />
+              </span>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-zinc-900 dark:text-zinc-100">
+                    체크온 체험 예시
+                  </span>
+                  <span className="text-[0.6875rem] rounded-full bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 font-semibold text-zinc-600 dark:text-zinc-400">
+                    예시 예약 데이터 표시 중
+                  </span>
+                </div>
+                <p className="text-xs text-[#6B7280] dark:text-zinc-400 mt-0.5 leading-relaxed">
+                  현재는 화면 둘러보기를 위한 예시 예약 데이터입니다. 테스터 승인 후 내 매장을 등록하시면 대표님 매장의 실제 고객 예약만 실시간으로 표시됩니다.
+                </p>
+              </div>
+            </div>
+            {isTesterApproved && (
+              <div className="flex items-center gap-2 shrink-0">
+                <Link
+                  href="/register-shop"
+                  className="rounded-xl bg-[#111111] dark:bg-white text-white dark:text-zinc-900 px-3.5 py-2 text-xs font-bold shadow-xs hover:scale-[1.02] active:scale-95 transition-all"
+                >
+                  내 매장 등록하기 →
+                </Link>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Filter Pill Tabs */}
       <div className="flex flex-wrap items-center gap-2">
@@ -240,7 +282,7 @@ export default function Reservations() {
                             const updated: Reservation = {
                               ...r,
                               status: "done",
-                              note: r.note ? `${r.note} (원장 승인 완료)` : "원장 승인 완료",
+                              note: r.note ? `${r.note} (대표님 승인 완료)` : "대표님 승인 완료",
                             };
                             handleUpdateReservation(updated);
                             toast.success(`${r.customer} 고객님의 예약이 확정되었습니다.`);

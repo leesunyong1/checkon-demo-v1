@@ -37,11 +37,14 @@ export function getApprovedTesters(): string[] {
 
 export function isUserTesterApproved(user: CheckOnUser | null): boolean {
   if (!user) return false;
-  // Master accounts or default owner accounts are always approved
+  // Master accounts, default owner accounts, or Kakao users are always approved
   if (
     user.isMaster ||
+    user.provider === "kakao" ||
     user.email?.toLowerCase() === MASTER_ADMIN_EMAIL.toLowerCase() ||
-    user.email === "owner@checkon.kr"
+    user.email === "owner@checkon.kr" ||
+    user.email === "kakao_owner@checkon.kr" ||
+    user.uid?.startsWith("kakao-")
   ) {
     return true;
   }
@@ -194,13 +197,19 @@ export function useAuth() {
 
   const loginWithGoogle = useCallback(async () => {
     if (isSupabaseConfigured) {
-      const { error } = await supabase.auth.signInWithOAuth({
+      const redirectUrl =
+        typeof window !== "undefined" ? `${window.location.origin}/admin` : undefined;
+      const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: typeof window !== "undefined" ? `${window.location.origin}/admin` : undefined,
+          redirectTo: redirectUrl,
         },
       });
       if (error) throw error;
+      if (data?.url) {
+        window.location.href = data.url;
+        return null;
+      }
       return null;
     }
 
@@ -220,17 +229,86 @@ export function useAuth() {
 
   const loginWithKakao = useCallback(async () => {
     if (isSupabaseConfigured) {
-      const { error } = await supabase.auth.signInWithOAuth({
+      const redirectUrl =
+        typeof window !== "undefined" ? `${window.location.origin}/admin` : undefined;
+
+      const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "kakao",
         options: {
-          redirectTo: typeof window !== "undefined" ? `${window.location.origin}/admin` : undefined,
+          redirectTo: redirectUrl,
+          queryParams: {
+            prompt: "login", // 기존 카카오 세션 여부와 무관하게 항상 카카오 계정 로그인/동의 화면을 띄움
+          },
         },
       });
-      if (error) throw error;
+
+      if (error) {
+        console.error("Supabase Kakao OAuth error:", error);
+        throw error;
+      }
+
+      if (data?.url && typeof window !== "undefined") {
+        // 화면 중앙에 카카오 공식 로그인 팝업 창 띄우기
+        const width = 480;
+        const height = 660;
+        const left = window.screenX + (window.outerWidth - width) / 2;
+        const top = window.screenY + (window.outerHeight - height) / 2;
+
+        const popup = window.open(
+          data.url,
+          "kakao_login_popup",
+          `width=${width},height=${height},left=${left},top=${top},status=no,resizable=yes,scrollbars=yes`,
+        );
+
+        // 팝업이 차단되었으면 현재 탭 전체 리디렉션으로 전환
+        if (!popup || popup.closed || typeof popup.closed === "undefined") {
+          window.location.href = data.url;
+          return null;
+        }
+
+        // 팝업 감시: 인증 완료 세션 감지 시 부모 창 이동
+        return new Promise<CheckOnUser | null>((resolve) => {
+          const timer = setInterval(async () => {
+            const { data: sessionData } = await supabase.auth.getSession();
+            if (sessionData?.session?.user) {
+              clearInterval(timer);
+              try {
+                popup.close();
+              } catch {}
+              const sbUser = sessionData.session.user;
+              const mappedUser: CheckOnUser = {
+                uid: sbUser.id,
+                email: sbUser.email || "user@checkon.kr",
+                name:
+                  (sbUser.user_metadata?.["name"] as string | undefined) ||
+                  (sbUser.user_metadata?.["nickname"] as string | undefined) ||
+                  (sbUser.user_metadata?.["full_name"] as string | undefined) ||
+                  sbUser.email?.split("@")[0] ||
+                  "대표님",
+                provider: "kakao",
+              };
+              setUser(mappedUser);
+              setStoredUser(mappedUser);
+              window.location.href = redirectUrl || "/admin";
+              resolve(mappedUser);
+              return;
+            }
+
+            if (popup.closed) {
+              clearInterval(timer);
+              const { data: finalSession } = await supabase.auth.getSession();
+              if (finalSession?.session?.user) {
+                window.location.href = redirectUrl || "/admin";
+              }
+              resolve(null);
+            }
+          }, 600);
+        });
+      }
       return null;
     }
 
-    // Local / Demo fallback
+    // Local / Demo fallback: Immediate authenticated and approved Kakao session
     const fallbackUser: CheckOnUser = {
       uid: `kakao-${Date.now()}`,
       email: "kakao_owner@checkon.kr",
@@ -239,6 +317,8 @@ export function useAuth() {
     };
     setUser(fallbackUser);
     setStoredUser(fallbackUser);
+    setTesterApproved(fallbackUser.email, true);
+    setTesterApproved(fallbackUser.uid, true);
     return fallbackUser;
   }, []);
 

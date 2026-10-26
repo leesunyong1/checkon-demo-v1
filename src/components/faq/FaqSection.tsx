@@ -92,15 +92,7 @@ export function FaqSection({ isStandalonePage = false }: { isStandalonePage?: bo
       <div className="mx-auto max-w-5xl px-5 sm:px-8">
         {/* Header Block */}
         <div className="text-center max-w-3xl mx-auto">
-          <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 dark:bg-emerald-950/50 px-3.5 py-1.5 text-xs font-semibold text-brand ring-1 ring-emerald-500/20">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-[#10B981]" />
-            </span>
-            <span>CheckOn FAQ</span>
-          </div>
-
-          <h2 className="mt-5 text-2xl sm:text-4xl lg:text-[2.65rem] font-bold tracking-tight text-foreground leading-[1.28] break-keep">
+          <h2 className="text-2xl sm:text-4xl lg:text-[2.65rem] font-bold tracking-tight text-foreground leading-[1.28] break-keep">
             원장님의 번거로운 응대는 줄이고,
             <br />
             <span className="text-brand">고객 응대부터 예약 관리까지</span> 더 편리하게.

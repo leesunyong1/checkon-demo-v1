@@ -50,6 +50,16 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     setTimeout(() => setCopiedLink(false), 2000);
   };
 
+  // 팝업 창(kakao_login_popup)으로 열렸을 때 부모 창을 /admin으로 이동시키고 팝업 창 닫기
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.opener && window.name === "kakao_login_popup") {
+      try {
+        window.opener.location.href = "/admin";
+      } catch {}
+      window.close();
+    }
+  }, []);
+
   // Authentication Guard: Redirect to login if not authenticated
   useEffect(() => {
     if (!loading && !user) {

@@ -1,7 +1,24 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { Logo } from "./Logo";
+import { useAuth } from "@/lib/auth-store";
+import { toast } from "sonner";
 
 export function SiteFooter() {
+  const [mounted, setMounted] = useState(false);
+  const { user, logout } = useAuth();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const handleLogout = async () => {
+    await logout();
+    toast.success("로그아웃되었습니다.");
+  };
+
   return (
     <footer className="border-t border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#09090b] transition-colors">
       <div className="mx-auto flex max-w-6xl flex-col gap-8 px-5 py-12 sm:px-8">
@@ -10,7 +27,7 @@ export function SiteFooter() {
           <Link href="/" className="flex items-center">
             <Logo size="md" />
           </Link>
-          <nav className="flex flex-wrap gap-x-8 gap-y-2 text-sm font-medium text-[#6B7280] dark:text-zinc-400">
+          <nav className="flex flex-wrap items-center gap-x-8 gap-y-2 text-sm font-medium text-[#6B7280] dark:text-zinc-400">
             <Link
               href="/about"
               className="transition-all duration-200 hover:-translate-y-0.5 hover:text-[#111111] dark:hover:text-white"
@@ -35,12 +52,31 @@ export function SiteFooter() {
             >
               베타테스터 모집
             </Link>
-            <Link
-              href="/login"
-              className="transition-all duration-200 hover:-translate-y-0.5 hover:text-[#111111] dark:hover:text-white"
-            >
-              사업자 로그인
-            </Link>
+
+            {mounted && user ? (
+              <>
+                <Link
+                  href="/admin"
+                  className="transition-all duration-200 hover:-translate-y-0.5 hover:text-[#111111] dark:hover:text-white"
+                >
+                  관리자 홈
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="transition-all duration-200 hover:-translate-y-0.5 hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer text-left"
+                >
+                  로그아웃
+                </button>
+              </>
+            ) : (
+              <Link
+                href="/login"
+                className="transition-all duration-200 hover:-translate-y-0.5 hover:text-[#111111] dark:hover:text-white"
+              >
+                사업자 로그인
+              </Link>
+            )}
           </nav>
         </div>
 

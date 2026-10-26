@@ -130,11 +130,6 @@ export default function BetaPage() {
         <div className="mx-auto max-w-3xl">
           {/* Header Banner */}
           <div className="text-center space-y-4 mb-10 sm:mb-14">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-3.5 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-600/20">
-              <Sparkles className="h-3.5 w-3.5 text-[#10B981]" />
-              <span>사전 검증 1기 베타테스터 원장님 모집</span>
-            </div>
-
             <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-tight text-[#111111] dark:text-white leading-[1.25] break-keep">
               고객 응대는 줄이고, <br className="hidden sm:inline" />
               시술에만 온전히 집중하세요.

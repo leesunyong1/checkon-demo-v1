@@ -58,7 +58,7 @@
 }
 
 :root {
-  --radius: 0.5rem;
+  --radius: 0.625rem;
 
   /* CheckOn Brand Palette */
   /* Primary: #111111 */
@@ -392,6 +392,38 @@
 
 .glow-bar-subtle {
   animation: bar-pulse-glow 2.5s ease-in-out infinite;
+}
+
+/* Modern Polish & Micro-Interactions */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(229, 231, 235, 0.8);
+}
+.dark .glass-panel {
+  background: rgba(18, 18, 21, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(39, 39, 42, 0.8);
+}
+
+.card-interactive {
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.card-interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.08);
+}
+.dark .card-interactive:hover {
+  box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.35);
+}
+.card-interactive:active {
+  transform: translateY(0px) scale(0.99);
+}
+
+.glow-brand-subtle {
+  box-shadow: 0 0 20px -3px rgba(16, 185, 129, 0.25);
 }
 
 @media (prefers-reduced-motion: reduce) {

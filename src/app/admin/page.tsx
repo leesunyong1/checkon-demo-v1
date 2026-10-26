@@ -468,120 +468,139 @@ export default function Overview() {
           </div>
         </div>
 
-        {/* Reservations Schedule List */}
+        {/* Reservations Schedule List - Intuitive Timeline Card UI */}
         <div className="space-y-3">
           {filteredSchedule.map((r) => {
             const isReview = r.status === "owner-review";
             const isCoordinating = r.status === "ai-coordinating";
+            const isDone = r.status === "done" || r.status === "coordinated";
+            const tags = getReservationTags(r);
 
             return (
               <div
                 key={r.id}
-                className={`rounded-xl border p-3.5 sm:p-4 transition-all ${
+                className={`relative overflow-hidden rounded-2xl border transition-all duration-200 ${
                   isReview
-                    ? "border-amber-300 dark:border-amber-700/80 bg-amber-50/50 dark:bg-amber-950/20 ring-1 ring-amber-400/30"
-                    : "border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40"
+                    ? "border-amber-300 dark:border-amber-700/80 bg-gradient-to-r from-amber-500/[0.08] via-amber-500/[0.02] to-transparent bg-white dark:bg-[#121215] shadow-xs ring-1 ring-amber-400/30"
+                    : "border-border/80 dark:border-zinc-800 bg-white dark:bg-[#121215] hover:border-zinc-300 dark:hover:border-zinc-700 hover:shadow-xs"
                 }`}
               >
-                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-                  {/* Left: Time, Customer, Menu & Price */}
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                    {/* Time Badge */}
-                    <div className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 px-2.5 py-1 text-xs font-bold font-mono tabular-nums text-foreground shadow-2xs">
-                      <Clock className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                      {r.time}
-                    </div>
+                {/* Left Vertical Status Stripe */}
+                <div
+                  className={`absolute left-0 top-0 bottom-0 w-1.5 ${
+                    isReview
+                      ? "bg-amber-500"
+                      : isDone
+                      ? "bg-emerald-500"
+                      : "bg-blue-500"
+                  }`}
+                />
 
-                    {/* Customer Name with Avatar */}
-                    <div className="flex items-center gap-2">
-                      <div className="flex h-7 w-7 items-center justify-center rounded-full bg-zinc-900 dark:bg-white text-xs font-bold text-white dark:text-zinc-900 shadow-2xs">
-                        {r.customer.slice(0, 1)}
+                <div className="p-4 sm:p-5 pl-5 sm:pl-6">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    {/* Left: Time Anchor + Main Details */}
+                    <div className="flex items-start sm:items-center gap-3.5 sm:gap-4 min-w-0">
+                      {/* 1. Time Block (Anchor for quick scanning) */}
+                      <div className="flex flex-col items-center justify-center min-w-[70px] sm:min-w-[78px] py-2 px-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700/80 text-center shrink-0">
+                        <span className="text-base sm:text-lg font-black font-mono tracking-tight text-foreground tabular-nums">
+                          {r.time}
+                        </span>
+                        <span className="text-[0.6875rem] font-semibold text-subtle flex items-center gap-0.5 mt-0.5">
+                          <Clock className="h-3 w-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                          <span>{r.duration || "60분"}</span>
+                        </span>
                       </div>
-                      <span className="text-sm font-bold text-foreground">
-                        {r.customer}
-                      </span>
+
+                      {/* 2. Customer & Treatment Info Hierarchy */}
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-base font-extrabold text-foreground">
+                            {r.customer} 님
+                          </span>
+                          <Link
+                            href={`/admin/customers?search=${encodeURIComponent(r.customer)}`}
+                            className="inline-flex items-center gap-1 text-[0.6875rem] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors"
+                            title="고객 특이사항 및 히스토리"
+                          >
+                            <User className="h-2.5 w-2.5" />
+                            <span>고객 카드</span>
+                          </Link>
+
+                          {/* Clean Hashtags as subtle text chips */}
+                          {tags.slice(0, 3).map((t, idx) => (
+                            <span
+                              key={idx}
+                              className="text-[0.6875rem] font-medium text-zinc-600 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800/80 px-2 py-0.5 rounded-md border border-zinc-200/50 dark:border-zinc-700/50"
+                            >
+                              #{t}
+                            </span>
+                          ))}
+                        </div>
+
+                        {/* Treatment summary */}
+                        <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-200 truncate flex items-center gap-1.5">
+                          <FileText className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                          <span>{r.summary || r.menu}</span>
+                        </p>
+                      </div>
                     </div>
 
-                    {/* Reservation Content Summary Pill & Hashtags */}
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-foreground border border-zinc-200/80 dark:border-zinc-700/80 shadow-2xs">
-                        <FileText className="h-3 w-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                        <span>{r.summary || r.menu}</span>
-                      </span>
+                    {/* Right: Price & Status & Quick Action Button */}
+                    <div className="flex items-center justify-between md:justify-end gap-3 shrink-0 pt-2.5 md:pt-0 border-t md:border-t-0 border-zinc-100 dark:border-zinc-800/80">
+                      <div className="text-left md:text-right">
+                        <p className="text-base sm:text-lg font-black text-foreground tabular-nums">
+                          {formatPrice(r.price)}
+                        </p>
+                        <div className="mt-0.5 flex md:justify-end">
+                          <StatusPill status={r.status} />
+                        </div>
+                      </div>
 
-                      {r.duration && (
-                        <span className="inline-flex items-center gap-1 text-[0.6875rem] text-zinc-500 dark:text-zinc-400 font-mono">
-                          <Clock className="h-3 w-3" />
-                          {r.duration}
-                        </span>
-                      )}
+                      {/* Action Buttons */}
+                      <div className="flex items-center gap-1.5 pl-2">
+                        {isReview && (
+                          <button
+                            type="button"
+                            onClick={() => handleApproveToday(r)}
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
+                          >
+                            <Check className="h-3.5 w-3.5" />
+                            <span>예약 승인</span>
+                          </button>
+                        )}
 
-                      {/* Hashtag Badges */}
-                      {getReservationTags(r).map((t, idx) => (
-                        <span
-                          key={idx}
-                          className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-semibold ${getTagBadgeClass(getTagCategory(t))}`}
-                        >
-                          #{t}
-                        </span>
-                      ))}
-
-                      <Link
-                        href={`/admin/customers?search=${encodeURIComponent(r.customer)}`}
-                        className="text-[0.6875rem] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline ml-1"
-                        title="회원 관리에서 특이사항 및 프로필 보기"
-                      >
-                        회원정보 →
-                      </Link>
+                        {isCoordinating && (
+                          <Link
+                            href="/admin/conversations"
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/80 px-3 py-2 text-xs font-bold text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-all shadow-2xs"
+                          >
+                            <span>대화 확인</span>
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </Link>
+                        )}
+                      </div>
                     </div>
                   </div>
 
-                  {/* Right: Price & Status & Actions */}
-                  <div className="flex items-center gap-3 ml-auto lg:ml-2">
-                    <span className="text-sm font-bold tabular-nums text-[#111111] dark:text-zinc-100">
-                      {formatPrice(r.price)}
-                    </span>
-
-                    <StatusPill status={r.status} />
-
-                    {/* Fast Action Buttons */}
-                    {isReview && (
-                      <button
-                        type="button"
-                        onClick={() => handleApproveToday(r)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#10B981] hover:bg-emerald-600 text-white px-2.5 py-1 text-xs font-bold transition-all shadow-xs cursor-pointer hover:scale-105 active:scale-95"
-                      >
-                        <Check className="h-3 w-3" />
-                        확정
-                      </button>
-                    )}
-
-                    {isCoordinating && (
-                      <Link
-                        href="/admin/conversations"
-                        className="inline-flex items-center gap-1 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-2.5 py-1 text-xs font-semibold text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-all shadow-2xs"
-                      >
-                        대화 보기
-                        <ArrowRight className="h-3 w-3" />
-                      </Link>
-                    )}
-                  </div>
+                  {/* Bottom Callout Note (조율/확인 메모) */}
+                  {r.note && (
+                    <div
+                      className={`mt-3 flex items-start gap-2.5 rounded-xl p-2.5 sm:p-3 text-xs border ${
+                        isReview
+                          ? "bg-amber-100/70 dark:bg-amber-950/40 border-amber-300/80 dark:border-amber-700/80 text-amber-900 dark:text-amber-100"
+                          : "bg-zinc-50 dark:bg-zinc-800/50 border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300"
+                      }`}
+                    >
+                      <AlertCircle className={`h-4 w-4 shrink-0 mt-0.5 ${isReview ? "text-amber-600 dark:text-amber-400" : "text-zinc-500"}`} />
+                      <div className="min-w-0 flex-1 leading-relaxed">
+                        <strong className="font-bold mr-1.5">
+                          {isReview ? "대표님 확인 필요 메모:" : "조율 메모:"}
+                        </strong>
+                        <span>{r.note}</span>
+                      </div>
+                    </div>
+                  )}
                 </div>
-
-                {/* Bottom Callout Note (조율/확인 메모) */}
-                {r.note && (
-                  <div
-                    className={`mt-2.5 flex items-center gap-2 rounded-lg p-2 text-xs border ${
-                      isReview
-                        ? "bg-amber-100/70 dark:bg-amber-950/50 border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-100 font-medium"
-                        : "bg-zinc-100/70 dark:bg-zinc-800/70 border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200"
-                    }`}
-                  >
-                    <AlertCircle className="h-3.5 w-3.5 text-amber-600 shrink-0" />
-                    <span className="font-bold shrink-0">조율/확인 메모:</span>
-                    <span className="truncate">{r.note}</span>
-                  </div>
-                )}
               </div>
             );
           })}

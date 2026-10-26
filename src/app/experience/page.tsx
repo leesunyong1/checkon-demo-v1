@@ -196,11 +196,7 @@ export default function ExperiencePage() {
 
         {/* 상단 타이틀 섹션 */}
         <section className="mx-auto max-w-6xl px-5 pt-10 pb-6 sm:px-8 sm:pt-14">
-          <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-3.5 py-1 text-xs font-semibold text-emerald-800 dark:text-emerald-300 ring-1 ring-emerald-600/20">
-            <Sparkles className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-            AI 예약 시연
-          </div>
-          <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-[#111111] dark:text-white sm:text-4xl">
+          <h1 className="text-3xl font-extrabold tracking-tight text-[#111111] dark:text-white sm:text-4xl">
             체크온 AI 예약 체험
           </h1>
           <p className="mt-2 text-base text-[#4B5563] dark:text-zinc-300 sm:text-lg">

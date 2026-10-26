@@ -82,21 +82,10 @@ export default function Home() {
             <div className="max-w-2xl">
               {/* Left: Headline & CTAs */}
               <Reveal>
-                <div className="inline-flex items-center gap-2 rounded-full border border-border dark:border-zinc-800 bg-white/90 dark:bg-zinc-900/90 px-3.5 py-1 text-xs font-semibold text-subtle dark:text-zinc-400 shadow-2xs backdrop-blur-xs">
-                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#10B981]" />
-                  <span className="whitespace-nowrap">
-                    AI가 대신하는{" "}
-                    <strong className="font-bold text-[#111111] dark:text-zinc-100">
-                      1인 매장·1인 사업자
-                    </strong>{" "}
-                    예약 관리
-                  </span>
-                </div>
-
-                <h1 className="text-[2.15rem] sm:text-4xl md:text-5xl lg:text-[3.5rem] font-bold tracking-tight text-[#111111] dark:text-white leading-[1.2] mt-5 sm:mt-6 break-keep">
+                <h1 className="text-[2.25rem] sm:text-4xl md:text-5xl lg:text-[3.5rem] font-bold tracking-tight text-[#111111] dark:text-white leading-[1.2] break-keep">
                   예약이 필요한
                   <br />
-                  모든 순간, 체크온
+                  모든 순간, <span className="bg-linear-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent">체크온</span>
                 </h1>
 
                 <p className="mt-4 sm:mt-6 max-w-lg text-base sm:text-lg leading-[1.75] text-[#374151] dark:text-zinc-300 break-keep">
@@ -108,7 +97,7 @@ export default function Home() {
                 <div className="mt-8 sm:mt-10 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-3.5">
                   <Link
                     href="/beta"
-                    className="inline-flex h-12 sm:h-13 w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-emerald-600 hover:bg-emerald-500 px-7 text-[0.9375rem] font-bold text-white transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] shadow-md hover:shadow-emerald-500/25 cursor-pointer"
+                    className="inline-flex h-12 sm:h-13 w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-emerald-600 hover:bg-emerald-500 px-7 text-[0.9375rem] font-bold text-white transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] shadow-md hover:shadow-emerald-500/30 cursor-pointer"
                   >
                     <Sparkles className="h-4 w-4" />
                     <span>베타테스터 모집</span>
@@ -116,7 +105,7 @@ export default function Home() {
                   </Link>
                   <Link
                     href="/experience"
-                    className="inline-flex h-12 sm:h-13 w-full sm:w-auto items-center justify-center rounded-full border border-border/80 dark:border-zinc-700 bg-white/80 dark:bg-zinc-900/80 px-7 text-[0.9375rem] font-semibold text-[#111111] dark:text-zinc-200 backdrop-blur-xs transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:border-emerald-600 shadow-2xs hover:shadow-md cursor-pointer"
+                    className="inline-flex h-12 sm:h-13 w-full sm:w-auto items-center justify-center rounded-full border border-border/80 dark:border-zinc-700 bg-white/80 dark:bg-zinc-900/80 px-7 text-[0.9375rem] font-semibold text-[#111111] dark:text-zinc-200 backdrop-blur-md transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:border-emerald-600 hover:text-emerald-600 dark:hover:text-emerald-400 shadow-2xs hover:shadow-md cursor-pointer"
                   >
                     AI 예약 체험하기 →
                   </Link>

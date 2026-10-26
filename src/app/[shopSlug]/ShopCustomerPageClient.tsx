@@ -875,11 +875,11 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                                 setClosedSlotNotice(null);
                                 toast.success(`${item.dateStr} 선택됨`);
                               }}
-                              className={`flex flex-col items-center justify-center py-2.5 px-1 rounded-2xl transition-all cursor-pointer border text-center ${
+                              className={`flex flex-col items-center justify-center py-2.5 px-1 rounded-2xl transition-all duration-200 cursor-pointer border text-center active:scale-[0.96] ${
                                 !item.available
                                   ? "bg-zinc-100 dark:bg-zinc-800/40 border-zinc-200/50 dark:border-zinc-800 text-zinc-400 dark:text-zinc-600 cursor-not-allowed opacity-60"
                                   : isSelected
-                                  ? "bg-emerald-600 text-white border-emerald-600 shadow-md shadow-emerald-600/20 scale-[1.02]"
+                                  ? "bg-emerald-600 text-white border-emerald-600 shadow-md shadow-emerald-600/25 scale-[1.02]"
                                   : "bg-zinc-50 dark:bg-zinc-800/60 border-zinc-200/80 dark:border-zinc-700/80 text-zinc-700 dark:text-zinc-300 hover:border-emerald-500 hover:bg-emerald-50/50 dark:hover:bg-zinc-800"
                               }`}
                             >
@@ -951,7 +951,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                                 setClosedSlotNotice(null);
                                 toast.success(`${slot.time} 시간대가 선택되었습니다.`);
                               }}
-                              className={`relative flex flex-col items-center justify-center py-3 px-2 rounded-2xl border transition-all cursor-pointer ${
+                              className={`relative flex flex-col items-center justify-center py-3 px-2 rounded-2xl border transition-all duration-200 cursor-pointer active:scale-[0.97] ${
                                 isBreak
                                   ? "bg-zinc-100 dark:bg-zinc-800/40 border-zinc-200/50 dark:border-zinc-800 text-zinc-400 dark:text-zinc-600 cursor-not-allowed opacity-50"
                                   : isBooked
@@ -1429,10 +1429,10 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                     key={item.id}
                     type="button"
                     onClick={() => handleSelectMenu(item)}
-                    className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                    className={`p-4 rounded-2xl border text-left transition-all duration-200 cursor-pointer flex flex-col justify-between hover:scale-[1.01] active:scale-[0.99] ${
                       isSelected
                         ? "border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/30 ring-2 ring-emerald-500/20 shadow-xs"
-                        : "border-zinc-200 dark:border-zinc-800 bg-zinc-50/40 dark:bg-zinc-800/40 hover:border-zinc-300"
+                        : "border-zinc-200 dark:border-zinc-800 bg-zinc-50/40 dark:bg-zinc-800/40 hover:border-zinc-300 dark:hover:border-zinc-700 hover:shadow-xs"
                     }`}
                   >
                     <div>

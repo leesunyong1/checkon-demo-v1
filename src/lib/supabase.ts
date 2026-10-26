@@ -19,6 +19,12 @@ declare global {
 
 export const supabase =
   globalThis.__supabaseClient ||
-  (globalThis.__supabaseClient = createClient(supabaseUrl, supabaseAnonKey));
+  (globalThis.__supabaseClient = createClient(supabaseUrl, supabaseAnonKey, {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true,
+    },
+  }));
 
 export default supabase;

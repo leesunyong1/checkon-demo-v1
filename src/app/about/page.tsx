@@ -144,18 +144,9 @@ export default function AboutPage() {
       <SiteHeader />
       <main className="flex-1">
         {/* Hero Section */}
-        <section className="relative overflow-hidden pt-20 pb-16 sm:pt-28 sm:pb-24 border-b border-border">
+        <section className="relative overflow-hidden pt-16 pb-16 sm:pt-24 sm:pb-24 border-b border-border">
           <div className="mx-auto max-w-5xl px-5 sm:px-8 text-center">
-            {/* Top Badge */}
-            <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 dark:bg-emerald-950/50 px-3.5 py-1.5 text-xs font-semibold text-brand ring-1 ring-emerald-500/20">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-[#10B981]" />
-              </span>
-              <span>서비스 소개 · Service Architecture</span>
-            </div>
-
-            <h1 className="mt-6 text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-foreground leading-[1.2] break-keep">
+            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-foreground leading-[1.2] break-keep">
               매장에만 집중하세요.
               <br />
               <span className="text-brand">고객응대 및 예약 관리는 저희가</span> 책임지겠습니다.

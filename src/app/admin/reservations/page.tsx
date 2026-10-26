@@ -209,111 +209,147 @@ export default function Reservations() {
         />
       ) : (
         /* Reservation List Card */
-        <div className="rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] overflow-hidden shadow-2xs">
-          <ul className="divide-y divide-[#F3F4F6] dark:divide-zinc-800">
-            {rows.map((r) => {
-              const isReview = r.status === "owner-review";
-              return (
-                <li
-                  key={r.id}
-                  className={`p-4 sm:p-5 transition-colors ${
+        <div className="space-y-3">
+          {rows.map((r) => {
+            const isReview = r.status === "owner-review";
+            const isCoordinating = r.status === "ai-coordinating";
+            const isDone = r.status === "done" || r.status === "coordinated";
+            const tags = getReservationTags(r);
+
+            return (
+              <div
+                key={r.id}
+                className={`relative overflow-hidden rounded-2xl border transition-all duration-200 ${
+                  isReview
+                    ? "border-amber-300 dark:border-amber-700/80 bg-gradient-to-r from-amber-500/[0.08] via-amber-500/[0.02] to-transparent bg-white dark:bg-[#121215] shadow-xs ring-1 ring-amber-400/30"
+                    : "border-border/80 dark:border-zinc-800 bg-white dark:bg-[#121215] hover:border-zinc-300 dark:hover:border-zinc-700 hover:shadow-xs"
+                }`}
+              >
+                {/* Left Vertical Status Stripe */}
+                <div
+                  className={`absolute left-0 top-0 bottom-0 w-1.5 ${
                     isReview
-                      ? "bg-amber-50/40 dark:bg-amber-950/20 hover:bg-amber-50/60 dark:hover:bg-amber-950/30"
-                      : "hover:bg-zinc-50/50 dark:hover:bg-zinc-800/40"
+                      ? "bg-amber-500"
+                      : isDone
+                      ? "bg-emerald-500"
+                      : "bg-blue-500"
                   }`}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-y-3">
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                      <span className="w-18 text-xs font-semibold text-[#6B7280] dark:text-zinc-400">
-                        {r.date}
-                      </span>
-                      <span className="w-14 text-sm font-bold tabular-nums text-[#111111] dark:text-zinc-100">
-                        {r.time}
-                      </span>
-                      <span className="w-16 text-sm font-bold text-[#111111] dark:text-zinc-100">
-                        {r.customer}
-                      </span>
+                />
 
-                      {/* Reservation Content Summary Pill & Hashtags */}
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-foreground border border-zinc-200/80 dark:border-zinc-700/80 shadow-2xs">
-                          <FileText className="h-3 w-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                          <span>{r.summary || r.menu}</span>
+                <div className="p-4 sm:p-5 pl-5 sm:pl-6">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    {/* Left: Date + Time Anchor + Main Details */}
+                    <div className="flex items-start sm:items-center gap-3.5 sm:gap-4 min-w-0">
+                      {/* Date & Time Block */}
+                      <div className="flex flex-col items-center justify-center min-w-[76px] sm:min-w-[84px] py-2 px-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700/80 text-center shrink-0">
+                        <span className="text-[0.6875rem] font-bold text-subtle font-mono">
+                          {r.date}
                         </span>
+                        <span className="text-base sm:text-lg font-black font-mono tracking-tight text-foreground tabular-nums my-0.5">
+                          {r.time}
+                        </span>
+                        <span className="text-[0.625rem] font-semibold text-subtle flex items-center gap-0.5">
+                          <Clock className="h-3 w-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                          <span>{r.duration || "60분"}</span>
+                        </span>
+                      </div>
 
-                        {r.duration && (
-                          <span className="inline-flex items-center gap-1 text-[0.6875rem] text-zinc-500 dark:text-zinc-400 font-mono">
-                            <Clock className="h-3 w-3" />
-                            {r.duration}
+                      {/* Customer & Treatment Info Hierarchy */}
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-base font-extrabold text-foreground">
+                            {r.customer} 님
                           </span>
-                        )}
-
-                        {/* Hashtag Badges */}
-                        {getReservationTags(r).map((t, idx) => (
-                          <span
-                            key={idx}
-                            className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-semibold ${getTagBadgeClass(getTagCategory(t))}`}
+                          <Link
+                            href={`/admin/customers?search=${encodeURIComponent(r.customer)}`}
+                            className="inline-flex items-center gap-1 text-[0.6875rem] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors"
+                            title="고객 특이사항 및 히스토리"
                           >
-                            #{t}
-                          </span>
-                        ))}
+                            <span>고객 카드</span>
+                          </Link>
 
-                        <Link
-                          href={`/admin/customers?search=${encodeURIComponent(r.customer)}`}
-                          className="text-[0.6875rem] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline ml-1"
-                          title="고객 특이사항 및 프로필 보기"
-                        >
-                          회원정보 →
-                        </Link>
+                          {/* Clean Hashtags as subtle text chips */}
+                          {tags.slice(0, 3).map((t, idx) => (
+                            <span
+                              key={idx}
+                              className="text-[0.6875rem] font-medium text-zinc-600 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800/80 px-2 py-0.5 rounded-md border border-zinc-200/50 dark:border-zinc-700/50"
+                            >
+                              #{t}
+                            </span>
+                          ))}
+                        </div>
+
+                        {/* Treatment summary */}
+                        <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-200 truncate flex items-center gap-1.5">
+                          <FileText className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                          <span>{r.summary || r.menu}</span>
+                        </p>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3">
-                      <span className="text-sm font-bold tabular-nums text-[#111111] dark:text-zinc-100">
-                        {formatPrice(r.price)}
-                      </span>
-                      <StatusPill status={r.status} />
+                    {/* Right: Price & Status & Fast Action Button */}
+                    <div className="flex items-center justify-between md:justify-end gap-3 shrink-0 pt-2.5 md:pt-0 border-t md:border-t-0 border-zinc-100 dark:border-zinc-800/80">
+                      <div className="text-left md:text-right">
+                        <p className="text-base sm:text-lg font-black text-foreground tabular-nums">
+                          {formatPrice(r.price)}
+                        </p>
+                        <div className="mt-0.5 flex md:justify-end">
+                          <StatusPill status={r.status} />
+                        </div>
+                      </div>
 
-                      {/* Fast Action Buttons in list row */}
+                      {/* Action Button */}
                       {isReview && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const updated: Reservation = {
-                              ...r,
-                              status: "done",
-                              note: r.note ? `${r.note} (대표님 승인 완료)` : "대표님 승인 완료",
-                            };
-                            handleUpdateReservation(updated);
-                            toast.success(`${r.customer} 고객님의 예약이 확정되었습니다.`);
-                          }}
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#10B981] hover:bg-emerald-600 text-white px-2.5 py-1 text-xs font-bold transition-all shadow-xs cursor-pointer hover:scale-105 active:scale-95"
-                        >
-                          <Check className="h-3 w-3" />
-                          확정
-                        </button>
+                        <div className="pl-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const updated: Reservation = {
+                                ...r,
+                                status: "done",
+                                note: r.note ? `${r.note} (대표님 승인 완료)` : "대표님 승인 완료",
+                              };
+                              handleUpdateReservation(updated);
+                              toast.success(`${r.customer} 고객님의 예약이 확정되었습니다.`);
+                            }}
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
+                          >
+                            <Check className="h-3.5 w-3.5" />
+                            <span>예약 승인</span>
+                          </button>
+                        </div>
                       )}
                     </div>
                   </div>
 
+                  {/* Bottom Callout Note (조율/확인 메모) */}
                   {r.note && (
-                    <div className="mt-2.5 flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400 pl-0 sm:pl-36">
-                      <AlertCircle className="h-3.5 w-3.5 text-amber-500 shrink-0" />
-                      <span className="text-zinc-700 dark:text-zinc-300 font-medium">
-                        조율/확인 메모: {r.note}
-                      </span>
+                    <div
+                      className={`mt-3 flex items-start gap-2.5 rounded-xl p-2.5 sm:p-3 text-xs border ${
+                        isReview
+                          ? "bg-amber-100/70 dark:bg-amber-950/40 border-amber-300/80 dark:border-amber-700/80 text-amber-900 dark:text-amber-100"
+                          : "bg-zinc-50 dark:bg-zinc-800/50 border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300"
+                      }`}
+                    >
+                      <AlertCircle className={`h-4 w-4 shrink-0 mt-0.5 ${isReview ? "text-amber-600 dark:text-amber-400" : "text-zinc-500"}`} />
+                      <div className="min-w-0 flex-1 leading-relaxed">
+                        <strong className="font-bold mr-1.5">
+                          {isReview ? "대표님 확인 필요 메모:" : "조율 메모:"}
+                        </strong>
+                        <span>{r.note}</span>
+                      </div>
                     </div>
                   )}
-                </li>
-              );
-            })}
-            {rows.length === 0 ? (
-              <li className="px-6 py-16 text-center space-y-2 text-[#9CA3AF] dark:text-zinc-500">
-                <p className="text-sm font-semibold">해당 조건의 예약이 없습니다.</p>
-                <p className="text-xs">상단 상태 필터를 '전체'로 변경해보세요.</p>
-              </li>
-            ) : null}
-          </ul>
+                </div>
+              </div>
+            );
+          })}
+          {rows.length === 0 ? (
+            <div className="rounded-2xl border border-border/80 bg-white dark:bg-[#121215] px-6 py-16 text-center space-y-2 text-[#9CA3AF] dark:text-zinc-500">
+              <p className="text-sm font-semibold">해당 조건의 예약이 없습니다.</p>
+              <p className="text-xs">상단 상태 필터를 '전체'로 변경해보세요.</p>
+            </div>
+          ) : null}
         </div>
       )}
     </div>

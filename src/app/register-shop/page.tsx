@@ -365,10 +365,6 @@ export default function RegisterShopPage() {
         <div className="mx-auto max-w-3xl">
           {/* Header Title & Wizard Stepper */}
           <div className="text-center space-y-3 mb-8">
-            <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 dark:bg-emerald-950/50 px-3.5 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60">
-              <Sparkles className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span>체크온 3분 무료 매장 등록</span>
-            </div>
 
             {user && (
               <div className="flex items-center justify-center gap-2 text-xs text-subtle">

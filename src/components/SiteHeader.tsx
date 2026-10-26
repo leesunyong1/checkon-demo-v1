@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Logo } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
 import { useAuth } from "@/lib/auth-store";
-import { Store } from "lucide-react";
+import { Store, LogOut } from "lucide-react";
+import { toast } from "sonner";
 
 const links = [
   { href: "/about", label: "서비스" },
@@ -21,7 +22,12 @@ export function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
   const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+
+  const handleLogout = async () => {
+    await logout();
+    toast.success("로그아웃되었습니다.");
+  };
 
   useEffect(() => {
     setMounted(true);
@@ -74,7 +80,7 @@ export function SiteHeader() {
             );
           })}
 
-          <div className="ml-2 pl-3 border-l border-border/80 dark:border-zinc-800 flex items-center gap-2.5">
+          <div className="ml-2 pl-3 border-l border-border/80 dark:border-zinc-800 flex items-center gap-2">
             {/* Theme Toggle Button */}
             <ThemeToggle />
 
@@ -88,12 +94,23 @@ export function SiteHeader() {
             </Link>
 
             {mounted && user ? (
-              <Link
-                href="/admin"
-                className="inline-flex h-9 items-center justify-center rounded-full border border-border/80 dark:border-zinc-700 bg-black/[0.04] dark:bg-white/[0.08] px-3.5 text-[0.8125rem] font-semibold text-foreground hover:bg-black/[0.08] dark:hover:bg-white/[0.12] transition-all"
-              >
-                관리자 홈
-              </Link>
+              <div className="flex items-center gap-1.5">
+                <Link
+                  href="/admin"
+                  className="inline-flex h-9 items-center justify-center rounded-full border border-border/80 dark:border-zinc-700 bg-black/[0.04] dark:bg-white/[0.08] px-3.5 text-[0.8125rem] font-semibold text-foreground hover:bg-black/[0.08] dark:hover:bg-white/[0.12] transition-all"
+                >
+                  관리자 홈
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="inline-flex h-9 items-center justify-center gap-1 rounded-full border border-transparent px-2.5 text-[0.8125rem] font-medium text-subtle hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-all cursor-pointer"
+                  title="로그아웃"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span>로그아웃</span>
+                </button>
+              </div>
             ) : (
               <Link
                 href="/login"
@@ -190,6 +207,23 @@ export function SiteHeader() {
                 </Link>
               );
             })}
+
+            {mounted && user && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  handleLogout();
+                }}
+                className="w-full flex items-center justify-between py-3 px-3.5 rounded-xl text-base font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-all cursor-pointer"
+              >
+                <div className="flex items-center gap-2.5">
+                  <LogOut className="h-4 w-4" />
+                  <span>로그아웃</span>
+                </div>
+                <span className="text-xs">→</span>
+              </button>
+            )}
           </div>
         </nav>
       ) : null}

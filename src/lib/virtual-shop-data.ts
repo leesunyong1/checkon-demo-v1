@@ -146,11 +146,32 @@ export type BookingSummaryData = {
 };
 
 /**
- * 특정 날짜에 가능한 슬롯 반환
+ * 특정 날짜에 가능한 슬롯 반환 (버퍼타임 및 유동적 휴무일 완벽 반영)
  */
-export function getAvailableSlotsForDay(day: "today" | "tomorrow" | string): string[] {
-  if (day.includes("일요일") || day.toLowerCase().includes("sun")) {
-    return []; // 휴무일
+export function getAvailableSlotsForDay(
+  day: "today" | "tomorrow" | string,
+  options?: {
+    bufferMinutes?: number;
+    closedDays?: string[];
+  }
+): string[] {
+  const closedDays = options?.closedDays || ["일"];
+  const bufferMinutes = options?.bufferMinutes ?? 15; // 기본 15분 버퍼 보호
+
+  // 유동적 휴무일 체크
+  for (const cd of closedDays) {
+    if (
+      day.includes(cd) ||
+      (cd === "일" && (day.includes("일요일") || day.toLowerCase().includes("sun"))) ||
+      (cd === "월" && day.includes("월요일")) ||
+      (cd === "화" && day.includes("화요일")) ||
+      (cd === "수" && day.includes("수요일")) ||
+      (cd === "목" && day.includes("목요일")) ||
+      (cd === "금" && day.includes("금요일")) ||
+      (cd === "토" && day.includes("토요일"))
+    ) {
+      return []; // 해당 요일은 휴무일로 예약 불가
+    }
   }
 
   const booked =
@@ -167,7 +188,7 @@ export function getAvailableSlotsForDay(day: "today" | "tomorrow" | string): str
     const timeVal = h * 60 + m;
     if (timeVal >= 13 * 60 && timeVal < 14 * 60) return false;
 
-    // 예약 충돌 확인
+    // 예약 충돌 확인 (시술 종료 후 버퍼타임까지 슬롯을 안전하게 잠금)
     for (const b of booked) {
       const startParts = b.start.split(":");
       const endParts = b.end.split(":");
@@ -177,7 +198,10 @@ export function getAvailableSlotsForDay(day: "today" | "tomorrow" | string): str
       const em = Number(endParts[1] ?? 0);
       const startVal = sh * 60 + sm;
       const endVal = eh * 60 + em;
-      if (timeVal >= startVal && timeVal < endVal) {
+
+      // 시술 종료 후 버퍼타임(소독/정리)까지 예약 잠금!
+      const lockedUntilVal = endVal + (bufferMinutes > 0 ? bufferMinutes : 0);
+      if (timeVal >= startVal && timeVal < lockedUntilVal) {
         return false;
       }
     }

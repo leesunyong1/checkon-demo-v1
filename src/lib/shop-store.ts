@@ -28,6 +28,18 @@ export interface ShopProfile {
   isRegistered?: boolean; // 매장 정식 등록 여부
   updatedAt?: string;
 
+  // 매장 운영 규칙 & 개별 기능 토글 설정
+  openTime?: string; // 영업 시작 시간 (예: "10:00")
+  closeTime?: string; // 영업 종료 시간 (예: "20:00")
+  breakTimeEnabled?: boolean; // 브레이크 타임 사용 여부
+  breakTimeStart?: string; // 브레이크 시작 (예: "13:00")
+  breakTimeEnd?: string; // 브레이크 종료 (예: "14:00")
+  slotIntervalMinutes?: number; // 예약 간격 (15분, 30분, 60분)
+  bufferTimeEnabled?: boolean; // 버퍼타임 사용 여부 토글 (시술 직후 위생/정리)
+  bufferTimeMinutes?: number; // 버퍼타임 (10분, 15분, 20분, 30분)
+  leadTimeEnabled?: boolean; // 당일 직전 예약 제한 토글
+  leadTimeHours?: number; // 당일 최소 N시간 전 마감
+
   // 이달의 스페셜 이벤트 (Monthly Event / Promotion)
   hasEvent?: boolean;
   eventTitle?: string; // 예: "✨ 10월 첫 방문 10,000원 즉시 할인 & 영양 오일 증정"
@@ -155,7 +167,17 @@ export const DEFAULT_SHOP_PROFILE: ShopProfile = {
   phone: "02-540-1234",
   address: "서울 강남구 신사동 540-1 2층 (신사역 8번 출구 도보 3분)",
   hours: "10:00 ~ 20:00 (마지막 시술 18:30)",
+  openTime: "10:00",
+  closeTime: "20:00",
   breakTime: "13:00 ~ 14:00",
+  breakTimeEnabled: true,
+  breakTimeStart: "13:00",
+  breakTimeEnd: "14:00",
+  slotIntervalMinutes: 30,
+  bufferTimeEnabled: true,
+  bufferTimeMinutes: 15,
+  leadTimeEnabled: false,
+  leadTimeHours: 1,
   closedDays: ["일"],
   bio: "1:1 꼼꼼 시술을 위해 100% 예약제로 운영되며, 예약 슬롯 단위로 조율됩니다.",
   imageUrl: SAMPLE_STORE_IMAGES[0]?.url,

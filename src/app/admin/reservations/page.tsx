@@ -48,11 +48,11 @@ export default function Reservations() {
   const [filter, setFilter] = useState<"all" | ReservationStatus>("all");
   const [reservations, setReservations] = useState<Reservation[]>([]);
 
-  // Sync customer reservations: 등록 매장이면 실제 예약만 연동, 미등록 시 예시 데이터 표시
+  // Sync customer reservations: 로그인 회원이나 등록 매장은 실제 고객 예약만 표시 (예시 더미 8건 제거)
   useEffect(() => {
     const sync = () => {
       const customerList = getCustomerBookings();
-      if (isRegistered) {
+      if (user || isRegistered) {
         setReservations(customerList);
       } else {
         setReservations([...todayReservations, ...upcomingReservations]);
@@ -65,7 +65,7 @@ export default function Reservations() {
       window.removeEventListener(RESERVATIONS_EVENT, sync);
       window.removeEventListener("storage", sync);
     };
-  }, [isRegistered]);
+  }, [user, isRegistered]);
 
   // Handle in-place reservation updates (e.g. approve, change status)
   const handleUpdateReservation = (updated: Reservation) => {
@@ -128,8 +128,8 @@ export default function Reservations() {
         </div>
       </div>
 
-      {/* Unregistered State Notice Banner */}
-      {!isRegistered && (
+      {/* Unregistered State Notice Banner (체험 모드 전용) */}
+      {!isRegistered && !user && (
         <div className="relative overflow-hidden rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 sm:p-5 shadow-2xs">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start sm:items-center gap-3">

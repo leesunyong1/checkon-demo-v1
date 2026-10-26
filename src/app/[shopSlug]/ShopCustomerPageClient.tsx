@@ -393,6 +393,8 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
             hours: shop.hours,
             breakTime: shop.breakTime,
             closedDays: shop.closedDays,
+            bufferTimeEnabled: shop.bufferTimeEnabled,
+            bufferTimeMinutes: shop.bufferTimeMinutes,
             menuItems: menuList.map((m) => ({
               id: m.id,
               name: m.name,

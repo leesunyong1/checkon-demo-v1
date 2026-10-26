@@ -30,6 +30,8 @@ export interface SendChatInput {
     hours?: string;
     breakTime?: string;
     closedDays?: string[];
+    bufferTimeEnabled?: boolean;
+    bufferTimeMinutes?: number;
     menuItems?: Array<{
       id?: string;
       name: string;
@@ -47,15 +49,22 @@ export function buildSystemPrompt(shopInfo?: SendChatInput["shopInfo"]): string 
   const shopLocation = shopInfo?.address || virtualShopInfo.location;
   const shopHours = shopInfo?.hours || virtualShopInfo.hours;
   const shopBreakTime = shopInfo?.breakTime || virtualShopInfo.breakTime;
-  const shopClosed = shopInfo?.closedDays?.join(", ") || virtualShopInfo.closedDay;
+  const shopClosed =
+    shopInfo?.closedDays && shopInfo.closedDays.length > 0
+      ? `매주 ${shopInfo.closedDays.join(", ")}요일 휴무`
+      : "연중무휴 (휴무 없음)";
+
+  const bufferMinutes =
+    shopInfo?.bufferTimeEnabled === false ? 0 : (shopInfo?.bufferTimeMinutes ?? 15);
+  const closedDays = shopInfo?.closedDays || ["일"];
 
   const menuList =
     shopInfo?.menuItems && shopInfo.menuItems.length > 0
       ? shopInfo.menuItems
       : virtualMenuItems;
 
-  const todaySlots = getAvailableSlotsForDay("today").join(", ");
-  const tomorrowSlots = getAvailableSlotsForDay("tomorrow").join(", ");
+  const todaySlots = getAvailableSlotsForDay("today", { bufferMinutes, closedDays }).join(", ");
+  const tomorrowSlots = getAvailableSlotsForDay("tomorrow", { bufferMinutes, closedDays }).join(", ");
 
   const menuListStr = menuList
     .map(

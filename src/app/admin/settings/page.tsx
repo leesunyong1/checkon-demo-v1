@@ -71,7 +71,7 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <div className="py-4 border-b border-[#F3F4F6] dark:border-zinc-800 last:border-b-0">
+    <div className="py-3.5 border-b border-[#F3F4F6] dark:border-zinc-800 last:border-b-0">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <span className="text-sm font-semibold text-[#111111] dark:text-zinc-100">{label}</span>
@@ -80,6 +80,40 @@ function Field({
         <div className="flex shrink-0 items-center gap-2">{children}</div>
       </div>
     </div>
+  );
+}
+
+// iOS 스타일 온오프 슬라이딩 토글 스위치
+function ToggleSwitch({
+  checked,
+  onChange,
+  label,
+  id,
+}: {
+  checked: boolean;
+  onChange: (val: boolean) => void;
+  label?: string;
+  id?: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      id={id}
+      aria-label={label}
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full p-0.5 transition-colors duration-200 ease-in-out focus:outline-none ${
+        checked ? "bg-emerald-600" : "bg-zinc-200 dark:bg-zinc-700"
+      }`}
+    >
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md transition duration-200 ease-in-out ${
+          checked ? "translate-x-5" : "translate-x-0"
+        }`}
+      />
+    </button>
   );
 }
 
@@ -292,281 +326,190 @@ export default function Settings() {
       </div>
 
       {/* Operating Rules Section */}
-      <div className="rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 sm:p-7 shadow-2xs space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-[#E5E7EB] dark:border-zinc-800 pb-3">
-          <div>
-            <h2 className="text-base font-bold text-[#111111] dark:text-zinc-100">
-              운영 시간 및 예약 규칙
-            </h2>
-            <p className="text-xs text-[#6B7280] dark:text-zinc-400 mt-0.5">
-              각 기능마다 스위치 토글로 매장 상황에 맞게 자유롭게 켜고 끌 수 있습니다.
-            </p>
-          </div>
+      <div className="rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 sm:p-6 shadow-2xs space-y-4">
+        <div className="flex items-center justify-between border-b border-[#E5E7EB] dark:border-zinc-800 pb-3">
+          <h2 className="text-base font-bold text-[#111111] dark:text-zinc-100">
+            운영 시간 및 예약 규칙
+          </h2>
           <button
             type="button"
             onClick={handleSaveAll}
-            className="self-start sm:self-auto inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-1.5 text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-1.5 text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
           >
             {saved ? <Check className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />}
-            <span>{saved ? "저장 완료 ✓" : "규칙 저장"}</span>
+            <span>{saved ? "저장 완료" : "규칙 저장"}</span>
           </button>
         </div>
 
-        <div>
+        <div className="divide-y divide-[#F3F4F6] dark:divide-zinc-800">
           {/* 1. 영업시간 */}
-          <Field label="영업시간" hint="고객이 예약 가능한 하루 시작과 마감 시간입니다.">
-            <input
-              aria-label="영업 시작 시간"
-              value={openTime}
-              onChange={(e) => setOpenTime(e.target.value)}
-              className="h-10 w-20 rounded-lg border border-[#E5E7EB] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-center text-sm font-semibold text-[#111111] dark:text-zinc-100 focus:border-[#10B981] focus:ring-1 focus:ring-[#10B981] focus:outline-none"
-              placeholder="10:00"
-            />
-            <span className="text-[#9CA3AF] dark:text-zinc-500">—</span>
-            <input
-              aria-label="영업 종료 시간"
-              value={closeTime}
-              onChange={(e) => setCloseTime(e.target.value)}
-              className="h-10 w-20 rounded-lg border border-[#E5E7EB] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-center text-sm font-semibold text-[#111111] dark:text-zinc-100 focus:border-[#10B981] focus:ring-1 focus:ring-[#10B981] focus:outline-none"
-              placeholder="20:00"
-            />
-          </Field>
-
-          {/* 2. 브레이크 타임 (개별 토글) */}
-          <div className="py-4 border-b border-[#F3F4F6] dark:border-zinc-800 space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-semibold text-[#111111] dark:text-zinc-100 flex items-center gap-1.5">
-                    <Coffee className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-                    브레이크 타임 (휴게/식사 시간)
-                  </span>
-                  {breakTimeEnabled ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 text-[0.6875rem] font-bold text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60">
-                      사용 중 ({breakTimeStart} ~ {breakTimeEnd})
-                    </span>
-                  ) : (
-                    <span className="rounded-full bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-[0.6875rem] font-medium text-zinc-500">
-                      미사용 (종일 예약 가능)
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs text-[#6B7280] dark:text-zinc-400 mt-1">
-                  점심 및 식사 시간 동안 AI가 해당 시간대의 예약을 자동으로 차단합니다.
-                </p>
-              </div>
-
-              {/* Toggle Switch */}
-              <label className="flex items-center gap-2 text-sm text-[#111111] dark:text-zinc-200 font-semibold cursor-pointer shrink-0 select-none bg-zinc-50 dark:bg-zinc-800/60 hover:bg-zinc-100 dark:hover:bg-zinc-800 px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 transition-colors">
-                <input
-                  type="checkbox"
-                  aria-label="브레이크 타임 활성화"
-                  checked={breakTimeEnabled}
-                  onChange={(e) => setBreakTimeEnabled(e.target.checked)}
-                  className="size-4.5 rounded accent-[#10B981] cursor-pointer"
-                />
-                <span>브레이크타임 켜기</span>
-              </label>
+          <div className="py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <span className="text-sm font-semibold text-[#111111] dark:text-zinc-100">영업시간</span>
+              <p className="text-xs text-[#6B7280] dark:text-zinc-400 mt-0.5">오픈 및 마감 시간</p>
             </div>
+            <div className="flex items-center gap-1.5">
+              <input
+                aria-label="영업 시작"
+                value={openTime}
+                onChange={(e) => setOpenTime(e.target.value)}
+                className="h-9 w-20 rounded-lg border border-[#E5E7EB] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-center text-xs font-bold text-foreground focus:border-[#10B981] focus:outline-none"
+                placeholder="10:00"
+              />
+              <span className="text-zinc-400">—</span>
+              <input
+                aria-label="영업 마감"
+                value={closeTime}
+                onChange={(e) => setCloseTime(e.target.value)}
+                className="h-9 w-20 rounded-lg border border-[#E5E7EB] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-center text-xs font-bold text-foreground focus:border-[#10B981] focus:outline-none"
+                placeholder="20:00"
+              />
+            </div>
+          </div>
 
-            {breakTimeEnabled ? (
-              <div className="flex items-center gap-2 pt-1 animate-in fade-in duration-200">
-                <span className="text-xs font-semibold text-zinc-500">휴게 시간 설정:</span>
+          {/* 2. 브레이크타임 (온오프 토글) */}
+          <div className="py-3.5 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="text-sm font-semibold text-[#111111] dark:text-zinc-100 flex items-center gap-1.5">
+                  <Coffee className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                  브레이크타임
+                </span>
+                <p className="text-xs text-[#6B7280] dark:text-zinc-400 mt-0.5">식사/휴게 시간대 예약 자동 차단</p>
+              </div>
+              <ToggleSwitch
+                checked={breakTimeEnabled}
+                onChange={setBreakTimeEnabled}
+                label="브레이크타임 온오프"
+              />
+            </div>
+            {breakTimeEnabled && (
+              <div className="flex items-center gap-1.5 pt-0.5 pl-0.5 animate-in fade-in duration-150">
+                <span className="text-xs text-zinc-500 font-medium">시간:</span>
                 <input
-                  aria-label="브레이크 시작 시간"
+                  aria-label="브레이크 시작"
                   value={breakTimeStart}
                   onChange={(e) => setBreakTimeStart(e.target.value)}
-                  className="h-9 w-20 rounded-lg border border-[#E5E7EB] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-center text-xs font-bold text-foreground focus:border-[#10B981] focus:outline-none"
+                  className="h-8 w-20 rounded-lg border border-[#E5E7EB] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-center text-xs font-bold text-foreground focus:border-[#10B981] focus:outline-none"
                   placeholder="13:00"
                 />
                 <span className="text-zinc-400">—</span>
                 <input
-                  aria-label="브레이크 종료 시간"
+                  aria-label="브레이크 종료"
                   value={breakTimeEnd}
                   onChange={(e) => setBreakTimeEnd(e.target.value)}
-                  className="h-9 w-20 rounded-lg border border-[#E5E7EB] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-center text-xs font-bold text-foreground focus:border-[#10B981] focus:outline-none"
+                  className="h-8 w-20 rounded-lg border border-[#E5E7EB] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-center text-xs font-bold text-foreground focus:border-[#10B981] focus:outline-none"
                   placeholder="14:00"
                 />
-                <span className="text-[0.6875rem] text-zinc-400 ml-1">
-                  (이 시간대에는 고객 예약이 잡히지 않습니다)
-                </span>
               </div>
-            ) : (
-              <p className="text-[0.6875rem] text-zinc-400 bg-zinc-50 dark:bg-zinc-800/40 p-2.5 rounded-lg border border-dashed border-zinc-200 dark:border-zinc-800">
-                💡 브레이크타임이 비활성화되어 영업시간 내 모든 시간대에 예약이 오픈됩니다.
-              </p>
             )}
           </div>
 
-          {/* 3. 예약 간격 (슬롯 단위) */}
-          <div className="py-4 border-b border-[#F3F4F6] dark:border-zinc-800 space-y-2">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <div>
-                <span className="text-sm font-semibold text-[#111111] dark:text-zinc-100 flex items-center gap-1.5">
-                  <Clock className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                  예약 간격 (슬롯 단위)
-                </span>
-                <p className="text-xs text-[#6B7280] dark:text-zinc-400 mt-1">
-                  고객 예약 화면에서 시간표가 몇 분 단위로 쪼개져 보일지 결정합니다.
-                </p>
-              </div>
-
-              {/* Interval Chips */}
-              <div className="flex items-center gap-1.5 shrink-0">
-                {[
-                  { value: 15, label: "15분 간격" },
-                  { value: 30, label: "30분 간격 (추천)" },
-                  { value: 60, label: "60분 간격 (1시간)" },
-                ].map((item) => (
-                  <button
-                    key={item.value}
-                    type="button"
-                    onClick={() => setSlotIntervalMinutes(item.value)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                      slotIntervalMinutes === item.value
-                        ? "bg-[#111111] dark:bg-emerald-500 text-white dark:text-zinc-950 font-bold shadow-xs"
-                        : "border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:border-zinc-400"
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
+          {/* 3. 예약 간격 */}
+          <div className="py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <span className="text-sm font-semibold text-[#111111] dark:text-zinc-100 flex items-center gap-1.5">
+                <Clock className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                예약 간격
+              </span>
+              <p className="text-xs text-[#6B7280] dark:text-zinc-400 mt-0.5">고객 선택 시간 단위</p>
             </div>
-            <p className="text-[0.6875rem] text-zinc-400">
-              * 현재 설정: 고객 예약창에 <strong>{slotIntervalMinutes}분 단위</strong>(예: 1:00, 1:{slotIntervalMinutes === 15 ? "15, 1:30..." : slotIntervalMinutes === 30 ? "30, 2:00..." : "00, 2:00..."})로 예약 시간이 제공됩니다.
-            </p>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {[
+                { value: 15, label: "15분" },
+                { value: 30, label: "30분 (추천)" },
+                { value: 60, label: "60분" },
+              ].map((item) => (
+                <button
+                  key={item.value}
+                  type="button"
+                  onClick={() => setSlotIntervalMinutes(item.value)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                    slotIntervalMinutes === item.value
+                      ? "bg-[#111111] dark:bg-emerald-500 text-white dark:text-zinc-950 font-bold shadow-xs"
+                      : "border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:border-zinc-400"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* 4. 버퍼타임 (개별 토글 + ? 설명 보기 & 시각적 타임라인 애니메이션) */}
-          <div className="py-4 border-b border-[#F3F4F6] dark:border-zinc-800 space-y-3.5">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-2 flex-wrap">
+          <div className="py-3.5 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div>
                   <span className="text-sm font-semibold text-[#111111] dark:text-zinc-100 flex items-center gap-1.5">
                     <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                    시술 간 버퍼타임 (정리/소독/환기 시간)
+                    시술 간 버퍼타임
                   </span>
-                  {bufferTimeEnabled ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 text-[0.6875rem] font-bold text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60">
-                      {bufferTimeMinutes}분 휴식 보장
-                    </span>
-                  ) : (
-                    <span className="rounded-full bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-[0.6875rem] font-medium text-zinc-500">
-                      비활성화 (연속 예약)
-                    </span>
-                  )}
-
-                  {/* ? Help Button */}
-                  <button
-                    type="button"
-                    onClick={() => setShowBufferHelp(!showBufferHelp)}
-                    className="inline-flex items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-950/60 hover:bg-amber-200 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-300 px-2.5 py-0.5 text-[0.6875rem] font-bold border border-amber-300/80 dark:border-amber-700/80 transition-all cursor-pointer shadow-2xs"
-                  >
-                    <HelpCircle className="h-3 w-3" />
-                    <span>기능 설명 & 예시 애니메이션</span>
-                    {showBufferHelp ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-                  </button>
+                  <p className="text-xs text-[#6B7280] dark:text-zinc-400 mt-0.5">시술 후 환기·정리 시간 확보</p>
                 </div>
-                <p className="text-xs text-[#6B7280] dark:text-zinc-400 mt-1">
-                  앞 손님 시술 후 결제·환기·도구 소독 시간을 확보할 수 있도록 AI가 다음 예약을 자동으로 띄워줍니다.
-                </p>
+                <button
+                  type="button"
+                  onClick={() => setShowBufferHelp(!showBufferHelp)}
+                  className="rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 px-2 py-0.5 text-[0.6875rem] font-bold border border-amber-300/80 dark:border-amber-700/80 cursor-pointer"
+                >
+                  {showBufferHelp ? "닫기" : "? 예시"}
+                </button>
               </div>
-
-              {/* Toggle Switch */}
-              <label className="flex items-center gap-2 text-sm text-[#111111] dark:text-zinc-200 font-semibold cursor-pointer shrink-0 select-none bg-zinc-50 dark:bg-zinc-800/60 hover:bg-zinc-100 dark:hover:bg-zinc-800 px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 transition-colors">
-                <input
-                  type="checkbox"
-                  aria-label="버퍼타임 활성화"
-                  checked={bufferTimeEnabled}
-                  onChange={(e) => setBufferTimeEnabled(e.target.checked)}
-                  className="size-4.5 rounded accent-[#10B981] cursor-pointer"
-                />
-                <span>버퍼타임 켜기</span>
-              </label>
+              <ToggleSwitch
+                checked={bufferTimeEnabled}
+                onChange={setBufferTimeEnabled}
+                label="버퍼타임 온오프"
+              />
             </div>
 
             {/* ? Animated Explainer & Visual Timeline Box (펼쳐짐) */}
             {showBufferHelp && (
-              <div className="rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/60 dark:bg-amber-950/30 p-4 sm:p-5 space-y-4 animate-in fade-in zoom-in-98 duration-200">
-                <div className="flex items-start justify-between gap-2 border-b border-amber-200/80 dark:border-amber-800/60 pb-3">
-                  <div className="flex items-center gap-2">
-                    <Sparkles className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
-                    <h3 className="text-xs sm:text-sm font-bold text-amber-950 dark:text-amber-200">
-                      💡 버퍼타임(Buffer Time)이란? 왜 1인 샵에 필수일까요?
-                    </h3>
-                  </div>
-                  <span className="text-[0.625rem] font-bold bg-amber-200/80 dark:bg-amber-900/80 text-amber-900 dark:text-amber-200 px-2 py-0.5 rounded-full">
-                    실제 예약 알고리즘 예시
+              <div className="rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/60 dark:bg-amber-950/30 p-3 sm:p-4 space-y-2.5 animate-in fade-in duration-200">
+                <div className="flex items-center justify-between text-xs font-bold text-amber-950 dark:text-amber-200">
+                  <span className="flex items-center gap-1.5">
+                    <Sparkles className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+                    버퍼타임 적용 예시 (60분 시술 + 15분 버퍼)
+                  </span>
+                  <span className="text-[0.625rem] text-emerald-600 dark:text-emerald-400 font-semibold">
+                    다음 손님 15:30부터 예약 가능
                   </span>
                 </div>
 
-                {/* Animated Interactive Timeline Visualization */}
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between text-[0.6875rem] font-bold text-zinc-600 dark:text-zinc-400">
-                    <span>⏰ 14:00 예약 손님 (60분 시술 기준)</span>
-                    <span className="text-emerald-600 dark:text-emerald-400">15분 버퍼 적용 시</span>
+                {/* Timeline Graphic Bar */}
+                <div className="grid grid-cols-12 gap-1 text-center text-xs font-bold rounded-lg p-1.5 bg-white dark:bg-zinc-900 border border-amber-200/80 dark:border-zinc-800 shadow-2xs">
+                  <div className="col-span-7 bg-blue-500/15 border border-blue-400/40 text-blue-700 dark:text-blue-300 py-1.5 rounded flex flex-col items-center justify-center">
+                    <span className="text-[0.5625rem] text-blue-500 font-mono">14:00~15:00</span>
+                    <span className="text-[0.6875rem] font-bold">손님 시술 (60분)</span>
                   </div>
 
-                  {/* Timeline Graphic Bar */}
-                  <div className="grid grid-cols-12 gap-1.5 text-center text-xs font-bold rounded-xl p-2 bg-white dark:bg-zinc-900 border border-amber-200/80 dark:border-zinc-800 shadow-2xs">
-                    {/* Part 1: Service (60 mins, 8 cols) */}
-                    <div className="col-span-7 sm:col-span-7 bg-blue-500/15 border border-blue-400/40 text-blue-700 dark:text-blue-300 py-2.5 px-1 rounded-lg flex flex-col items-center justify-center">
-                      <span className="text-[0.625rem] text-blue-500 font-mono">14:00 ~ 15:00</span>
-                      <span className="text-xs font-bold">손님 A 시술 (60분)</span>
-                    </div>
+                  <div className="col-span-2 bg-amber-500/25 border border-amber-400 text-amber-800 dark:text-amber-200 py-1.5 rounded flex flex-col items-center justify-center relative animate-pulse">
+                    <span className="text-[0.5625rem] text-amber-600 dark:text-amber-400 font-mono">15:00~15:15</span>
+                    <span className="text-[0.6875rem] font-extrabold">🔒 버퍼 (정리)</span>
+                  </div>
 
-                    {/* Part 2: Buffer Lock with Pulse Animation (15 mins, 2 cols) */}
-                    <div className="col-span-2 sm:col-span-2 bg-amber-500/25 border border-amber-400 text-amber-800 dark:text-amber-200 py-2.5 px-1 rounded-lg flex flex-col items-center justify-center relative overflow-hidden animate-pulse">
-                      <span className="text-[0.625rem] text-amber-600 dark:text-amber-400 font-mono flex items-center gap-0.5">
-                        <Lock className="h-2.5 w-2.5" /> 15:00~15:15
-                      </span>
-                      <span className="text-[0.6875rem] font-extrabold tracking-tight">🔒 버퍼 (정리/소독)</span>
-                      <span className="text-[0.5625rem] text-amber-700 dark:text-amber-300">예약 차단</span>
-                    </div>
-
-                    {/* Part 3: Next Booking Available (3 cols) */}
-                    <div className="col-span-3 sm:col-span-3 bg-emerald-500/15 border border-emerald-400/40 text-emerald-700 dark:text-emerald-300 py-2.5 px-1 rounded-lg flex flex-col items-center justify-center">
-                      <span className="text-[0.625rem] text-emerald-600 dark:text-emerald-400 font-mono">15:30 ~</span>
-                      <span className="text-xs font-bold">손님 B 입장 가능 ✓</span>
-                    </div>
+                  <div className="col-span-3 bg-emerald-500/15 border border-emerald-400/40 text-emerald-700 dark:text-emerald-300 py-1.5 rounded flex flex-col items-center justify-center">
+                    <span className="text-[0.5625rem] text-emerald-600 dark:text-emerald-400 font-mono">15:30~</span>
+                    <span className="text-[0.6875rem] font-bold">다음 예약 오픈 ✓</span>
                   </div>
                 </div>
 
-                {/* Compare: Buffer ON vs OFF */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-                  <div className="rounded-xl border border-red-200 dark:border-red-950/60 bg-red-50/50 dark:bg-red-950/20 p-3 space-y-1">
-                    <p className="font-bold text-red-700 dark:text-red-400 flex items-center gap-1">
-                      ❌ 버퍼타임 OFF (비활성화 시)
-                    </p>
-                    <p className="text-[0.6875rem] text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                      2시 시술이 끝나자마자 <strong>3:00 정각에 다음 손님이 문 열고 들어옵니다.</strong> 원장님은 앞 손님 결제나 도구 소독도 못 하고 숨이 차서 패닉이 올 수 있습니다.
-                    </p>
-                  </div>
-
-                  <div className="rounded-xl border border-emerald-200 dark:border-emerald-950/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-3 space-y-1">
-                    <p className="font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
-                      ⭕ 버퍼타임 ON (활성화 시 - 적극 추천)
-                    </p>
-                    <p className="text-[0.6875rem] text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                      시술 후 15분간 AI가 예약을 차단하여, <strong>다음 손님이 3:30부터 안전하게 예약</strong>됩니다. 원장님이 여유 있게 환기하고 다음 시술을 준비할 수 있습니다!
-                    </p>
-                  </div>
-                </div>
+                <p className="text-[0.6875rem] text-zinc-500 dark:text-zinc-400 text-center">
+                  시술이 끝난 후 설정한 시간 동안 예약을 자동으로 막아 환기 및 다음 손님 준비 시간을 보장합니다.
+                </p>
               </div>
             )}
 
             {/* Buffer Time Minute Picker (When Enabled) */}
-            {bufferTimeEnabled ? (
+            {bufferTimeEnabled && (
               <div className="flex flex-wrap items-center gap-2 pt-1 animate-in fade-in duration-200">
                 <span className="text-xs font-semibold text-zinc-600 dark:text-zinc-400 mr-1">
-                  휴식 & 정리 시간:
+                  정리 시간:
                 </span>
                 {[
                   { value: 10, label: "10분" },
-                  { value: 15, label: "15분 (가장 추천)" },
+                  { value: 15, label: "15분 (추천)" },
                   { value: 20, label: "20분" },
-                  { value: 30, label: "30분 (여유형)" },
+                  { value: 30, label: "30분" },
                 ].map((item) => (
                   <button
                     key={item.value}
@@ -582,10 +525,6 @@ export default function Settings() {
                   </button>
                 ))}
               </div>
-            ) : (
-              <p className="text-[0.6875rem] text-zinc-400 bg-zinc-50 dark:bg-zinc-800/40 p-2.5 rounded-lg border border-dashed border-zinc-200 dark:border-zinc-800">
-                💡 버퍼타임이 비활성화되어 시술이 끝난 직후 시간대부터 연속으로 바로 다음 손님 예약이 열립니다.
-              </p>
             )}
           </div>
 
@@ -596,7 +535,7 @@ export default function Settings() {
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-semibold text-[#111111] dark:text-zinc-100 flex items-center gap-1.5">
                     <AlertCircle className="h-4 w-4 text-purple-600 dark:text-purple-400" />
-                    당일 직전 예약 제한 (최소 준비 시간)
+                    당일 직전 예약 마감
                   </span>
                   {leadTimeEnabled ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 text-[0.6875rem] font-bold text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60">
@@ -604,37 +543,31 @@ export default function Settings() {
                     </span>
                   ) : (
                     <span className="rounded-full bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-[0.6875rem] font-medium text-zinc-500">
-                      미사용 (직전 즉시 예약 허용)
+                      직전 예약 허용
                     </span>
                   )}
                 </div>
                 <p className="text-xs text-[#6B7280] dark:text-zinc-400 mt-1">
-                  매장 방문 직전(예: 10분 전) 갑작스러운 예약을 방지하고 최소 준비 시간을 확보합니다.
+                  방문 직전 갑작스러운 당일 예약을 방지하고 최소 준비 시간을 확보합니다.
                 </p>
               </div>
 
-              {/* Toggle Switch */}
-              <label className="flex items-center gap-2 text-sm text-[#111111] dark:text-zinc-200 font-semibold cursor-pointer shrink-0 select-none bg-zinc-50 dark:bg-zinc-800/60 hover:bg-zinc-100 dark:hover:bg-zinc-800 px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 transition-colors">
-                <input
-                  type="checkbox"
-                  aria-label="당일 직전 예약 제한 활성화"
-                  checked={leadTimeEnabled}
-                  onChange={(e) => setLeadTimeEnabled(e.target.checked)}
-                  className="size-4.5 rounded accent-[#10B981] cursor-pointer"
-                />
-                <span>당일 제한 켜기</span>
-              </label>
+              <ToggleSwitch
+                checked={leadTimeEnabled}
+                onChange={setLeadTimeEnabled}
+                label="당일 직전 마감 온오프"
+              />
             </div>
 
-            {leadTimeEnabled ? (
+            {leadTimeEnabled && (
               <div className="flex flex-wrap items-center gap-2 pt-1 animate-in fade-in duration-200">
                 <span className="text-xs font-semibold text-zinc-600 dark:text-zinc-400 mr-1">
-                  최소 마감 기준:
+                  마감 기준:
                 </span>
                 {[
-                  { value: 1, label: "최소 1시간 전 마감" },
-                  { value: 2, label: "최소 2시간 전 마감" },
-                  { value: 3, label: "최소 3시간 전 마감" },
+                  { value: 1, label: "1시간 전 마감" },
+                  { value: 2, label: "2시간 전 마감" },
+                  { value: 3, label: "3시간 전 마감" },
                 ].map((item) => (
                   <button
                     key={item.value}
@@ -650,7 +583,7 @@ export default function Settings() {
                   </button>
                 ))}
               </div>
-            ) : null}
+            )}
           </div>
 
           {/* 노쇼 방지 예약금 안내 & 사업자 맞춤 멘트 설정 */}
@@ -664,46 +597,25 @@ export default function Settings() {
                   </span>
                   {depositEnabled ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 text-[0.6875rem] font-bold text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60">
-                      <Check className="h-3 w-3" /> 안내 활성화됨
+                      안내 활성화됨
                     </span>
                   ) : (
                     <span className="rounded-full bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-[0.6875rem] font-medium text-zinc-500">
-                      비활성화 (미사용)
+                      미사용
                     </span>
                   )}
                 </div>
                 <p className="text-xs text-[#6B7280] dark:text-zinc-400 mt-1">
-                  노쇼 방지를 위해 고객에게 예약금을 안내하고, 매장 상황에 맞는 맞춤 멘트를 직접 기재합니다.
+                  노쇼 방지를 위해 고객에게 예약금 및 입금 계좌를 자동 안내합니다.
                 </p>
               </div>
 
-              {/* Checkbox Toggle */}
-              <label className="flex items-center gap-2 text-sm text-[#111111] dark:text-zinc-200 font-semibold cursor-pointer shrink-0 select-none bg-zinc-50 dark:bg-zinc-800/60 hover:bg-zinc-100 dark:hover:bg-zinc-800 px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 transition-colors">
-                <input
-                  type="checkbox"
-                  aria-label="노쇼 방지 예약금 안내 활성화"
-                  checked={depositEnabled}
-                  onChange={(e) => setDepositEnabled(e.target.checked)}
-                  className="size-4.5 rounded accent-[#10B981] cursor-pointer"
-                />
-                <span>예약금 안내 사용</span>
-              </label>
+              <ToggleSwitch
+                checked={depositEnabled}
+                onChange={setDepositEnabled}
+                label="예약금 안내 온오프"
+              />
             </div>
-
-            {/* Inactive State Notice */}
-            {!depositEnabled && (
-              <div className="rounded-xl border border-dashed border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/50 p-3.5 text-xs text-zinc-500 dark:text-zinc-400 flex items-start gap-2.5 animate-in fade-in duration-200">
-                <Info className="h-4 w-4 text-zinc-400 shrink-0 mt-0.5" />
-                <div className="space-y-0.5">
-                  <p className="font-semibold text-zinc-700 dark:text-zinc-300">
-                    현재 예약금 안내가 비활성화되어 있습니다.
-                  </p>
-                  <p className="text-[0.6875rem] leading-relaxed">
-                    고객 예약 시 예약금 입금 절차 없이 즉시 확정 단계로 진행됩니다. 매장 규칙상 예약금이 필요하시면 상단 '예약금 안내 사용'을 체크해 활성화해주세요.
-                  </p>
-                </div>
-              </div>
-            )}
 
             {/* Active State: Custom Amount, Target, Account, Message & Live Preview */}
             {depositEnabled && (
@@ -755,13 +667,10 @@ export default function Settings() {
                       onChange={(e) => setDepositTarget(e.target.value)}
                       className="h-9 w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-2.5 text-xs font-medium text-foreground focus:border-[#10B981] focus:outline-none cursor-pointer"
                     >
-                      <option value="신규 고객">신규 고객만 (가장 추천)</option>
-                      <option value="노쇼 주의/이력 고객">노쇼 주의/이력 고객</option>
+                      <option value="신규 고객">신규 고객만 (추천)</option>
+                      <option value="노쇼 주의/이력 고객">노쇼 이력 고객</option>
                       <option value="모든 고객">모든 예약 고객</option>
                     </select>
-                    <p className="text-[0.6875rem] text-zinc-500 dark:text-zinc-400">
-                      단골 고객은 예약금 없이 빠른 확정을 권장합니다.
-                    </p>
                   </div>
 
                   {/* Card 3: Account */}
@@ -776,28 +685,22 @@ export default function Settings() {
                       placeholder="은행명 계좌번호 (예금주)"
                       className="h-9 w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 text-xs font-medium text-foreground focus:border-[#10B981] focus:outline-none"
                     />
-                    <p className="text-[0.6875rem] text-zinc-500 dark:text-zinc-400">
-                      안내 멘트 내 입금 계좌로 전달됩니다.
-                    </p>
                   </div>
                 </div>
 
                 {/* 2. Custom Business Notice Message Editor */}
                 <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/40 dark:bg-zinc-900/30 p-4 space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-zinc-200/80 dark:border-zinc-800 pb-2.5">
-                    <div>
-                      <h3 className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                        <FileText className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                        사업자 맞춤 안내 멘트 기재란
+                    <div className="flex items-center gap-1.5">
+                      <FileText className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                      <h3 className="text-xs font-bold text-foreground">
+                        안내 멘트 작성
                       </h3>
-                      <p className="text-[0.6875rem] text-zinc-500 dark:text-zinc-400 mt-0.5">
-                        매장마다 다른 노쇼 예약금 규정과 환불 내용을 직접 작성하세요. AI가 고객 응대 시 그대로 안내합니다.
-                      </p>
                     </div>
 
                     {/* Quick Template Picker */}
                     <div className="flex items-center gap-1 flex-wrap">
-                      <span className="text-[0.625rem] text-zinc-400 font-semibold mr-1">추천 템플릿:</span>
+                      <span className="text-[0.625rem] text-zinc-400 font-semibold mr-1">템플릿:</span>
                       {DEPOSIT_TEMPLATES.map((tpl) => (
                         <button
                           key={tpl.name}
@@ -816,23 +719,22 @@ export default function Settings() {
                     <textarea
                       value={depositMessage}
                       onChange={(e) => setDepositMessage(e.target.value)}
-                      rows={5}
-                      placeholder="매장의 노쇼 방지 예약금 안내 멘트를 자유롭게 기재해주세요."
+                      rows={4}
+                      placeholder="매장의 노쇼 방지 예약금 안내 멘트를 입력해주세요."
                       className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-3 text-xs leading-relaxed text-foreground placeholder:text-zinc-400 focus:border-[#10B981] focus:ring-1 focus:ring-[#10B981] focus:outline-none transition-all"
                     />
-                    <div className="flex items-center justify-between text-[0.6875rem] text-zinc-400 px-1">
-                      <span>💡 팁: 입금 계좌, 확인 기한, 취소 시 환불 기준을 구체적으로 기재하면 분쟁을 예방할 수 있습니다.</span>
+                    <div className="flex justify-end text-[0.6875rem] text-zinc-400 px-1">
                       <span className="tabular-nums font-mono font-medium">{depositMessage.length}자</span>
                     </div>
                   </div>
                 </div>
 
                 {/* 3. Live Customer Preview Box */}
-                <div className="rounded-xl border border-emerald-200/80 dark:border-emerald-900/60 bg-emerald-50/40 dark:bg-emerald-950/20 p-4 space-y-2.5">
+                <div className="rounded-xl border border-emerald-200/80 dark:border-emerald-900/60 bg-emerald-50/40 dark:bg-emerald-950/20 p-3.5 sm:p-4 space-y-2">
                   <div className="flex items-center justify-between text-xs font-bold text-emerald-900 dark:text-emerald-300">
                     <span className="flex items-center gap-1.5">
                       <MessageSquare className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                      실제 고객 발송 카카오톡/문자 실시간 미리보기
+                      카카오톡 알림톡 미리보기
                     </span>
                     <span className="text-[0.6875rem] px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/60 font-semibold text-emerald-800 dark:text-emerald-300">
                       고객 수신 화면
@@ -841,20 +743,20 @@ export default function Settings() {
 
                   <div className="rounded-xl bg-white dark:bg-zinc-900 p-3.5 border border-emerald-200/60 dark:border-emerald-800/50 shadow-2xs space-y-2">
                     <div className="flex items-center gap-2 border-b border-zinc-100 dark:border-zinc-800 pb-2">
-                      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[#10B981] text-[0.625rem] font-bold text-white shadow-xs">
+                      <div className="flex h-5 w-5 items-center justify-center rounded-full bg-[#10B981] text-[0.5625rem] font-bold text-white shadow-xs">
                         AI
                       </div>
                       <div className="text-[0.6875rem]">
                         <span className="font-bold text-foreground">체크온 예약 비서</span>
-                        <span className="text-zinc-400 ml-1.5">카카오톡 알림톡</span>
+                        <span className="text-zinc-400 ml-1.5">알림톡</span>
                       </div>
                     </div>
 
-                    <div className="text-xs text-foreground leading-relaxed whitespace-pre-wrap font-sans bg-zinc-50/80 dark:bg-zinc-800/50 p-3 rounded-lg border border-zinc-200/50 dark:border-zinc-700/50">
-                      {depositMessage || "(안내 멘트를 기재하시면 이곳에 실시간 미리보기가 표시됩니다.)"}
+                    <div className="text-xs text-foreground leading-relaxed whitespace-pre-wrap font-sans bg-zinc-50/80 dark:bg-zinc-800/50 p-2.5 rounded-lg border border-zinc-200/50 dark:border-zinc-700/50">
+                      {depositMessage || "(안내 멘트를 입력하면 미리보기가 표시됩니다.)"}
                     </div>
 
-                    <div className="flex items-center justify-between pt-1 text-[0.625rem] text-zinc-400">
+                    <div className="flex items-center justify-between pt-0.5 text-[0.625rem] text-zinc-400">
                       <span>• 대상: {depositTarget}</span>
                       <span>• 금액: {depositAmount}원</span>
                     </div>
@@ -871,7 +773,7 @@ export default function Settings() {
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-semibold text-[#111111] dark:text-zinc-100 flex items-center gap-1.5">
                     <CalendarX className="h-4 w-4 text-rose-600 dark:text-rose-400" />
-                    휴무일 설정 (유동적 다중 선택)
+                    휴무일 설정
                   </span>
                   {closedDays.length > 0 ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 dark:bg-rose-950/50 px-2 py-0.5 text-[0.6875rem] font-bold text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60">
@@ -879,12 +781,12 @@ export default function Settings() {
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 text-[0.6875rem] font-bold text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60">
-                      연중무휴 (휴무 없음)
+                      연중무휴
                     </span>
                   )}
                 </div>
                 <p className="text-xs text-[#6B7280] dark:text-zinc-400 mt-1">
-                  1인 샵은 일정에 따라 휴무가 유동적인 경우가 많습니다. 쉬시는 요일을 자유롭게 <strong>중복 선택</strong>하세요.
+                  정기 또는 유동적으로 쉬시는 요일을 자유롭게 선택하세요.
                 </p>
               </div>
 
@@ -898,7 +800,7 @@ export default function Settings() {
                     : "bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700 hover:border-zinc-400"
                 }`}
               >
-                연중무휴로 설정 (휴무 없음)
+                연중무휴로 설정
               </button>
             </div>
 
@@ -927,14 +829,14 @@ export default function Settings() {
             </div>
 
             {/* Status Summary Banner */}
-            <div className="rounded-xl bg-zinc-50 dark:bg-zinc-800/50 p-3 text-xs border border-zinc-200/80 dark:border-zinc-700/80 flex items-center justify-between">
+            <div className="rounded-xl bg-zinc-50 dark:bg-zinc-800/50 p-2.5 sm:p-3 text-xs border border-zinc-200/80 dark:border-zinc-700/80 flex items-center justify-between">
               <span className="text-zinc-600 dark:text-zinc-300">
                 {closedDays.length === 0
-                  ? "🌿 연중무휴 상태입니다. 모든 요일에 고객 예약이 가능합니다."
-                  : `🗓️ 선택된 휴무 요일: ${closedDays.map((d) => `${d}요일`).join(", ")} (총 ${closedDays.length}일)`}
+                  ? "🌿 연중무휴 (매일 예약 가능)"
+                  : `🗓️ 휴무: ${closedDays.map((d) => `${d}요일`).join(", ")}`}
               </span>
               <span className="text-[0.6875rem] text-emerald-600 dark:text-emerald-400 font-semibold">
-                AI 예약 자동 동기화됨 ✓
+                예약 자동 차단 ✓
               </span>
             </div>
           </div>
@@ -980,22 +882,20 @@ export default function Settings() {
           <div className="flex items-center gap-2">
             <Gift className="h-4 w-4 text-emerald-600" />
             <h2 className="text-base font-bold text-[#111111] dark:text-zinc-100">
-              이달의 스페셜 이벤트 & 프로모션
+              이달의 이벤트 안내
             </h2>
-            <span className="text-[0.625rem] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-900/60 px-2 py-0.5 rounded-full">
-              고객 화면 실시간 반영
-            </span>
+            {hasEvent && (
+              <span className="text-[0.625rem] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-900/60 px-2 py-0.5 rounded-full">
+                고객 노출 중
+              </span>
+            )}
           </div>
 
-          <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
-            <input
-              type="checkbox"
-              checked={hasEvent}
-              onChange={(e) => setHasEvent(e.target.checked)}
-              className="size-4 rounded accent-[#10B981] cursor-pointer"
-            />
-            <span>이벤트 노출</span>
-          </label>
+          <ToggleSwitch
+            checked={hasEvent}
+            onChange={setHasEvent}
+            label="이벤트 노출 온오프"
+          />
         </div>
 
         {hasEvent && (

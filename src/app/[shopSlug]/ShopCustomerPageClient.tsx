@@ -33,8 +33,10 @@ import { toast } from "sonner";
 import {
   useShopBySlug,
   saveCustomerBooking,
+  saveCustomerConversation,
   getShopBookingUrl,
   type ShopMenuItem,
+  type CustomerConversation,
   DEFAULT_MENU_ITEMS,
 } from "@/lib/shop-store";
 import {
@@ -99,6 +101,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
   const [customerMemo, setCustomerMemo] = useState("");
   const [bookingConfirmed, setBookingConfirmed] = useState(false);
   const [confirmedReservation, setConfirmedReservation] = useState<any>(null);
+  const [conversationId] = useState<string>(() => `conv-${Date.now()}`);
 
   // Deposit settings (from localStorage or defaults)
   const [depositSettings, setDepositSettings] = useState({
@@ -462,6 +465,31 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
             setCustomerPhone(response.summary.customerPhone);
           }
         }
+
+        // Sync conversation with admin conversations store
+        const effectiveName = response.summary?.customerName || customerName || "온라인 문의 고객";
+        const effectivePhone = response.summary?.customerPhone || customerPhone || "";
+        saveCustomerConversation({
+          id: conversationId,
+          customer: effectiveName,
+          customerPhone: effectivePhone,
+          shopSlug: shop.slug,
+          lastMessage: response.message.slice(0, 100),
+          timestamp: new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }),
+          date: new Date().toISOString().slice(0, 10),
+          status: response.summary?.isComplete ? "done" : "ai-coordinating",
+          statusLabel: response.summary?.isComplete ? "조율완료" : "AI 조율중",
+          messages: [...newHistory, assistantMessage],
+          summary: response.summary ? {
+            menuName: response.summary.menuName,
+            date: response.summary.date,
+            time: response.summary.time,
+            totalPrice: response.summary.totalPrice,
+            durationMinutes: response.summary.durationMinutes,
+            addons: response.summary.addons,
+            notes: response.summary.notes,
+          } : undefined,
+        });
       } else {
         setErrorMessage(response.message || "답변을 생성하지 못했습니다. 다시 시도해 주세요.");
       }
@@ -548,6 +576,36 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
 
     // Save to customer bookings so admin calendar displays it immediately!
     saveCustomerBooking(newRes);
+
+    // Save conversation session to admin conversations
+    saveCustomerConversation({
+      id: conversationId,
+      customer: finalCustomer,
+      customerPhone: finalPhone,
+      shopSlug: shop.slug,
+      lastMessage: `🎉 예약 신청 접수 완료 (${finalMenuName} · ${finalDate} ${finalTime})`,
+      timestamp: new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }),
+      date: new Date().toISOString().slice(0, 10),
+      status: "done",
+      statusLabel: "조율완료 (접수)",
+      messages: [
+        ...messages,
+        {
+          id: `sys-confirm-${Date.now()}`,
+          role: "assistant",
+          content: `🎉 ${finalCustomer} 고객님의 '${finalMenuName}' 예약 신청이 성공적으로 접수되었습니다!\n일정: ${finalDate} ${finalTime}\n예상 결제 금액: ${finalPrice.toLocaleString()}원\n원장님 캘린더에 바로 등록되었습니다.`,
+          timestamp: new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }),
+        },
+      ],
+      summary: {
+        menuName: finalMenuName,
+        date: finalDate,
+        time: finalTime,
+        totalPrice: finalPrice,
+        durationMinutes: finalDuration,
+        notes: `연락처: ${finalPhone} ${customerMemo ? `/ 메모: ${customerMemo}` : ""}`,
+      },
+    });
 
     setConfirmedReservation(newRes);
     setBookingConfirmed(true);
@@ -798,8 +856,11 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                     : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
                 }`}
               >
-                <Sparkles className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                <span>체크온 상담 예약</span>
+                <Sparkles className="h-4 w-4 text-emerald-600 dark:text-emerald-400 animate-pulse" />
+                <span>AI 실시간 조율 예약</span>
+                <span className="text-[0.625rem] bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 font-extrabold px-1.5 py-0.5 rounded-full">
+                  AI 비서
+                </span>
               </button>
 
               <button

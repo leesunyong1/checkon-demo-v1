@@ -1,26 +1,115 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/StatusPill";
-import { conversations, conversationStages } from "@/lib/demo-data";
+import { conversations as dummyConversations, conversationStages } from "@/lib/demo-data";
 import { useAuth } from "@/lib/auth-store";
-import { useShopProfile, getCustomerBookings } from "@/lib/shop-store";
-import { MessageSquare, Link as LinkIcon } from "lucide-react";
+import {
+  useShopProfile,
+  getCustomerConversations,
+  saveCustomerConversation,
+  updateCustomerConversationStatus,
+  CONVERSATIONS_EVENT,
+  type CustomerConversation,
+  getShopBookingUrl,
+} from "@/lib/shop-store";
+import {
+  MessageSquare,
+  Link as LinkIcon,
+  Send,
+  Phone,
+  Calendar,
+  Clock,
+  Sparkles,
+  CheckCircle2,
+  Copy,
+  ExternalLink,
+  User,
+  Tag,
+} from "lucide-react";
 import Link from "next/link";
+import { toast } from "sonner";
 
 export default function Conversations() {
   const { user } = useAuth();
   const { shop } = useShopProfile(user?.uid);
   const isRegistered = !!shop.isRegistered;
 
-  const [activeId, setActiveId] = useState(conversations[0]?.id);
-  const active = conversations.find((c) => c.id === activeId) ?? conversations[0];
+  const [customerConvs, setCustomerConvs] = useState<CustomerConversation[]>([]);
+  const [activeId, setActiveId] = useState<string>("");
+  const [showDemoPreview, setShowDemoPreview] = useState(false);
+  const [replyText, setReplyText] = useState("");
+  const [linkCopied, setLinkCopied] = useState(false);
 
-  // 매장 등록된 상태이고 실제 고객 대화가 아직 없는 경우: 깔끔한 빈 캔버스 Empty State
-  if (isRegistered) {
+  // Sync real customer conversations
+  useEffect(() => {
+    const sync = () => {
+      const list = getCustomerConversations(shop.slug);
+      setCustomerConvs(list);
+      if (list.length > 0 && !activeId) {
+        setActiveId(list[0].id);
+      }
+    };
+
+    sync();
+    window.addEventListener(CONVERSATIONS_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(CONVERSATIONS_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, [shop.slug, activeId]);
+
+  const handleCopyLink = () => {
+    navigator.clipboard.writeText(getShopBookingUrl(shop.slug));
+    setLinkCopied(true);
+    toast.success("예약 링크가 복사되었습니다!");
+    setTimeout(() => setLinkCopied(false), 2000);
+  };
+
+  // Decide conversations list based on registered status and availability
+  const hasRealConvs = isRegistered && customerConvs.length > 0;
+  const isUsingReal = hasRealConvs && !showDemoPreview;
+
+  // Selected conversation
+  const activeCustom = customerConvs.find((c) => c.id === activeId) ?? customerConvs[0];
+  const activeDummy = dummyConversations.find((c) => c.id === activeId) ?? dummyConversations[0];
+
+  // Send admin reply
+  const handleSendReply = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!replyText.trim() || !activeCustom) return;
+
+    const newReply = {
+      id: `admin-reply-${Date.now()}`,
+      role: "assistant" as const,
+      content: `[원장님 직접 답변] ${replyText.trim()}`,
+      timestamp: new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }),
+    };
+
+    const updated: CustomerConversation = {
+      ...activeCustom,
+      lastMessage: `[원장님 답변] ${replyText.trim()}`,
+      timestamp: "방금 전",
+      messages: [...activeCustom.messages, newReply],
+    };
+
+    saveCustomerConversation(updated);
+    setReplyText("");
+    toast.success("고객 대화창으로 원장님 답변이 전송되었습니다.");
+  };
+
+  const handleUpdateStatus = (id: string, status: "done" | "ai-coordinating" | "owner-review") => {
+    const label = status === "done" ? "조율완료" : status === "ai-coordinating" ? "조율중" : "확인필요";
+    updateCustomerConversationStatus(id, status, label);
+    toast.success(`대화 상태가 '${label}'(으)로 변경되었습니다.`);
+  };
+
+  // If registered and absolutely no conversations yet (Empty State)
+  if (isRegistered && customerConvs.length === 0 && !showDemoPreview) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-6 animate-in fade-in duration-300">
         <div className="border-b border-[#E5E7EB] dark:border-zinc-800 pb-5">
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111111] dark:text-zinc-100">
             고객 대화
@@ -30,169 +119,327 @@ export default function Conversations() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-12 text-center shadow-2xs">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 mx-auto mb-4">
-            <MessageSquare className="h-7 w-7" />
+        <div className="rounded-3xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-10 sm:p-14 text-center shadow-2xs space-y-5">
+          <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 mx-auto shadow-2xs">
+            <MessageSquare className="h-8 w-8" />
           </div>
-          <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-100">
-            아직 접수된 고객 대화가 없습니다
-          </h3>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400 max-w-md mx-auto mt-2 leading-relaxed">
-            대표님의 고유 예약 링크를 인스타그램 프로필이나 카카오톡 채널에 등록해 보세요. 고객이 AI 비서와 1:1로 나눈 일정 문의와 조건 조율 내역이 이곳에 실시간으로 표시됩니다.
-          </p>
-          <div className="mt-6 flex justify-center gap-3">
-            <Link
-              href="/admin"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#111111] dark:bg-white text-white dark:text-zinc-900 px-4 py-2.5 text-xs font-semibold hover:bg-zinc-800 dark:hover:bg-zinc-200 transition-all shadow-xs"
+          <div className="space-y-2">
+            <h3 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
+              아직 접수된 고객 대화가 없습니다
+            </h3>
+            <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 max-w-md mx-auto leading-relaxed">
+              대표님의 고유 매장 링크(<strong>checkon.kr/{shop.slug}</strong>)를 고객에게 공유해 보세요.
+              고객이 AI 비서와 나눈 1:1 일정 문의 및 시술 조율 내역이 이곳에 실시간으로 표시됩니다.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <button
+              type="button"
+              onClick={handleCopyLink}
+              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
             >
-              <LinkIcon className="h-3.5 w-3.5" />
-              <span>고유 예약 링크 확인하기</span>
+              {linkCopied ? <CheckCircle2 className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+              <span>{linkCopied ? "링크 복사 완료 ✓" : "내 예약 링크 복사하기"}</span>
+            </button>
+
+            <Link
+              href={`/${shop.slug}`}
+              target="_blank"
+              className="inline-flex items-center gap-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 hover:border-emerald-500 px-4 py-2.5 text-xs font-semibold transition-all shadow-2xs"
+            >
+              <ExternalLink className="h-4 w-4" />
+              <span>고객 예약 화면 테스트하기</span>
             </Link>
+
+            <button
+              type="button"
+              onClick={() => setShowDemoPreview(true)}
+              className="inline-flex items-center gap-2 rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/60 text-zinc-600 dark:text-zinc-300 px-3.5 py-2.5 text-xs font-medium hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+              <span>예시 대화 샘플 미리보기</span>
+            </button>
           </div>
         </div>
       </div>
     );
   }
 
-  if (!active) return null;
-
   return (
-    <div className="space-y-6">
-      <div className="border-b border-[#E5E7EB] dark:border-zinc-800 pb-5">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111111] dark:text-zinc-100">
-          고객 대화
-        </h1>
-        <p className="mt-1 text-sm text-[#6B7280] dark:text-zinc-400">
-          고객 문의와 실시간 조건 조율 진행 상태를 확인합니다.
-        </p>
+    <div className="space-y-6 animate-in fade-in duration-300">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#E5E7EB] dark:border-zinc-800 pb-5">
+        <div>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111111] dark:text-zinc-100">
+              고객 대화
+            </h1>
+            {isUsingReal ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 px-2.5 py-0.5 text-[0.6875rem] font-bold text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60">
+                실제 고객 실시간 연동 중 ({customerConvs.length}건)
+              </span>
+            ) : (
+              <span className="rounded-full bg-zinc-100 dark:bg-zinc-800 px-2.5 py-0.5 text-[0.6875rem] font-medium text-zinc-500 border border-zinc-200 dark:border-zinc-700">
+                예시 대화 모드
+              </span>
+            )}
+          </div>
+          <p className="mt-1 text-sm text-[#6B7280] dark:text-zinc-400">
+            고객 문의와 실시간 조건 조율 진행 상태를 확인하고 직접 답변할 수 있습니다.
+          </p>
+        </div>
+
+        {isRegistered && (
+          <div className="flex items-center gap-2">
+            {showDemoPreview && customerConvs.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowDemoPreview(false)}
+                className="text-xs font-bold text-emerald-600 hover:underline px-3 py-1.5 rounded-lg border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 cursor-pointer"
+              >
+                실제 고객 대화함으로 돌아가기 ({customerConvs.length}건)
+              </button>
+            )}
+            <Link
+              href={`/${shop.slug}`}
+              target="_blank"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3.5 py-2 text-xs font-semibold text-zinc-700 dark:text-zinc-200 hover:border-emerald-500 transition-colors shadow-2xs"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              <span>고객 예약창 열기</span>
+            </Link>
+          </div>
+        )}
       </div>
 
       <div className="grid min-w-0 gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
-        {/* Left Conversation List */}
+        {/* Left: Conversation List */}
         <div className="rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden shadow-2xs">
-          <div className="border-b border-[#E5E7EB] dark:border-zinc-800 px-5 py-3.5 bg-zinc-50/50 dark:bg-zinc-950/40">
-            <span className="text-xs font-semibold text-[#374151] dark:text-zinc-300">
-              대화 목록
+          <div className="border-b border-[#E5E7EB] dark:border-zinc-800 px-5 py-3.5 bg-zinc-50/50 dark:bg-zinc-950/40 flex items-center justify-between">
+            <span className="text-xs font-bold text-[#374151] dark:text-zinc-300">
+              {isUsingReal ? `접수된 대화 (${customerConvs.length})` : "예시 대화 목록"}
+            </span>
+            <span className="text-[0.6875rem] text-emerald-600 dark:text-emerald-400 font-semibold">
+              실시간 자동 동기화 ✓
             </span>
           </div>
-          <ul className="divide-y divide-[#F3F4F6] dark:divide-zinc-800">
-            {conversations.map((c) => (
-              <li key={c.id}>
-                <Button
-                  variant="plain"
-                  type="button"
-                  onClick={() => setActiveId(c.id)}
-                  className={`block h-auto w-full min-w-0 whitespace-normal p-4 text-left transition-colors cursor-pointer ${
-                    c.id === activeId
-                      ? "bg-zinc-50 dark:bg-zinc-800/60 border-l-3 border-[#10B981]"
-                      : "hover:bg-zinc-50/50 dark:hover:bg-zinc-800/40"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-sm font-semibold text-[#111111] dark:text-zinc-100">
-                      {c.customer}
-                    </span>
-                    <span className="text-xs text-[#9CA3AF] dark:text-zinc-500 tabular-nums">
-                      {c.updatedAt}
-                    </span>
-                  </div>
-                  <p className="mt-1.5 truncate text-xs text-[#4B5563] dark:text-zinc-400">
-                    {c.preview}
-                  </p>
-                  <div className="mt-2.5">
-                    <StatusPill status={c.status} />
-                  </div>
-                </Button>
-              </li>
-            ))}
+
+          <ul className="divide-y divide-[#F3F4F6] dark:divide-zinc-800 max-h-[600px] overflow-y-auto">
+            {isUsingReal
+              ? customerConvs.map((c) => (
+                  <li key={c.id}>
+                    <button
+                      type="button"
+                      onClick={() => setActiveId(c.id)}
+                      className={`block w-full p-4 text-left transition-colors cursor-pointer ${
+                        c.id === (activeCustom?.id || activeId)
+                          ? "bg-zinc-50 dark:bg-zinc-800/70 border-l-3 border-[#10B981]"
+                          : "hover:bg-zinc-50/50 dark:hover:bg-zinc-800/40"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-bold text-[#111111] dark:text-zinc-100 flex items-center gap-1.5">
+                          <User className="h-3.5 w-3.5 text-emerald-600" />
+                          {c.customer}
+                        </span>
+                        <span className="text-[0.6875rem] text-[#9CA3AF] dark:text-zinc-500 font-mono">
+                          {c.timestamp}
+                        </span>
+                      </div>
+                      <p className="mt-1.5 truncate text-xs text-[#4B5563] dark:text-zinc-300 font-medium">
+                        {c.lastMessage}
+                      </p>
+                      <div className="mt-2.5 flex items-center justify-between">
+                        <StatusPill status={c.status} />
+                        {c.customerPhone && (
+                          <span className="text-[0.625rem] text-zinc-400 font-mono">
+                            {c.customerPhone}
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  </li>
+                ))
+              : dummyConversations.map((c) => (
+                  <li key={c.id}>
+                    <button
+                      type="button"
+                      onClick={() => setActiveId(c.id)}
+                      className={`block w-full p-4 text-left transition-colors cursor-pointer ${
+                        c.id === (activeDummy?.id || activeId)
+                          ? "bg-zinc-50 dark:bg-zinc-800/70 border-l-3 border-[#10B981]"
+                          : "hover:bg-zinc-50/50 dark:hover:bg-zinc-800/40"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-sm font-bold text-[#111111] dark:text-zinc-100">
+                          {c.customer}
+                        </span>
+                        <span className="text-xs text-[#9CA3AF] dark:text-zinc-500 tabular-nums">
+                          {c.updatedAt}
+                        </span>
+                      </div>
+                      <p className="mt-1.5 truncate text-xs text-[#4B5563] dark:text-zinc-400">
+                        {c.preview}
+                      </p>
+                      <div className="mt-2.5">
+                        <StatusPill status={c.status} />
+                      </div>
+                    </button>
+                  </li>
+                ))}
           </ul>
         </div>
 
-        {/* Right Chat View */}
-        <div className="rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden shadow-2xs flex flex-col justify-between">
+        {/* Right: Chat View & Coordination Detail */}
+        <div className="rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden shadow-2xs flex flex-col justify-between min-h-[580px]">
           <div>
             {/* Header */}
             <div className="border-b border-[#E5E7EB] dark:border-zinc-800 px-5 py-4 sm:px-6 bg-zinc-50/40 dark:bg-zinc-950/40">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800 font-semibold text-xs text-[#111111] dark:text-zinc-100">
-                    {active.customer.slice(0, 1)}
+                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600 font-bold text-sm shadow-2xs">
+                    {(isUsingReal ? activeCustom?.customer : activeDummy?.customer || "고객").slice(0, 1)}
                   </div>
-                  <h2 className="text-base sm:text-lg font-bold text-[#111111] dark:text-zinc-100">
-                    {active.customer}
-                  </h2>
+                  <div>
+                    <h2 className="text-base sm:text-lg font-bold text-[#111111] dark:text-zinc-100 flex items-center gap-2">
+                      <span>{isUsingReal ? activeCustom?.customer : activeDummy?.customer}</span>
+                      {isUsingReal && activeCustom?.customerPhone && (
+                        <span className="text-xs font-mono font-medium text-zinc-500 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-md">
+                          {activeCustom.customerPhone}
+                        </span>
+                      )}
+                    </h2>
+                    <p className="text-[0.6875rem] text-zinc-400 mt-0.5">
+                      체크온 AI 1:1 대화 채널
+                    </p>
+                  </div>
                 </div>
-                <StatusPill status={active.status} />
-              </div>
 
-              {/* Progress Stage Tracker */}
-              <ol className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-2 pt-3 border-t border-[#E5E7EB] dark:border-zinc-800">
-                {conversationStages.map((stage, i) => {
-                  const reached = i <= active.stageIndex;
-                  return (
-                    <li key={stage} className="flex items-center gap-2">
-                      <span
-                        className={`text-xs ${
-                          i === active.stageIndex
-                            ? "font-semibold text-[#10B981]"
-                            : reached
-                              ? "text-[#111111] dark:text-zinc-200 font-medium"
-                              : "text-[#9CA3AF] dark:text-zinc-500"
-                        }`}
-                      >
-                        {stage}
-                      </span>
-                      {i < conversationStages.length - 1 ? (
-                        <span className="text-xs text-[#D1D5DB] dark:text-zinc-600">→</span>
-                      ) : null}
-                    </li>
-                  );
-                })}
-              </ol>
-            </div>
-
-            {/* Messages Stream */}
-            <div className="space-y-4 p-5 sm:p-6 bg-zinc-50/20 dark:bg-zinc-950/20 max-h-[460px] overflow-y-auto">
-              {active.messages.map((m, i) => (
-                <div
-                  key={i}
-                  className={m.from === "ai" ? "flex justify-start" : "flex justify-end"}
-                >
-                  {m.from === "ai" ? (
-                    <div className="max-w-[85%] rounded-2xl rounded-tl-xs border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-zinc-800/80 p-4 shadow-2xs">
-                      <p className="mb-1 text-[0.625rem] font-semibold tracking-wider text-[#10B981]">
-                        CHECKON AI
-                      </p>
-                      <p className="text-sm leading-relaxed text-[#111111] dark:text-zinc-200">
-                        {m.text}
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="max-w-[85%] rounded-2xl rounded-tr-xs bg-[#111111] dark:bg-emerald-600 px-4 py-3 text-sm leading-relaxed text-white shadow-2xs">
-                      {m.text}
+                <div className="flex items-center gap-2">
+                  <StatusPill status={isUsingReal ? activeCustom?.status || "ai-coordinating" : activeDummy?.status} />
+                  {isUsingReal && activeCustom && (
+                    <div className="flex items-center gap-1">
+                      {activeCustom.status !== "done" && (
+                        <button
+                          type="button"
+                          onClick={() => handleUpdateStatus(activeCustom.id, "done")}
+                          className="text-[0.6875rem] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 px-2.5 py-1 rounded-lg hover:bg-emerald-100 cursor-pointer"
+                        >
+                          완료 처리 ✓
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>
-              ))}
+              </div>
+
+              {/* Real Summary Banner if available */}
+              {isUsingReal && activeCustom?.summary && (
+                <div className="mt-3.5 rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/30 p-3 text-xs space-y-1">
+                  <div className="flex items-center justify-between font-bold text-emerald-900 dark:text-emerald-300">
+                    <span className="flex items-center gap-1">
+                      <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
+                      AI 조율 조건 요약
+                    </span>
+                    {activeCustom.summary.totalPrice && (
+                      <span className="font-mono text-emerald-700 dark:text-emerald-400">
+                        {activeCustom.summary.totalPrice.toLocaleString()}원
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 text-[0.6875rem] text-zinc-600 dark:text-zinc-300 pt-0.5">
+                    {activeCustom.summary.menuName && <span>• 시술: <strong>{activeCustom.summary.menuName}</strong></span>}
+                    {activeCustom.summary.date && <span>• 일자: {activeCustom.summary.date}</span>}
+                    {activeCustom.summary.time && <span>• 시간: {activeCustom.summary.time}</span>}
+                    {activeCustom.summary.durationMinutes && <span>({activeCustom.summary.durationMinutes}분)</span>}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Messages Stream */}
+            <div className="space-y-3.5 p-5 sm:p-6 bg-zinc-50/20 dark:bg-zinc-950/20 max-h-[460px] overflow-y-auto">
+              {isUsingReal
+                ? (activeCustom?.messages || []).map((m, i) => {
+                    const isAi = m.role === "assistant";
+                    return (
+                      <div
+                        key={m.id || i}
+                        className={isAi ? "flex justify-start" : "flex justify-end"}
+                      >
+                        {isAi ? (
+                          <div className="max-w-[85%] rounded-2xl rounded-tl-xs border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-zinc-800/80 p-3.5 shadow-2xs">
+                            <div className="flex items-center justify-between gap-2 mb-1">
+                              <span className="text-[0.625rem] font-bold tracking-wider text-[#10B981]">
+                                CHECKON AI
+                              </span>
+                              <span className="text-[0.5625rem] text-zinc-400 font-mono">
+                                {m.timestamp}
+                              </span>
+                            </div>
+                            <p className="text-xs sm:text-sm leading-relaxed text-[#111111] dark:text-zinc-200 whitespace-pre-wrap">
+                              {m.content}
+                            </p>
+                          </div>
+                        ) : (
+                          <div className="max-w-[85%] rounded-2xl rounded-tr-xs bg-[#111111] dark:bg-emerald-600 px-4 py-3 text-xs sm:text-sm leading-relaxed text-white shadow-2xs">
+                            <div className="flex items-center justify-between gap-2 mb-0.5 text-zinc-300 dark:text-emerald-100 text-[0.5625rem]">
+                              <span>고객</span>
+                              <span>{m.timestamp}</span>
+                            </div>
+                            <p className="whitespace-pre-wrap">{m.content}</p>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+                : (activeDummy?.messages || []).map((m, i) => (
+                    <div
+                      key={i}
+                      className={m.from === "ai" ? "flex justify-start" : "flex justify-end"}
+                    >
+                      {m.from === "ai" ? (
+                        <div className="max-w-[85%] rounded-2xl rounded-tl-xs border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-zinc-800/80 p-3.5 shadow-2xs">
+                          <p className="mb-1 text-[0.625rem] font-bold tracking-wider text-[#10B981]">
+                            CHECKON AI
+                          </p>
+                          <p className="text-xs sm:text-sm leading-relaxed text-[#111111] dark:text-zinc-200">
+                            {m.text}
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="max-w-[85%] rounded-2xl rounded-tr-xs bg-[#111111] dark:bg-emerald-600 px-4 py-3 text-xs sm:text-sm leading-relaxed text-white shadow-2xs">
+                          {m.text}
+                        </div>
+                      )}
+                    </div>
+                  ))}
             </div>
           </div>
 
-          {/* Action Bottom */}
-          {active.status === "owner-review" ? (
-            <div className="flex flex-wrap gap-3 border-t border-[#E5E7EB] dark:border-zinc-800 p-4 sm:px-6 bg-zinc-50/50 dark:bg-zinc-950/40">
-              <Button
-                variant="plain"
-                className="h-11 rounded-full bg-[#111111] dark:bg-emerald-500 px-6 text-sm font-medium text-white dark:text-zinc-950 transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-black dark:hover:bg-emerald-400 hover:text-white shadow-xs hover:shadow-md cursor-pointer"
+          {/* Direct Reply Form (When using real conversations) */}
+          {isUsingReal && activeCustom ? (
+            <form
+              onSubmit={handleSendReply}
+              className="border-t border-[#E5E7EB] dark:border-zinc-800 p-3.5 sm:p-4 bg-white dark:bg-zinc-900 flex items-center gap-2"
+            >
+              <input
+                type="text"
+                value={replyText}
+                onChange={(e) => setReplyText(e.target.value)}
+                placeholder="원장님 직접 답변을 입력하세요 (고객 대화창에 실시간 반영)..."
+                className="flex-1 h-10 px-3.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/60 text-xs text-foreground placeholder:text-zinc-400 focus:outline-none focus:border-emerald-500 focus:bg-white dark:focus:bg-zinc-800"
+              />
+              <button
+                type="submit"
+                disabled={!replyText.trim()}
+                className="h-10 px-4 rounded-xl bg-[#111111] dark:bg-emerald-500 text-white dark:text-zinc-950 text-xs font-bold transition-all disabled:opacity-40 disabled:cursor-not-allowed hover:bg-black dark:hover:bg-emerald-400 cursor-pointer flex items-center gap-1.5 shrink-0"
               >
-                예약 확정하기
-              </Button>
-              <Button
-                variant="plain"
-                className="h-11 rounded-full border border-[#E5E7EB] dark:border-zinc-700 bg-white dark:bg-zinc-800 px-6 text-sm font-medium text-[#111111] dark:text-zinc-200 transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-zinc-100 dark:hover:bg-zinc-700 hover:text-[#111111] dark:hover:text-white hover:border-zinc-400 dark:hover:border-zinc-600 shadow-2xs hover:shadow-sm cursor-pointer"
-              >
-                다른 시간 제안
-              </Button>
-            </div>
+                <Send className="h-3.5 w-3.5" />
+                <span>답변</span>
+              </button>
+            </form>
           ) : null}
         </div>
       </div>

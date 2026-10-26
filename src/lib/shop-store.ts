@@ -47,6 +47,35 @@ export interface ShopProfile {
   eventBadge?: string; // 예: "이달의 스페셜 혜택" / "선착순 이벤트"
 }
 
+export interface CustomerChatMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  timestamp: string;
+}
+
+export interface CustomerConversation {
+  id: string;
+  customer: string;
+  customerPhone?: string;
+  shopSlug: string;
+  lastMessage: string;
+  timestamp: string;
+  date: string;
+  status: "done" | "ai-coordinating" | "owner-review";
+  statusLabel: string;
+  messages: CustomerChatMessage[];
+  summary?: {
+    menuName?: string;
+    date?: string;
+    time?: string;
+    totalPrice?: number;
+    durationMinutes?: number;
+    addons?: string[];
+    notes?: string;
+  };
+}
+
 export const DEFAULT_MENU_ITEMS: ShopMenuItem[] = [
   {
     id: "m-1",
@@ -194,8 +223,10 @@ export const DEFAULT_SHOP_PROFILE: ShopProfile = {
 const STORAGE_KEY = "checkon_shop_profile";
 const ALL_SHOPS_KEY = "checkon_all_shops";
 const RESERVATIONS_KEY = "checkon_customer_reservations";
+const CONVERSATIONS_KEY = "checkon_customer_conversations";
 const EVENT_KEY = "checkon_shop_updated";
 export const RESERVATIONS_EVENT = "checkon_reservations_updated";
+export const CONVERSATIONS_EVENT = "checkon_conversations_updated";
 
 export function getUserStorageKey(userUid?: string): string {
   if (userUid) return `checkon_shop_profile_${userUid}`;
@@ -337,6 +368,78 @@ export function getCustomerBookings(): any[] {
     return raw ? JSON.parse(raw) : [];
   } catch {
     return [];
+  }
+}
+
+/**
+ * 고객과 AI의 실시간 채팅 대화 세션 저장 (어드민 대화 관리와 실시간 동기화)
+ */
+export function saveCustomerConversation(conv: CustomerConversation) {
+  if (typeof window === "undefined") return;
+  try {
+    const raw = localStorage.getItem(CONVERSATIONS_KEY);
+    let list: CustomerConversation[] = raw ? JSON.parse(raw) : [];
+    const existingIndex = list.findIndex((c) => c.id === conv.id);
+
+    if (existingIndex >= 0) {
+      list[existingIndex] = {
+        ...list[existingIndex],
+        ...conv,
+        messages: conv.messages,
+        lastMessage: conv.lastMessage,
+        timestamp: conv.timestamp,
+        status: conv.status,
+        statusLabel: conv.statusLabel,
+      };
+    } else {
+      list.unshift(conv);
+    }
+
+    localStorage.setItem(CONVERSATIONS_KEY, JSON.stringify(list));
+    window.dispatchEvent(new Event(CONVERSATIONS_EVENT));
+  } catch (e) {
+    console.error("Failed to save customer conversation", e);
+  }
+}
+
+/**
+ * 저장된 고객 대화 목록 가져오기
+ */
+export function getCustomerConversations(shopSlug?: string): CustomerConversation[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(CONVERSATIONS_KEY);
+    const list: CustomerConversation[] = raw ? JSON.parse(raw) : [];
+    if (shopSlug) {
+      return list.filter((c) => !c.shopSlug || c.shopSlug === shopSlug);
+    }
+    return list;
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * 고객 대화 상태 변경 (조율완료, 확인필요, 대기중 등)
+ */
+export function updateCustomerConversationStatus(
+  id: string,
+  status: "done" | "ai-coordinating" | "owner-review",
+  statusLabel?: string
+) {
+  if (typeof window === "undefined") return;
+  try {
+    const raw = localStorage.getItem(CONVERSATIONS_KEY);
+    const list: CustomerConversation[] = raw ? JSON.parse(raw) : [];
+    const target = list.find((c) => c.id === id);
+    if (target) {
+      target.status = status;
+      if (statusLabel) target.statusLabel = statusLabel;
+      localStorage.setItem(CONVERSATIONS_KEY, JSON.stringify(list));
+      window.dispatchEvent(new Event(CONVERSATIONS_EVENT));
+    }
+  } catch (e) {
+    console.error("Failed to update conversation status", e);
   }
 }
 

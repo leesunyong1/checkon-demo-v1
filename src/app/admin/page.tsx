@@ -146,6 +146,7 @@ export default function Overview() {
     setTimeout(() => setLinkCopied(false), 2000);
   };
 
+  const completedCount = todayList.filter((r) => r.status === "done" || r.status === "coordinated").length;
   const coordinating = todayList.filter((r) => r.status === "ai-coordinating").length;
   const needsOwner = todayList.filter((r) => r.status === "owner-review").length;
   const memoCount = todayList.filter((r) => !!r.note).length;
@@ -335,7 +336,7 @@ export default function Overview() {
           </div>
           <div className="mt-4">
             <p className="text-3xl sm:text-4xl font-bold tracking-tight text-[#111111] dark:text-white tabular-nums">
-              8건
+              {completedCount}건
             </p>
             <p className="mt-2 flex items-center justify-between text-xs text-[#6B7280] dark:text-zinc-400">
               <span>예약 조율 완료</span>

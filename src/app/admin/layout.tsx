@@ -17,6 +17,7 @@ import {
   Store,
   Copy,
   Check,
+  ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Logo } from "@/components/Logo";
@@ -40,6 +41,21 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const { shop } = useShopProfile(user?.uid);
   const router = useRouter();
   const pathname = usePathname();
+
+  const currentNavItems = [
+    ...navItems,
+    ...(isMaster
+      ? [
+          {
+            href: "/admin/master",
+            label: "플랫폼 총괄 / 승인",
+            icon: ShieldCheck,
+            exact: true,
+            isMasterBadge: true,
+          },
+        ]
+      : []),
+  ];
 
   const handleCopyShopLink = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -193,9 +209,11 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
         {/* Navigation Links */}
         <nav className="flex-1 space-y-1.5 px-4 py-4">
-          {navItems.map((item) => {
+          {currentNavItems.map((item) => {
             const Icon = item.icon;
             const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href);
+            const isMasterItem = (item as any).isMasterBadge;
+
             return (
               <Link
                 key={item.href}
@@ -203,21 +221,33 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 onClick={() => setMobileOpen(false)}
                 className={`group relative flex items-center justify-between rounded-xl px-4 py-3 text-sm font-medium transition-all duration-200 ease-out active:scale-[0.98] ${
                   isActive
-                    ? "bg-[#10B981] text-white font-semibold shadow-md shadow-emerald-950/20 translate-x-1"
+                    ? isMasterItem
+                      ? "bg-gradient-to-r from-amber-600 to-amber-500 text-white font-bold shadow-md shadow-amber-950/30 translate-x-1"
+                      : "bg-[#10B981] text-white font-semibold shadow-md shadow-emerald-950/20 translate-x-1"
+                    : isMasterItem
+                    ? "text-amber-300 hover:bg-amber-400/10 hover:text-amber-200 hover:translate-x-1 border border-amber-400/20"
                     : "text-[#9CA3AF] hover:bg-white/[0.08] hover:text-white hover:translate-x-1"
                 }`}
               >
                 <div className="flex items-center gap-3">
                   <Icon
                     className={`h-4.5 w-4.5 shrink-0 transition-transform duration-200 ${
-                      isActive ? "scale-105" : "group-hover:scale-110 group-hover:text-emerald-400"
+                      isActive
+                        ? "scale-105"
+                        : isMasterItem
+                        ? "text-amber-400 group-hover:scale-110"
+                        : "group-hover:scale-110 group-hover:text-emerald-400"
                     }`}
                   />
                   <span>{item.label}</span>
                 </div>
-                {isActive && (
+                {isMasterItem && !isActive ? (
+                  <span className="text-[0.625rem] bg-amber-400/20 text-amber-300 px-1.5 py-0.5 rounded font-bold border border-amber-400/30">
+                    MASTER
+                  </span>
+                ) : isActive ? (
                   <span className="h-1.5 w-1.5 rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.8)]" />
-                )}
+                ) : null}
               </Link>
             );
           })}

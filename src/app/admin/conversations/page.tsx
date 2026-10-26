@@ -4,10 +4,55 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/StatusPill";
 import { conversations, conversationStages } from "@/lib/demo-data";
+import { useAuth } from "@/lib/auth-store";
+import { useShopProfile, getCustomerBookings } from "@/lib/shop-store";
+import { MessageSquare, Link as LinkIcon } from "lucide-react";
+import Link from "next/link";
 
 export default function Conversations() {
+  const { user } = useAuth();
+  const { shop } = useShopProfile(user?.uid);
+  const isRegistered = !!shop.isRegistered;
+
   const [activeId, setActiveId] = useState(conversations[0]?.id);
   const active = conversations.find((c) => c.id === activeId) ?? conversations[0];
+
+  // 매장 등록된 상태이고 실제 고객 대화가 아직 없는 경우: 깔끔한 빈 캔버스 Empty State
+  if (isRegistered) {
+    return (
+      <div className="space-y-6">
+        <div className="border-b border-[#E5E7EB] dark:border-zinc-800 pb-5">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111111] dark:text-zinc-100">
+            고객 대화
+          </h1>
+          <p className="mt-1 text-sm text-[#6B7280] dark:text-zinc-400">
+            고객 문의와 실시간 조건 조율 진행 상태를 확인합니다.
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-12 text-center shadow-2xs">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 mx-auto mb-4">
+            <MessageSquare className="h-7 w-7" />
+          </div>
+          <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-100">
+            아직 접수된 고객 대화가 없습니다
+          </h3>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400 max-w-md mx-auto mt-2 leading-relaxed">
+            대표님의 고유 예약 링크를 인스타그램 프로필이나 카카오톡 채널에 등록해 보세요. 고객이 AI 비서와 1:1로 나눈 일정 문의와 조건 조율 내역이 이곳에 실시간으로 표시됩니다.
+          </p>
+          <div className="mt-6 flex justify-center gap-3">
+            <Link
+              href="/admin"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#111111] dark:bg-white text-white dark:text-zinc-900 px-4 py-2.5 text-xs font-semibold hover:bg-zinc-800 dark:hover:bg-zinc-200 transition-all shadow-xs"
+            >
+              <LinkIcon className="h-3.5 w-3.5" />
+              <span>고유 예약 링크 확인하기</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (!active) return null;
 

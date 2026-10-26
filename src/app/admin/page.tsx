@@ -669,55 +669,80 @@ export default function Overview() {
             </Link>
           </div>
 
-          <div className="divide-y divide-[#F3F4F6] dark:divide-zinc-800 mt-1">
-            {recentInquiries.map((inq) => (
-              <div
-                key={inq.id}
-                className="flex items-center justify-between py-3.5 hover:bg-zinc-50/60 dark:hover:bg-zinc-800/40 rounded-xl px-2 transition-colors"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#111111] dark:bg-white text-xs font-bold text-white dark:text-zinc-900 shadow-2xs">
-                    {inq.avatar}
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <p className="text-sm font-semibold text-[#111111] dark:text-zinc-100">
-                        {inq.customer}
-                      </p>
-                      <span className="text-[11px] text-[#9CA3AF] dark:text-zinc-500 tabular-nums">
-                        {inq.time}
-                      </span>
-                    </div>
-                    <p className="text-xs text-[#6B7280] dark:text-zinc-400 truncate max-w-[200px] sm:max-w-xs">
-                      {inq.preview}
-                    </p>
-                  </div>
-                </div>
-
-                <div>
-                  {inq.statusType === "done" && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                      {inq.status}
-                    </span>
-                  )}
-                  {inq.statusType === "coordinating" && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 dark:bg-blue-950/40 px-2.5 py-0.5 text-xs font-medium text-blue-700 dark:text-blue-400">
-                      {inq.status}
-                    </span>
-                  )}
-                  {inq.statusType === "review" && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-950/40 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">
-                      {inq.status}
-                    </span>
-                  )}
-                  {inq.statusType === "idle" && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 dark:bg-zinc-800 px-2.5 py-0.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                      {inq.status}
-                    </span>
-                  )}
-                </div>
+          <div className="mt-1">
+            {isRegistered && todayList.length === 0 ? (
+              <div className="py-12 text-center text-xs text-zinc-500">
+                <MessageSquare className="h-7 w-7 mx-auto mb-2 text-zinc-300 dark:text-zinc-600" />
+                <p className="font-semibold text-zinc-700 dark:text-zinc-300">
+                  아직 접수된 고객 대화가 없습니다
+                </p>
+                <p className="mt-1 text-zinc-400">
+                  대표님의 고유 예약 링크를 공유하면 고객이 AI와 나눈 문의가 실시간으로 연동됩니다.
+                </p>
               </div>
-            ))}
+            ) : (
+              <div className="divide-y divide-[#F3F4F6] dark:divide-zinc-800">
+                {(isRegistered
+                  ? todayList.map((r) => ({
+                      id: r.id,
+                      customer: r.customer,
+                      preview: `${r.menu} 예약 신청 (${r.time})`,
+                      time: r.time,
+                      status: r.status === "done" ? "완료" : r.status === "owner-review" ? "확인필요" : "조율중",
+                      statusType: r.status === "done" ? "done" : r.status === "owner-review" ? "review" : "coordinating",
+                      avatar: r.customer.slice(0, 1),
+                    }))
+                  : recentInquiries
+                ).map((inq) => (
+                  <div
+                    key={inq.id}
+                    className="flex items-center justify-between py-3.5 hover:bg-zinc-50/60 dark:hover:bg-zinc-800/40 rounded-xl px-2 transition-colors"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#111111] dark:bg-white text-xs font-bold text-white dark:text-zinc-900 shadow-2xs">
+                        {inq.avatar}
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <p className="text-sm font-semibold text-[#111111] dark:text-zinc-100">
+                            {inq.customer}
+                          </p>
+                          <span className="text-[11px] text-[#9CA3AF] dark:text-zinc-500 tabular-nums">
+                            {inq.time}
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#6B7280] dark:text-zinc-400 truncate max-w-[200px] sm:max-w-xs">
+                          {inq.preview}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div>
+                      {inq.statusType === "done" && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                          {inq.status}
+                        </span>
+                      )}
+                      {inq.statusType === "coordinating" && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 dark:bg-blue-950/40 px-2.5 py-0.5 text-xs font-medium text-blue-700 dark:text-blue-400">
+                          {inq.status}
+                        </span>
+                      )}
+                      {inq.statusType === "review" && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-950/40 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+                          {inq.status}
+                        </span>
+                      )}
+                      {inq.statusType === "idle" && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 dark:bg-zinc-800 px-2.5 py-0.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                          {inq.status}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
@@ -734,45 +759,65 @@ export default function Overview() {
                 </h2>
               </div>
               <span className="rounded-full bg-amber-100 dark:bg-amber-900/60 px-2.5 py-0.5 text-xs font-bold text-amber-800 dark:text-amber-300">
-                1건 대기
+                {isRegistered ? `${needsOwner}건 대기` : "1건 대기"}
               </span>
             </div>
 
-            <div className="mt-4 rounded-xl border border-amber-200/70 dark:border-amber-800/60 bg-white dark:bg-[#121215] p-4.5 space-y-3 shadow-2xs">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="flex h-7 w-7 items-center justify-center rounded-full bg-zinc-900 dark:bg-white text-xs font-bold text-white dark:text-zinc-900">
-                    박
+            {isRegistered && needsOwner === 0 ? (
+              <div className="py-12 text-center text-xs text-zinc-500">
+                <CheckCircle2 className="h-8 w-8 mx-auto mb-2 text-emerald-500" />
+                <p className="font-semibold text-zinc-800 dark:text-zinc-200">
+                  확인 대기 중인 예약이 없습니다
+                </p>
+                <p className="mt-1 text-zinc-400">모든 일정이 원활히 조율되고 있습니다.</p>
+              </div>
+            ) : (
+              <div className="mt-4 rounded-xl border border-amber-200/70 dark:border-amber-800/60 bg-white dark:bg-[#121215] p-4.5 space-y-3 shadow-2xs">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="flex h-7 w-7 items-center justify-center rounded-full bg-zinc-900 dark:bg-white text-xs font-bold text-white dark:text-zinc-900">
+                      {isRegistered && todayList.find((r) => r.status === "owner-review")
+                        ? todayList.find((r) => r.status === "owner-review")!.customer.slice(0, 1)
+                        : "박"}
+                    </div>
+                    <span className="text-sm font-bold text-[#111111] dark:text-white">
+                      {isRegistered && todayList.find((r) => r.status === "owner-review")
+                        ? `${todayList.find((r) => r.status === "owner-review")!.customer} 고객님`
+                        : "박서연 고객님"}
+                    </span>
                   </div>
-                  <span className="text-sm font-bold text-[#111111] dark:text-white">
-                    박서연 고객님
+                  <span className="text-xs text-amber-700 dark:text-amber-400 font-semibold bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded-md">
+                    시간 겹침 확인
                   </span>
                 </div>
-                <span className="text-xs text-amber-700 dark:text-amber-400 font-semibold bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded-md">
-                  시간 겹침 확인
-                </span>
-              </div>
 
-              <div className="space-y-1.5 text-xs text-[#4B5563] dark:text-zinc-300">
-                <p>
-                  <strong className="text-[#111111] dark:text-white">요청 시술:</strong> 이달의 아트
-                  + 파츠 추가 (약 120분)
-                </p>
-                <p>
-                  <strong className="text-[#111111] dark:text-white">희망 일시:</strong> 오늘 17:00
-                </p>
-                <p className="text-[#DC2626] dark:text-red-400 font-medium bg-red-50 dark:bg-red-950/40 p-2 rounded-lg border border-red-100 dark:border-red-900/40">
-                  기존 18:00 예약과 30분 겹칠 가능성이 있어 자동 확정하지 않고 대표님 확인으로
-                  분류했습니다.
-                </p>
-              </div>
-
-              {confirmed && (
-                <div className="rounded-lg bg-emerald-50 dark:bg-emerald-950/50 p-2.5 text-center text-xs font-semibold text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                  ✓ 17:00 예약이 승인되어 고객에게 안내 메시지가 전송되었습니다.
+                <div className="space-y-1.5 text-xs text-[#4B5563] dark:text-zinc-300">
+                  <p>
+                    <strong className="text-[#111111] dark:text-white">요청 시술:</strong>{" "}
+                    {isRegistered && todayList.find((r) => r.status === "owner-review")
+                      ? todayList.find((r) => r.status === "owner-review")!.menu
+                      : "이달의 아트 + 파츠 추가 (약 120분)"}
+                  </p>
+                  <p>
+                    <strong className="text-[#111111] dark:text-white">희망 일시:</strong>{" "}
+                    {isRegistered && todayList.find((r) => r.status === "owner-review")
+                      ? `오늘 ${todayList.find((r) => r.status === "owner-review")!.time}`
+                      : "오늘 17:00"}
+                  </p>
+                  <p className="text-[#DC2626] dark:text-red-400 font-medium bg-red-50 dark:bg-red-950/40 p-2 rounded-lg border border-red-100 dark:border-red-900/40">
+                    {isRegistered && todayList.find((r) => r.status === "owner-review")
+                      ? todayList.find((r) => r.status === "owner-review")!.note || "일정 조율 필요"
+                      : "기존 18:00 예약과 30분 겹칠 가능성이 있어 자동 확정하지 않고 대표님 확인으로 분류했습니다."}
+                  </p>
                 </div>
-              )}
-            </div>
+
+                {confirmed && (
+                  <div className="rounded-lg bg-emerald-50 dark:bg-emerald-950/50 p-2.5 text-center text-xs font-semibold text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                    ✓ 17:00 예약이 승인되어 고객에게 안내 메시지가 전송되었습니다.
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="mt-6 flex flex-col sm:flex-row gap-2">

@@ -2,6 +2,8 @@
 
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
+import { useAuth } from "@/lib/auth-store";
+import { useShopProfile } from "@/lib/shop-store";
 import {
   Users,
   Search,
@@ -36,11 +38,30 @@ import {
   type CustomerTier,
 } from "@/lib/demo-data";
 
-const STORAGE_KEY = "checkon_customers_data";
-
 export default function CustomersPage() {
-  const [customers, setCustomers] = useState<Customer[]>(initialCustomers);
-  const [selectedId, setSelectedId] = useState<string>("c-1");
+  const { user } = useAuth();
+  const { shop } = useShopProfile(user?.uid);
+  const isRegistered = !!shop.isRegistered;
+
+  const storageKey = user?.uid
+    ? `checkon_customers_data_${user.uid}`
+    : "checkon_customers_data";
+
+  // 등록된 매장은 클린 모드(빈 배열로 시작), 미등록 둘러보기는 예시 고객 표시
+  const [customers, setCustomers] = useState<Customer[]>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const stored = localStorage.getItem(storageKey);
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch {}
+    }
+    return isRegistered ? [] : initialCustomers;
+  });
+
+  const [selectedId, setSelectedId] = useState<string>("");
   const [searchTerm, setSearchTerm] = useState("");
   const [tierFilter, setTierFilter] = useState<"all" | CustomerTier>("all");
 
@@ -64,17 +85,39 @@ export default function CustomersPage() {
   // Load from LocalStorage on mount
   useEffect(() => {
     try {
-      const stored = localStorage.getItem(STORAGE_KEY);
+      const stored = localStorage.getItem(storageKey);
       if (stored) {
         const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed) && parsed.length > 0) {
+        if (Array.isArray(parsed)) {
           setCustomers(parsed);
+          if (parsed.length > 0 && !selectedId) {
+            setSelectedId(parsed[0].id);
+          }
+          return;
         }
+      }
+      if (isRegistered) {
+        setCustomers([]);
+      } else {
+        setCustomers(initialCustomers);
+        setSelectedId("c-1");
       }
     } catch {
       // ignore
     }
-  }, []);
+  }, [storageKey, isRegistered]);
+
+  // Helper to persist customers
+  const saveCustomers = (newCusts: Customer[]) => {
+    setCustomers(newCusts);
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(newCusts));
+      } catch (err) {
+        console.error("Failed to save customers to localStorage", err);
+      }
+    }
+  };
 
   // Check URL query parameter (e.g. ?search=김○○) to auto-select customer from reservation links
   useEffect(() => {
@@ -92,16 +135,6 @@ export default function CustomersPage() {
       }
     }
   }, [customers]);
-
-  // Save to LocalStorage whenever customers change
-  const saveCustomers = (updated: Customer[]) => {
-    setCustomers(updated);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-    } catch {
-      // ignore
-    }
-  };
 
   // Selected customer
   const selectedCustomer = useMemo(() => {
@@ -487,14 +520,37 @@ export default function CustomersPage() {
         </div>
       </div>
 
-      {/* 4. Main Split View: Left Customer List (5 cols) vs Right Customer Profile Inspector (7 cols) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Customer Cards List (5 cols) */}
-        <div className="lg:col-span-5 rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] overflow-hidden shadow-2xs flex flex-col">
-          <div className="border-b border-[#E5E7EB] dark:border-zinc-800 p-3.5 bg-zinc-50/60 dark:bg-zinc-900/40 text-xs font-semibold text-zinc-500 flex items-center justify-between">
-            <span>회원 목록 ({filteredCustomers.length}명)</span>
-            <span className="text-[0.6875rem] text-zinc-400">클릭하여 특이사항 확인</span>
+      {/* 4. Main Split View or Empty State */}
+      {customers.length === 0 ? (
+        <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-12 text-center shadow-2xs">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 mx-auto mb-4">
+            <Users className="h-7 w-7" />
           </div>
+          <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-100">
+            아직 등록된 단골 고객이 없습니다
+          </h3>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400 max-w-md mx-auto mt-2 leading-relaxed">
+            고객이 대표님의 고유 예약 링크를 통해 처음 예약을 접수하면 방문 이력과 AI 분석 태그가 담긴 고객 프로필이 자동 생성됩니다. 기존 단골 고객이 있으시다면 아래 버튼을 눌러 직접 추가하실 수도 있습니다.
+          </p>
+          <div className="mt-6 flex justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => setAddCustomerModalOpen(true)}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#111111] dark:bg-white text-white dark:text-zinc-900 px-4 py-2.5 text-xs font-semibold hover:bg-zinc-800 dark:hover:bg-zinc-200 transition-all shadow-xs cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>단골 고객 직접 등록하기</span>
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Left Customer Cards List (5 cols) */}
+          <div className="lg:col-span-5 rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] overflow-hidden shadow-2xs flex flex-col">
+            <div className="border-b border-[#E5E7EB] dark:border-zinc-800 p-3.5 bg-zinc-50/60 dark:bg-zinc-900/40 text-xs font-semibold text-zinc-500 flex items-center justify-between">
+              <span>회원 목록 ({filteredCustomers.length}명)</span>
+              <span className="text-[0.6875rem] text-zinc-400">클릭하여 특이사항 확인</span>
+            </div>
 
           <div className="divide-y divide-[#F3F4F6] dark:divide-zinc-800 max-h-[640px] overflow-y-auto">
             {filteredCustomers.map((cust) => {
@@ -879,6 +935,7 @@ export default function CustomersPage() {
           )}
         </div>
       </div>
+      )}
 
       {/* 5. Blacklist Registration Modal */}
       {blacklistModalOpen && blacklistTarget && (

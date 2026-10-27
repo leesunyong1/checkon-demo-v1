@@ -37,15 +37,18 @@ import {
   type Customer,
   type CustomerTier,
 } from "@/lib/demo-data";
+import {
+  fetchCustomersFromSupabase,
+  upsertCustomerToSupabase,
+  subscribeRealtimeCustomers,
+} from "@/lib/supabase-db";
 
 export default function CustomersPage() {
   const { user } = useAuth();
   const { shop } = useShopProfile(user?.uid);
   const isRegistered = !!shop.isRegistered;
 
-  const storageKey = user?.uid
-    ? `checkon_customers_data_${user.uid}`
-    : "checkon_customers_data";
+  const storageKey = user?.uid ? `checkon_customers_data_${user.uid}` : "checkon_customers_data";
 
   // 등록된 매장은 클린 모드(빈 배열로 시작), 미등록 둘러보기는 예시 고객 표시
   const [customers, setCustomers] = useState<Customer[]>(() => {
@@ -56,7 +59,9 @@ export default function CustomersPage() {
           const parsed = JSON.parse(stored);
           if (Array.isArray(parsed)) return parsed;
         }
-      } catch {}
+      } catch {
+        // ignore
+      }
     }
     return isRegistered ? [] : initialCustomers;
   });
@@ -82,7 +87,7 @@ export default function CustomersPage() {
   const [newCustTier, setNewCustTier] = useState<CustomerTier>("new");
   const [newCustNotes, setNewCustNotes] = useState("");
 
-  // Load from LocalStorage on mount
+  // Load from LocalStorage on mount & Fetch from Supabase + Subscribe Realtime
   useEffect(() => {
     try {
       const stored = localStorage.getItem(storageKey);
@@ -90,13 +95,11 @@ export default function CustomersPage() {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed)) {
           setCustomers(parsed);
-          if (parsed.length > 0 && !selectedId) {
-            setSelectedId(parsed[0].id);
+          if (parsed.length > 0) {
+            setSelectedId((prev) => prev || parsed[0].id);
           }
-          return;
         }
-      }
-      if (isRegistered) {
+      } else if (isRegistered) {
         setCustomers([]);
       } else {
         setCustomers(initialCustomers);
@@ -105,10 +108,62 @@ export default function CustomersPage() {
     } catch {
       // ignore
     }
-  }, [storageKey, isRegistered]);
+
+    // Fetch from Supabase
+    fetchCustomersFromSupabase(shop?.slug).then((remoteCusts) => {
+      if (remoteCusts.length > 0) {
+        setCustomers((prev) => {
+          const map = new Map<string, Customer>();
+          prev.forEach((c) => map.set(c.id, c));
+          remoteCusts.forEach((c) => map.set(c.id, c));
+          const merged = Array.from(map.values());
+          try {
+            localStorage.setItem(storageKey, JSON.stringify(merged));
+          } catch (_err) {
+            // ignore
+          }
+          return merged;
+        });
+      }
+    });
+
+    // Realtime changes from other clients/devices
+    const unsubscribe = subscribeRealtimeCustomers({
+      shopSlug: shop?.slug,
+      onUpsert: (incomingCust) => {
+        setCustomers((prev) => {
+          const exists = prev.some((c) => c.id === incomingCust.id);
+          const next = exists
+            ? prev.map((c) => (c.id === incomingCust.id ? incomingCust : c))
+            : [incomingCust, ...prev];
+          try {
+            localStorage.setItem(storageKey, JSON.stringify(next));
+          } catch (_err) {
+            // ignore
+          }
+          return next;
+        });
+      },
+      onDelete: (deletedId) => {
+        setCustomers((prev) => {
+          const next = prev.filter((c) => c.id !== deletedId);
+          try {
+            localStorage.setItem(storageKey, JSON.stringify(next));
+          } catch (_err) {
+            // ignore
+          }
+          return next;
+        });
+      },
+    });
+
+    return () => {
+      unsubscribe();
+    };
+  }, [storageKey, isRegistered, shop?.slug]);
 
   // Helper to persist customers
-  const saveCustomers = (newCusts: Customer[]) => {
+  const saveCustomers = (newCusts: Customer[], changedCust?: Customer) => {
     setCustomers(newCusts);
     if (typeof window !== "undefined") {
       try {
@@ -116,6 +171,9 @@ export default function CustomersPage() {
       } catch (err) {
         console.error("Failed to save customers to localStorage", err);
       }
+    }
+    if (changedCust) {
+      upsertCustomerToSupabase(changedCust, shop?.slug || "momo-nail").catch(() => {});
     }
   };
 
@@ -126,9 +184,7 @@ export default function CustomersPage() {
       const query = params.get("search");
       if (query) {
         setSearchTerm(query);
-        const match = customers.find(
-          (c) => c.name.includes(query) || query.includes(c.name)
-        );
+        const match = customers.find((c) => c.name.includes(query) || query.includes(c.name));
         if (match) {
           setSelectedId(match.id);
         }
@@ -148,7 +204,7 @@ export default function CustomersPage() {
       setIsEditingNotes(false);
       setNewTagInput("");
     }
-  }, [selectedCustomer?.id]);
+  }, [selectedCustomer]);
 
   // Filtered customer list
   const filteredCustomers = useMemo(() => {
@@ -186,10 +242,12 @@ export default function CustomersPage() {
   // Handle Save Manager Notes
   const handleSaveNotes = () => {
     if (!selectedCustomer) return;
-    const updated = customers.map((c) =>
-      c.id === selectedCustomer.id ? { ...c, managerNotes: editingNotes.trim() } : c
-    );
-    saveCustomers(updated);
+    const updatedCustomer: Customer = {
+      ...selectedCustomer,
+      managerNotes: editingNotes.trim(),
+    };
+    const updated = customers.map((c) => (c.id === selectedCustomer.id ? updatedCustomer : c));
+    saveCustomers(updated, updatedCustomer);
     setIsEditingNotes(false);
     toast.success(`${selectedCustomer.name} 고객님의 원장님 특징 메모가 저장되었습니다.`);
   };
@@ -203,10 +261,12 @@ export default function CustomersPage() {
       return;
     }
     const updatedTags = [...selectedCustomer.managerTags, trimmed];
-    const updated = customers.map((c) =>
-      c.id === selectedCustomer.id ? { ...c, managerTags: updatedTags } : c
-    );
-    saveCustomers(updated);
+    const updatedCustomer: Customer = {
+      ...selectedCustomer,
+      managerTags: updatedTags,
+    };
+    const updated = customers.map((c) => (c.id === selectedCustomer.id ? updatedCustomer : c));
+    saveCustomers(updated, updatedCustomer);
     setNewTagInput("");
     toast.success(`태그 [#${trimmed}]가 추가되었습니다.`);
   };
@@ -215,10 +275,12 @@ export default function CustomersPage() {
   const handleRemoveTag = (tagToRemove: string) => {
     if (!selectedCustomer) return;
     const updatedTags = selectedCustomer.managerTags.filter((t) => t !== tagToRemove);
-    const updated = customers.map((c) =>
-      c.id === selectedCustomer.id ? { ...c, managerTags: updatedTags } : c
-    );
-    saveCustomers(updated);
+    const updatedCustomer: Customer = {
+      ...selectedCustomer,
+      managerTags: updatedTags,
+    };
+    const updated = customers.map((c) => (c.id === selectedCustomer.id ? updatedCustomer : c));
+    saveCustomers(updated, updatedCustomer);
     toast.success(`태그 [#${tagToRemove}]가 삭제되었습니다.`);
   };
 
@@ -226,7 +288,7 @@ export default function CustomersPage() {
   const handleOpenBlacklistModal = (cust: Customer) => {
     setBlacklistTarget(cust);
     setBlacklistReasonInput(
-      cust.blacklistReason || "당일 직전 노쇼 및 반복된 예약 변경으로 인한 매장 운영 방해"
+      cust.blacklistReason || "당일 직전 노쇼 및 반복된 예약 변경으로 인한 매장 운영 방해",
     );
     setBlacklistModalOpen(true);
   };
@@ -235,18 +297,15 @@ export default function CustomersPage() {
   const handleConfirmBlacklist = () => {
     if (!blacklistTarget) return;
     const todayStr = "2026-10-21";
-    const updated = customers.map((c) =>
-      c.id === blacklistTarget.id
-        ? {
-            ...c,
-            isBlacklisted: true,
-            tier: "blacklisted" as CustomerTier,
-            blacklistReason: blacklistReasonInput.trim(),
-            blacklistDate: todayStr,
-          }
-        : c
-    );
-    saveCustomers(updated);
+    const updatedCustomer: Customer = {
+      ...blacklistTarget,
+      isBlacklisted: true,
+      tier: "blacklisted" as CustomerTier,
+      blacklistReason: blacklistReasonInput.trim(),
+      blacklistDate: todayStr,
+    };
+    const updated = customers.map((c) => (c.id === blacklistTarget.id ? updatedCustomer : c));
+    saveCustomers(updated, updatedCustomer);
     setBlacklistModalOpen(false);
     toast.error(`${blacklistTarget.name} 고객님이 블랙리스트로 등록되었습니다.`, {
       description: "AI 예약 접수 시 자동 반려되거나 원장님 확인 건으로 처리됩니다.",
@@ -255,18 +314,15 @@ export default function CustomersPage() {
 
   // Release from Blacklist
   const handleReleaseBlacklist = (cust: Customer) => {
-    const updated = customers.map((c) =>
-      c.id === cust.id
-        ? {
-            ...c,
-            isBlacklisted: false,
-            tier: "regular" as CustomerTier,
-            blacklistReason: undefined,
-            blacklistDate: undefined,
-          }
-        : c
-    );
-    saveCustomers(updated);
+    const updatedCustomer: Customer = {
+      ...cust,
+      isBlacklisted: false,
+      tier: "regular" as CustomerTier,
+      blacklistReason: undefined,
+      blacklistDate: undefined,
+    };
+    const updated = customers.map((c) => (c.id === cust.id ? updatedCustomer : c));
+    saveCustomers(updated, updatedCustomer);
     toast.success(`${cust.name} 고객님의 블랙리스트 등록이 해제되었습니다.`);
   };
 
@@ -277,17 +333,14 @@ export default function CustomersPage() {
       handleOpenBlacklistModal(selectedCustomer);
       return;
     }
-    const updated = customers.map((c) =>
-      c.id === selectedCustomer.id
-        ? {
-            ...c,
-            tier: newTier,
-            isBlacklisted: false,
-            blacklistReason: undefined,
-          }
-        : c
-    );
-    saveCustomers(updated);
+    const updatedCustomer: Customer = {
+      ...selectedCustomer,
+      tier: newTier,
+      isBlacklisted: false,
+      blacklistReason: undefined,
+    };
+    const updated = customers.map((c) => (c.id === selectedCustomer.id ? updatedCustomer : c));
+    saveCustomers(updated, updatedCustomer);
     toast.success(`회원 등급이 [${getCustomerTierInfo(newTier).label}]로 변경되었습니다.`);
   };
 
@@ -317,7 +370,7 @@ export default function CustomersPage() {
     };
 
     const updated = [newCustomerObj, ...customers];
-    saveCustomers(updated);
+    saveCustomers(updated, newCustomerObj);
     setSelectedId(newCustomerObj.id);
     setAddCustomerModalOpen(false);
     setNewCustName("");
@@ -348,7 +401,8 @@ export default function CustomersPage() {
             </span>
           </div>
           <p className="mt-1 text-sm text-[#6B7280] dark:text-zinc-400">
-            고객별 AI 분석 특이사항과 원장님 전용 관리 노트를 확인하고, 블랙리스트를 안전하게 관리하세요.
+            고객별 AI 분석 특이사항과 원장님 전용 관리 노트를 확인하고, 블랙리스트를 안전하게
+            관리하세요.
           </p>
         </div>
 
@@ -530,7 +584,9 @@ export default function CustomersPage() {
             아직 등록된 단골 고객이 없습니다
           </h3>
           <p className="text-xs text-zinc-500 dark:text-zinc-400 max-w-md mx-auto mt-2 leading-relaxed">
-            고객이 대표님의 고유 예약 링크를 통해 처음 예약을 접수하면 방문 이력과 AI 분석 태그가 담긴 고객 프로필이 자동 생성됩니다. 기존 단골 고객이 있으시다면 아래 버튼을 눌러 직접 추가하실 수도 있습니다.
+            고객이 대표님의 고유 예약 링크를 통해 처음 예약을 접수하면 방문 이력과 AI 분석 태그가
+            담긴 고객 프로필이 자동 생성됩니다. 기존 단골 고객이 있으시다면 아래 버튼을 눌러 직접
+            추가하실 수도 있습니다.
           </p>
           <div className="mt-6 flex justify-center gap-3">
             <button
@@ -552,389 +608,389 @@ export default function CustomersPage() {
               <span className="text-[0.6875rem] text-zinc-400">클릭하여 특이사항 확인</span>
             </div>
 
-          <div className="divide-y divide-[#F3F4F6] dark:divide-zinc-800 max-h-[640px] overflow-y-auto">
-            {filteredCustomers.map((cust) => {
-              const isSelected = selectedCustomer?.id === cust.id;
-              const tierInfo = getCustomerTierInfo(cust.tier);
+            <div className="divide-y divide-[#F3F4F6] dark:divide-zinc-800 max-h-[640px] overflow-y-auto">
+              {filteredCustomers.map((cust) => {
+                const isSelected = selectedCustomer?.id === cust.id;
+                const tierInfo = getCustomerTierInfo(cust.tier);
 
-              return (
-                <div
-                  key={cust.id}
-                  onClick={() => setSelectedId(cust.id)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") setSelectedId(cust.id);
-                  }}
-                  className={`p-3.5 transition-all cursor-pointer flex flex-col gap-2 select-none ${
-                    isSelected
-                      ? "bg-emerald-500/[0.06] dark:bg-emerald-500/[0.12] ring-2 ring-inset ring-[#10B981]"
-                      : cust.isBlacklisted
-                        ? "bg-rose-50/40 dark:bg-rose-950/20 hover:bg-rose-50/70"
-                        : "hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <div
-                        className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold text-white shadow-2xs ${
-                          cust.isBlacklisted ? "bg-rose-600" : "bg-zinc-900 dark:bg-zinc-700"
-                        }`}
-                      >
-                        {cust.avatarText}
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-bold text-foreground">{cust.name}</span>
-                          <span
-                            className={`text-[0.625rem] font-semibold px-2 py-0.5 rounded-full border ${tierInfo.badgeClass}`}
-                          >
-                            {tierInfo.label}
-                          </span>
-                        </div>
-                        <span className="text-xs text-zinc-500 dark:text-zinc-400 font-mono">
-                          {cust.phone}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="text-right">
-                      <p className="text-xs font-bold text-foreground tabular-nums">
-                        방문 {cust.visitCount}회
-                      </p>
-                      <p className="text-[0.6875rem] text-zinc-400 tabular-nums">
-                        {formatPrice(cust.totalSpent)}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* AI Tags Preview */}
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    {cust.aiTags.slice(0, 3).map((t, idx) => (
-                      <span
-                        key={idx}
-                        className={`text-[0.625rem] font-medium px-1.5 py-0.5 rounded ${
-                          cust.isBlacklisted
-                            ? "bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-bold"
-                            : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300"
-                        }`}
-                      >
-                        #{t}
-                      </span>
-                    ))}
-                    {cust.aiTags.length > 3 && (
-                      <span className="text-[0.5625rem] text-zinc-400">
-                        +{cust.aiTags.length - 3}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Blacklist Warning Snippet if applicable */}
-                  {cust.isBlacklisted && cust.blacklistReason && (
-                    <div className="text-[0.6875rem] font-semibold text-rose-700 dark:text-rose-300 flex items-center gap-1 bg-rose-100/70 dark:bg-rose-950/60 p-1.5 rounded-lg border border-rose-200 dark:border-rose-900">
-                      <AlertCircle className="h-3 w-3 shrink-0" />
-                      <span className="truncate">사유: {cust.blacklistReason}</span>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-
-            {filteredCustomers.length === 0 && (
-              <div className="py-16 text-center text-xs text-zinc-400 space-y-1">
-                <Users className="h-8 w-8 mx-auto text-zinc-300 dark:text-zinc-600 mb-2" />
-                <p className="font-semibold text-foreground">조건에 맞는 회원이 없습니다.</p>
-                <p>검색어를 변경하거나 필터를 초기화해 보세요.</p>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Right Customer Comprehensive Profile & Note Inspector (7 cols) */}
-        <div className="lg:col-span-7 space-y-5">
-          {selectedCustomer ? (
-            <div className="rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] p-5 sm:p-6 shadow-2xs space-y-6">
-              {/* Profile Header */}
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#E5E7EB] dark:border-zinc-800 pb-5">
-                <div className="flex items-center gap-3">
+                return (
                   <div
-                    className={`flex h-12 w-12 items-center justify-center rounded-2xl text-base font-bold text-white shadow-md ${
-                      selectedCustomer.isBlacklisted
-                        ? "bg-rose-600"
-                        : "bg-zinc-900 dark:bg-zinc-700"
+                    key={cust.id}
+                    onClick={() => setSelectedId(cust.id)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") setSelectedId(cust.id);
+                    }}
+                    className={`p-3.5 transition-all cursor-pointer flex flex-col gap-2 select-none ${
+                      isSelected
+                        ? "bg-emerald-500/[0.06] dark:bg-emerald-500/[0.12] ring-2 ring-inset ring-[#10B981]"
+                        : cust.isBlacklisted
+                          ? "bg-rose-50/40 dark:bg-rose-950/20 hover:bg-rose-50/70"
+                          : "hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40"
                     }`}
                   >
-                    {selectedCustomer.avatarText}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <div
+                          className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold text-white shadow-2xs ${
+                            cust.isBlacklisted ? "bg-rose-600" : "bg-zinc-900 dark:bg-zinc-700"
+                          }`}
+                        >
+                          {cust.avatarText}
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-bold text-foreground">{cust.name}</span>
+                            <span
+                              className={`text-[0.625rem] font-semibold px-2 py-0.5 rounded-full border ${tierInfo.badgeClass}`}
+                            >
+                              {tierInfo.label}
+                            </span>
+                          </div>
+                          <span className="text-xs text-zinc-500 dark:text-zinc-400 font-mono">
+                            {cust.phone}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="text-right">
+                        <p className="text-xs font-bold text-foreground tabular-nums">
+                          방문 {cust.visitCount}회
+                        </p>
+                        <p className="text-[0.6875rem] text-zinc-400 tabular-nums">
+                          {formatPrice(cust.totalSpent)}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* AI Tags Preview */}
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {cust.aiTags.slice(0, 3).map((t, idx) => (
+                        <span
+                          key={idx}
+                          className={`text-[0.625rem] font-medium px-1.5 py-0.5 rounded ${
+                            cust.isBlacklisted
+                              ? "bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-bold"
+                              : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300"
+                          }`}
+                        >
+                          #{t}
+                        </span>
+                      ))}
+                      {cust.aiTags.length > 3 && (
+                        <span className="text-[0.5625rem] text-zinc-400">
+                          +{cust.aiTags.length - 3}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Blacklist Warning Snippet if applicable */}
+                    {cust.isBlacklisted && cust.blacklistReason && (
+                      <div className="text-[0.6875rem] font-semibold text-rose-700 dark:text-rose-300 flex items-center gap-1 bg-rose-100/70 dark:bg-rose-950/60 p-1.5 rounded-lg border border-rose-200 dark:border-rose-900">
+                        <AlertCircle className="h-3 w-3 shrink-0" />
+                        <span className="truncate">사유: {cust.blacklistReason}</span>
+                      </div>
+                    )}
                   </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h2 className="text-xl font-bold text-foreground">
-                        {selectedCustomer.name}
-                      </h2>
-                      <span
-                        className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border ${
-                          getCustomerTierInfo(selectedCustomer.tier).badgeClass
-                        }`}
+                );
+              })}
+
+              {filteredCustomers.length === 0 && (
+                <div className="py-16 text-center text-xs text-zinc-400 space-y-1">
+                  <Users className="h-8 w-8 mx-auto text-zinc-300 dark:text-zinc-600 mb-2" />
+                  <p className="font-semibold text-foreground">조건에 맞는 회원이 없습니다.</p>
+                  <p>검색어를 변경하거나 필터를 초기화해 보세요.</p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Right Customer Comprehensive Profile & Note Inspector (7 cols) */}
+          <div className="lg:col-span-7 space-y-5">
+            {selectedCustomer ? (
+              <div className="rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] p-5 sm:p-6 shadow-2xs space-y-6">
+                {/* Profile Header */}
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#E5E7EB] dark:border-zinc-800 pb-5">
+                  <div className="flex items-center gap-3">
+                    <div
+                      className={`flex h-12 w-12 items-center justify-center rounded-2xl text-base font-bold text-white shadow-md ${
+                        selectedCustomer.isBlacklisted
+                          ? "bg-rose-600"
+                          : "bg-zinc-900 dark:bg-zinc-700"
+                      }`}
+                    >
+                      {selectedCustomer.avatarText}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h2 className="text-xl font-bold text-foreground">
+                          {selectedCustomer.name}
+                        </h2>
+                        <span
+                          className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border ${
+                            getCustomerTierInfo(selectedCustomer.tier).badgeClass
+                          }`}
+                        >
+                          {getCustomerTierInfo(selectedCustomer.tier).label}
+                        </span>
+                      </div>
+                      <p className="text-xs text-zinc-500 dark:text-zinc-400 font-mono mt-0.5 flex items-center gap-2">
+                        <span>{selectedCustomer.phone}</span>
+                        <span>·</span>
+                        <span>최근 방문: {selectedCustomer.lastVisitDate}</span>
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Tier Selection & Blacklist Toggle Button */}
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <select
+                      aria-label="회원 등급 변경"
+                      value={selectedCustomer.tier}
+                      onChange={(e) => handleChangeTier(e.target.value as CustomerTier)}
+                      className="rounded-xl border border-border bg-white dark:bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-foreground hover:border-zinc-400 cursor-pointer shadow-2xs"
+                    >
+                      <option value="vip">단골 VIP</option>
+                      <option value="regular">일반 회원</option>
+                      <option value="new">신규 고객</option>
+                      <option value="warning">주의 고객</option>
+                      <option value="blacklisted">🚨 블랙리스트 등록</option>
+                    </select>
+
+                    {selectedCustomer.isBlacklisted ? (
+                      <button
+                        type="button"
+                        onClick={() => handleReleaseBlacklist(selectedCustomer)}
+                        className="inline-flex items-center gap-1 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 px-3 py-1.5 text-xs font-bold hover:bg-black transition-all shadow-xs cursor-pointer"
                       >
-                        {getCustomerTierInfo(selectedCustomer.tier).label}
+                        <UserCheck className="h-3.5 w-3.5" />
+                        블랙리스트 해제
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleOpenBlacklistModal(selectedCustomer)}
+                        className="inline-flex items-center gap-1 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 px-3 py-1.5 text-xs font-bold hover:bg-rose-100 transition-all cursor-pointer shadow-2xs"
+                      >
+                        <UserX className="h-3.5 w-3.5" />
+                        블랙리스트 등록
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Blacklist Alert Banner if applicable */}
+                {selectedCustomer.isBlacklisted && (
+                  <div className="rounded-xl border border-rose-300 dark:border-rose-900 bg-rose-50/80 dark:bg-rose-950/50 p-4 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-rose-800 dark:text-rose-200 flex items-center gap-1.5">
+                        <ShieldAlert className="h-4 w-4 text-rose-600" />
+                        블랙리스트 지정 회원입니다
+                      </span>
+                      <span className="text-[0.6875rem] font-semibold text-rose-600 dark:text-rose-400">
+                        지정일: {selectedCustomer.blacklistDate}
                       </span>
                     </div>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400 font-mono mt-0.5 flex items-center gap-2">
-                      <span>{selectedCustomer.phone}</span>
-                      <span>·</span>
-                      <span>최근 방문: {selectedCustomer.lastVisitDate}</span>
+                    <p className="text-xs text-rose-700 dark:text-rose-300 font-medium">
+                      <strong>사유:</strong> {selectedCustomer.blacklistReason || "사유 미입력"}
+                    </p>
+                    <p className="text-[0.6875rem] text-rose-600 dark:text-rose-400 bg-white/70 dark:bg-black/30 p-2 rounded-lg border border-rose-200/80 dark:border-rose-900/60">
+                      💡 AI 비서가 해당 고객의 카카오톡 또는 온라인 예약 문의 접수 시 일정을 자동
+                      반려하거나 원장님 확인 보류로 전환합니다.
+                    </p>
+                  </div>
+                )}
+
+                {/* Quick Info Grid */}
+                <div className="grid grid-cols-3 gap-3 rounded-xl bg-zinc-50/70 dark:bg-zinc-900/50 p-3.5 border border-zinc-200/60 dark:border-zinc-800 text-center">
+                  <div>
+                    <span className="text-[0.6875rem] text-zinc-500">누적 방문</span>
+                    <p className="text-sm font-bold text-foreground tabular-nums">
+                      {selectedCustomer.visitCount}회
+                    </p>
+                  </div>
+                  <div>
+                    <span className="text-[0.6875rem] text-zinc-500">누적 결제액</span>
+                    <p className="text-sm font-bold text-foreground tabular-nums">
+                      {formatPrice(selectedCustomer.totalSpent)}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="text-[0.6875rem] text-zinc-500">주요 시술</span>
+                    <p className="text-xs font-semibold text-foreground truncate px-1">
+                      {selectedCustomer.recentMenus.join(", ")}
                     </p>
                   </div>
                 </div>
 
-                {/* Tier Selection & Blacklist Toggle Button */}
-                <div className="flex items-center gap-2 flex-wrap">
-                  <select
-                    aria-label="회원 등급 변경"
-                    value={selectedCustomer.tier}
-                    onChange={(e) => handleChangeTier(e.target.value as CustomerTier)}
-                    className="rounded-xl border border-border bg-white dark:bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-foreground hover:border-zinc-400 cursor-pointer shadow-2xs"
-                  >
-                    <option value="vip">단골 VIP</option>
-                    <option value="regular">일반 회원</option>
-                    <option value="new">신규 고객</option>
-                    <option value="warning">주의 고객</option>
-                    <option value="blacklisted">🚨 블랙리스트 등록</option>
-                  </select>
-
-                  {selectedCustomer.isBlacklisted ? (
-                    <button
-                      type="button"
-                      onClick={() => handleReleaseBlacklist(selectedCustomer)}
-                      className="inline-flex items-center gap-1 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 px-3 py-1.5 text-xs font-bold hover:bg-black transition-all shadow-xs cursor-pointer"
-                    >
-                      <UserCheck className="h-3.5 w-3.5" />
-                      블랙리스트 해제
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => handleOpenBlacklistModal(selectedCustomer)}
-                      className="inline-flex items-center gap-1 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 px-3 py-1.5 text-xs font-bold hover:bg-rose-100 transition-all cursor-pointer shadow-2xs"
-                    >
-                      <UserX className="h-3.5 w-3.5" />
-                      블랙리스트 등록
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Blacklist Alert Banner if applicable */}
-              {selectedCustomer.isBlacklisted && (
-                <div className="rounded-xl border border-rose-300 dark:border-rose-900 bg-rose-50/80 dark:bg-rose-950/50 p-4 space-y-2">
+                {/* 5-1. AI Analysis & Special Notes (AI가 작성한 특이사항) */}
+                <div className="rounded-xl border border-emerald-200 dark:border-emerald-800/80 bg-emerald-50/40 dark:bg-emerald-950/20 p-4 space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-rose-800 dark:text-rose-200 flex items-center gap-1.5">
-                      <ShieldAlert className="h-4 w-4 text-rose-600" />
-                      블랙리스트 지정 회원입니다
+                    <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
+                      <Sparkles className="h-4 w-4 text-[#10B981]" />
+                      AI 분석 고객 특이사항 (자동 추출)
                     </span>
-                    <span className="text-[0.6875rem] font-semibold text-rose-600 dark:text-rose-400">
-                      지정일: {selectedCustomer.blacklistDate}
+                    <span className="text-[0.625rem] text-emerald-600 font-semibold bg-emerald-100 dark:bg-emerald-900/60 px-2 py-0.5 rounded-full">
+                      대화·예약 이력 기반
                     </span>
                   </div>
-                  <p className="text-xs text-rose-700 dark:text-rose-300 font-medium">
-                    <strong>사유:</strong> {selectedCustomer.blacklistReason || "사유 미입력"}
+
+                  <p className="text-xs text-zinc-700 dark:text-zinc-200 leading-relaxed bg-white/80 dark:bg-zinc-900/80 p-3 rounded-lg border border-emerald-100 dark:border-emerald-900/40">
+                    {selectedCustomer.aiSummary}
                   </p>
-                  <p className="text-[0.6875rem] text-rose-600 dark:text-rose-400 bg-white/70 dark:bg-black/30 p-2 rounded-lg border border-rose-200/80 dark:border-rose-900/60">
-                    💡 AI 비서가 해당 고객의 카카오톡 또는 온라인 예약 문의 접수 시 일정을 자동 반려하거나 원장님 확인 보류로 전환합니다.
-                  </p>
-                </div>
-              )}
 
-              {/* Quick Info Grid */}
-              <div className="grid grid-cols-3 gap-3 rounded-xl bg-zinc-50/70 dark:bg-zinc-900/50 p-3.5 border border-zinc-200/60 dark:border-zinc-800 text-center">
-                <div>
-                  <span className="text-[0.6875rem] text-zinc-500">누적 방문</span>
-                  <p className="text-sm font-bold text-foreground tabular-nums">
-                    {selectedCustomer.visitCount}회
-                  </p>
-                </div>
-                <div>
-                  <span className="text-[0.6875rem] text-zinc-500">누적 결제액</span>
-                  <p className="text-sm font-bold text-foreground tabular-nums">
-                    {formatPrice(selectedCustomer.totalSpent)}
-                  </p>
-                </div>
-                <div>
-                  <span className="text-[0.6875rem] text-zinc-500">주요 시술</span>
-                  <p className="text-xs font-semibold text-foreground truncate px-1">
-                    {selectedCustomer.recentMenus.join(", ")}
-                  </p>
-                </div>
-              </div>
-
-              {/* 5-1. AI Analysis & Special Notes (AI가 작성한 특이사항) */}
-              <div className="rounded-xl border border-emerald-200 dark:border-emerald-800/80 bg-emerald-50/40 dark:bg-emerald-950/20 p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
-                    <Sparkles className="h-4 w-4 text-[#10B981]" />
-                    AI 분석 고객 특이사항 (자동 추출)
-                  </span>
-                  <span className="text-[0.625rem] text-emerald-600 font-semibold bg-emerald-100 dark:bg-emerald-900/60 px-2 py-0.5 rounded-full">
-                    대화·예약 이력 기반
-                  </span>
-                </div>
-
-                <p className="text-xs text-zinc-700 dark:text-zinc-200 leading-relaxed bg-white/80 dark:bg-zinc-900/80 p-3 rounded-lg border border-emerald-100 dark:border-emerald-900/40">
-                  {selectedCustomer.aiSummary}
-                </p>
-
-                {/* AI Extracted Tags */}
-                <div>
-                  <span className="text-[0.6875rem] font-semibold text-zinc-500 mb-1.5 block">
-                    AI 추출 키워드 태그:
-                  </span>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {selectedCustomer.aiTags.map((tag, idx) => (
-                      <span
-                        key={idx}
-                        className="inline-flex items-center gap-1 rounded-md bg-white dark:bg-zinc-800 border border-emerald-200/70 dark:border-emerald-800/60 px-2 py-0.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300 shadow-2xs"
-                      >
-                        <Tag className="h-3 w-3 text-emerald-500" />
-                        #{tag}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* 5-2. Manager Written Characteristics & Notes (원장님 관리자 수기 작성 메모) */}
-              <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/40 dark:bg-zinc-900/30 p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                    <Edit3 className="h-4 w-4 text-[#10B981]" />
-                    원장님 전용 특징 메모 (수기 관리)
-                  </span>
-                  {!isEditingNotes && (
-                    <button
-                      type="button"
-                      onClick={() => setIsEditingNotes(true)}
-                      className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1 cursor-pointer"
-                    >
-                      <Edit3 className="h-3 w-3" />
-                      메모 편집
-                    </button>
-                  )}
-                </div>
-
-                {isEditingNotes ? (
-                  <div className="space-y-2">
-                    <textarea
-                      value={editingNotes}
-                      onChange={(e) => setEditingNotes(e.target.value)}
-                      placeholder="고객의 성향, 선호 음료, 시술 스타일, 주의점 등을 자유롭게 작성하세요."
-                      rows={3}
-                      className="w-full rounded-xl border border-zinc-300 dark:border-zinc-600 bg-white dark:bg-zinc-900 p-3 text-xs text-foreground placeholder:text-zinc-400 focus:outline-none focus:ring-1 focus:ring-emerald-500 shadow-2xs"
-                    />
-                    <div className="flex items-center justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingNotes(selectedCustomer.managerNotes || "");
-                          setIsEditingNotes(false);
-                        }}
-                        className="px-3 py-1.5 rounded-lg border border-border bg-white dark:bg-zinc-800 text-xs font-medium text-body hover:bg-zinc-100 cursor-pointer"
-                      >
-                        취소
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleSaveNotes}
-                        className="px-3.5 py-1.5 rounded-lg bg-[#10B981] hover:bg-emerald-600 text-white text-xs font-bold shadow-xs cursor-pointer"
-                      >
-                        메모 저장
-                      </button>
+                  {/* AI Extracted Tags */}
+                  <div>
+                    <span className="text-[0.6875rem] font-semibold text-zinc-500 mb-1.5 block">
+                      AI 추출 키워드 태그:
+                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {selectedCustomer.aiTags.map((tag, idx) => (
+                        <span
+                          key={idx}
+                          className="inline-flex items-center gap-1 rounded-md bg-white dark:bg-zinc-800 border border-emerald-200/70 dark:border-emerald-800/60 px-2 py-0.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300 shadow-2xs"
+                        >
+                          <Tag className="h-3 w-3 text-emerald-500" />#{tag}
+                        </span>
+                      ))}
                     </div>
                   </div>
-                ) : (
-                  <div className="rounded-xl bg-white dark:bg-zinc-900 p-3.5 border border-zinc-200/80 dark:border-zinc-800 text-xs text-zinc-700 dark:text-zinc-200 leading-relaxed min-h-[60px]">
-                    {selectedCustomer.managerNotes ? (
-                      selectedCustomer.managerNotes
-                    ) : (
-                      <span className="text-zinc-400 italic">
-                        아직 등록된 원장님 관리 메모가 없습니다. [메모 편집]을 눌러 기록해 보세요.
-                      </span>
+                </div>
+
+                {/* 5-2. Manager Written Characteristics & Notes (원장님 관리자 수기 작성 메모) */}
+                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/40 dark:bg-zinc-900/30 p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                      <Edit3 className="h-4 w-4 text-[#10B981]" />
+                      원장님 전용 특징 메모 (수기 관리)
+                    </span>
+                    {!isEditingNotes && (
+                      <button
+                        type="button"
+                        onClick={() => setIsEditingNotes(true)}
+                        className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1 cursor-pointer"
+                      >
+                        <Edit3 className="h-3 w-3" />
+                        메모 편집
+                      </button>
                     )}
                   </div>
-                )}
 
-                {/* Manager Custom Tags */}
-                <div className="space-y-1.5 pt-1">
-                  <span className="text-[0.6875rem] font-semibold text-zinc-500 block">
-                    원장님 직접 등록 태그:
-                  </span>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {selectedCustomer.managerTags.map((tag, idx) => (
-                      <span
-                        key={idx}
-                        className="inline-flex items-center gap-1 rounded-md bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 px-2 py-0.5 text-xs font-semibold text-zinc-700 dark:text-zinc-300"
-                      >
-                        #{tag}
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveTag(tag)}
-                          className="hover:text-rose-500 text-zinc-400 cursor-pointer ml-0.5"
-                          title="태그 삭제"
-                        >
-                          <X className="h-3 w-3" />
-                        </button>
-                      </span>
-                    ))}
-
-                    {/* Add Tag Input */}
-                    <div className="inline-flex items-center gap-1">
-                      <input
-                        type="text"
-                        value={newTagInput}
-                        onChange={(e) => setNewTagInput(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            handleAddTag();
-                          }
-                        }}
-                        placeholder="+ 태그 입력 후 엔터"
-                        className="h-6 w-28 rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2 text-[0.6875rem] text-foreground placeholder:text-zinc-400 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                  {isEditingNotes ? (
+                    <div className="space-y-2">
+                      <textarea
+                        value={editingNotes}
+                        onChange={(e) => setEditingNotes(e.target.value)}
+                        placeholder="고객의 성향, 선호 음료, 시술 스타일, 주의점 등을 자유롭게 작성하세요."
+                        rows={3}
+                        className="w-full rounded-xl border border-zinc-300 dark:border-zinc-600 bg-white dark:bg-zinc-900 p-3 text-xs text-foreground placeholder:text-zinc-400 focus:outline-none focus:ring-1 focus:ring-emerald-500 shadow-2xs"
                       />
-                      {newTagInput && (
+                      <div className="flex items-center justify-end gap-2">
                         <button
                           type="button"
-                          onClick={handleAddTag}
-                          className="h-6 px-1.5 rounded-md bg-zinc-800 text-white text-[0.625rem] font-bold cursor-pointer"
+                          onClick={() => {
+                            setEditingNotes(selectedCustomer.managerNotes || "");
+                            setIsEditingNotes(false);
+                          }}
+                          className="px-3 py-1.5 rounded-lg border border-border bg-white dark:bg-zinc-800 text-xs font-medium text-body hover:bg-zinc-100 cursor-pointer"
                         >
-                          추가
+                          취소
                         </button>
+                        <button
+                          type="button"
+                          onClick={handleSaveNotes}
+                          className="px-3.5 py-1.5 rounded-lg bg-[#10B981] hover:bg-emerald-600 text-white text-xs font-bold shadow-xs cursor-pointer"
+                        >
+                          메모 저장
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="rounded-xl bg-white dark:bg-zinc-900 p-3.5 border border-zinc-200/80 dark:border-zinc-800 text-xs text-zinc-700 dark:text-zinc-200 leading-relaxed min-h-[60px]">
+                      {selectedCustomer.managerNotes ? (
+                        selectedCustomer.managerNotes
+                      ) : (
+                        <span className="text-zinc-400 italic">
+                          아직 등록된 원장님 관리 메모가 없습니다. [메모 편집]을 눌러 기록해 보세요.
+                        </span>
                       )}
+                    </div>
+                  )}
+
+                  {/* Manager Custom Tags */}
+                  <div className="space-y-1.5 pt-1">
+                    <span className="text-[0.6875rem] font-semibold text-zinc-500 block">
+                      원장님 직접 등록 태그:
+                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {selectedCustomer.managerTags.map((tag, idx) => (
+                        <span
+                          key={idx}
+                          className="inline-flex items-center gap-1 rounded-md bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 px-2 py-0.5 text-xs font-semibold text-zinc-700 dark:text-zinc-300"
+                        >
+                          #{tag}
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveTag(tag)}
+                            className="hover:text-rose-500 text-zinc-400 cursor-pointer ml-0.5"
+                            title="태그 삭제"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </span>
+                      ))}
+
+                      {/* Add Tag Input */}
+                      <div className="inline-flex items-center gap-1">
+                        <input
+                          type="text"
+                          value={newTagInput}
+                          onChange={(e) => setNewTagInput(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              handleAddTag();
+                            }
+                          }}
+                          placeholder="+ 태그 입력 후 엔터"
+                          className="h-6 w-28 rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2 text-[0.6875rem] text-foreground placeholder:text-zinc-400 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                        />
+                        {newTagInput && (
+                          <button
+                            type="button"
+                            onClick={handleAddTag}
+                            className="h-6 px-1.5 rounded-md bg-zinc-800 text-white text-[0.625rem] font-bold cursor-pointer"
+                          >
+                            추가
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
 
-              {/* Action Footer */}
-              <div className="pt-2 flex items-center justify-between text-xs text-zinc-400 border-t border-[#E5E7EB] dark:border-zinc-800">
-                <span className="flex items-center gap-1">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                  모든 변경사항은 실시간으로 안전하게 동기화됩니다.
-                </span>
-                <Link
-                  href="/admin/reservations"
-                  className="font-semibold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1"
-                >
-                  예약 캘린더에서 조회 <ChevronRight className="h-3.5 w-3.5" />
-                </Link>
+                {/* Action Footer */}
+                <div className="pt-2 flex items-center justify-between text-xs text-zinc-400 border-t border-[#E5E7EB] dark:border-zinc-800">
+                  <span className="flex items-center gap-1">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                    모든 변경사항은 실시간으로 안전하게 동기화됩니다.
+                  </span>
+                  <Link
+                    href="/admin/reservations"
+                    className="font-semibold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1"
+                  >
+                    예약 캘린더에서 조회 <ChevronRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
               </div>
-            </div>
-          ) : (
-            <div className="rounded-2xl border border-border bg-white dark:bg-[#121215] p-16 text-center text-zinc-400">
-              좌측 목록에서 회원을 선택해주세요.
-            </div>
-          )}
+            ) : (
+              <div className="rounded-2xl border border-border bg-white dark:bg-[#121215] p-16 text-center text-zinc-400">
+                좌측 목록에서 회원을 선택해주세요.
+              </div>
+            )}
+          </div>
         </div>
-      </div>
       )}
 
       {/* 5. Blacklist Registration Modal */}
@@ -963,7 +1019,8 @@ export default function CustomersPage() {
                 ({blacklistTarget.phone}) 고객님을 블랙리스트로 등록하시겠습니까?
               </p>
               <p className="text-xs text-zinc-500 leading-relaxed">
-                블랙리스트로 지정된 회원은 향후 AI 비서가 예약 접수 시 자동으로 거절하거나 원장님 확인 보류로 전환됩니다.
+                블랙리스트로 지정된 회원은 향후 AI 비서가 예약 접수 시 자동으로 거절하거나 원장님
+                확인 보류로 전환됩니다.
               </p>
             </div>
 
@@ -1075,7 +1132,9 @@ export default function CustomersPage() {
               </div>
 
               <div>
-                <label className="font-bold text-foreground block mb-1">초기 원장님 특징 메모</label>
+                <label className="font-bold text-foreground block mb-1">
+                  초기 원장님 특징 메모
+                </label>
                 <textarea
                   value={newCustNotes}
                   onChange={(e) => setNewCustNotes(e.target.value)}

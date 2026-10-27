@@ -216,7 +216,8 @@ export default function ExperiencePage() {
                   </h2>
                 </div>
                 <p className="mt-1 text-xs text-[#6B7280] dark:text-zinc-400 sm:text-sm">
-                  {shop.category || virtualShopInfo.category} · {shop.address || virtualShopInfo.location}
+                  {shop.category || virtualShopInfo.category} ·{" "}
+                  {shop.address || virtualShopInfo.location}
                 </p>
               </div>
 
@@ -241,7 +242,10 @@ export default function ExperiencePage() {
               <span className="font-semibold text-zinc-500 dark:text-zinc-400 mr-1">
                 주요 메뉴:
               </span>
-              {(shop.menuItems && shop.menuItems.length > 0 ? shop.menuItems : virtualMenuItems).map((m) => (
+              {(shop.menuItems && shop.menuItems.length > 0
+                ? shop.menuItems
+                : virtualMenuItems
+              ).map((m) => (
                 <span
                   key={m.id}
                   className="rounded-md bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-zinc-700 dark:text-zinc-300 font-medium"

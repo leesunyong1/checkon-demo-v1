@@ -31,6 +31,7 @@ export type Reservation = {
   soakOff?: string; // 쏙오프/제거 여부 (예: 제거 없음, 타샵 젤제거, 자샵 젤제거)
   note?: string; // 예약/조율 관련 메모
   tags?: string[];
+  shopSlug?: string;
 };
 
 export type ReservationTagCategory = "warning" | "vip" | "schedule" | "info";
@@ -517,13 +518,7 @@ export const upcomingReservations: Reservation[] = [
   },
 ];
 
-export const conversationStages = [
-  "문의",
-  "예약 의사",
-  "조건 조율",
-  "확인필요",
-  "완료",
-] as const;
+export const conversationStages = ["문의", "예약 의사", "조건 조율", "확인필요", "완료"] as const;
 
 export type Conversation = {
   id: string;
@@ -869,4 +864,3 @@ export function getCustomerTierInfo(tier: CustomerTier) {
       };
   }
 }
-

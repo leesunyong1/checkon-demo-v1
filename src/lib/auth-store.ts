@@ -195,10 +195,12 @@ export function useAuth() {
     }
   }, []);
 
-  const loginWithGoogle = useCallback(async () => {
+  const loginWithGoogle = useCallback(async (customRedirect?: string) => {
     if (isSupabaseConfigured) {
       const redirectUrl =
-        typeof window !== "undefined" ? `${window.location.origin}/admin` : undefined;
+        typeof window !== "undefined"
+          ? `${window.location.origin}${customRedirect || "/admin"}`
+          : undefined;
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
@@ -227,10 +229,12 @@ export function useAuth() {
     return mapped;
   }, []);
 
-  const loginWithKakao = useCallback(async () => {
+  const loginWithKakao = useCallback(async (customRedirect?: string) => {
     if (isSupabaseConfigured) {
       const redirectUrl =
-        typeof window !== "undefined" ? `${window.location.origin}/admin` : undefined;
+        typeof window !== "undefined"
+          ? `${window.location.origin}${customRedirect || "/admin"}`
+          : undefined;
 
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "kakao",
@@ -274,7 +278,9 @@ export function useAuth() {
               clearInterval(timer);
               try {
                 popup.close();
-              } catch {}
+              } catch {
+                // ignore
+              }
               const sbUser = sessionData.session.user;
               const mappedUser: CheckOnUser = {
                 uid: sbUser.id,
@@ -298,7 +304,23 @@ export function useAuth() {
               clearInterval(timer);
               const { data: finalSession } = await supabase.auth.getSession();
               if (finalSession?.session?.user) {
+                const sbUser = finalSession.session.user;
+                const mappedUser: CheckOnUser = {
+                  uid: sbUser.id,
+                  email: sbUser.email || "user@checkon.kr",
+                  name:
+                    (sbUser.user_metadata?.["name"] as string | undefined) ||
+                    (sbUser.user_metadata?.["nickname"] as string | undefined) ||
+                    (sbUser.user_metadata?.["full_name"] as string | undefined) ||
+                    sbUser.email?.split("@")[0] ||
+                    "대표님",
+                  provider: "kakao",
+                };
+                setUser(mappedUser);
+                setStoredUser(mappedUser);
                 window.location.href = redirectUrl || "/admin";
+                resolve(mappedUser);
+                return;
               }
               resolve(null);
             }

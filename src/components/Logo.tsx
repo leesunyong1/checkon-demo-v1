@@ -20,8 +20,12 @@ export function LogoMark({
   className?: string;
   inverted?: boolean;
 }) {
-  const normalSrc = typeof checkonLogo === "string" ? checkonLogo : (checkonLogo as { src: string }).src;
-  const whiteSrc = typeof checkonLogoWhite === "string" ? checkonLogoWhite : (checkonLogoWhite as { src: string }).src;
+  const normalSrc =
+    typeof checkonLogo === "string" ? checkonLogo : (checkonLogo as { src: string }).src;
+  const whiteSrc =
+    typeof checkonLogoWhite === "string"
+      ? checkonLogoWhite
+      : (checkonLogoWhite as { src: string }).src;
 
   if (inverted) {
     return (

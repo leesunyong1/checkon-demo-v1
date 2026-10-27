@@ -48,9 +48,12 @@ export async function POST(req: Request) {
       const primaryModel = process.env.GEMINI_MODEL || "gemini-3.1-flash-lite";
       const modelsToTry = Array.from(
         new Set(
-          [primaryModel, "gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.5-flash"].filter(
-            Boolean,
-          ),
+          [
+            primaryModel,
+            "gemini-3.1-flash-lite",
+            "gemini-3.5-flash-lite",
+            "gemini-3.5-flash",
+          ].filter(Boolean),
         ),
       ) as string[];
 

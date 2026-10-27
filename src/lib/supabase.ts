@@ -13,7 +13,6 @@ export const isSupabaseConfigured =
 
 // Singleton client to prevent multiple instances during HMR
 declare global {
-  // eslint-disable-next-line no-var
   var __supabaseClient: ReturnType<typeof createClient> | undefined;
 }
 

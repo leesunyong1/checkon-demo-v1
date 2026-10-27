@@ -150,9 +150,11 @@ export default function Settings() {
   // 이달의 스페셜 이벤트 설정
   const [hasEvent, setHasEvent] = useState(true);
   const [eventBadge, setEventBadge] = useState("이달의 스페셜 혜택");
-  const [eventTitle, setEventTitle] = useState("✨ 10월 첫 방문 10,000원 즉시 할인 & 영양 오일 증정");
+  const [eventTitle, setEventTitle] = useState(
+    "✨ 10월 첫 방문 10,000원 즉시 할인 & 영양 오일 증정",
+  );
   const [eventDescription, setEventDescription] = useState(
-    "체크온 전용 링크로 첫 예약 시 전 시술 10,000원 즉시 할인과 함께 시술 맞춤형 프리미엄 영양 오일을 무료로 증정해 드립니다."
+    "체크온 전용 링크로 첫 예약 시 전 시술 10,000원 즉시 할인과 함께 시술 맞춤형 프리미엄 영양 오일을 무료로 증정해 드립니다.",
   );
 
   // Business Owner No-show Deposit Settings
@@ -161,7 +163,7 @@ export default function Settings() {
   const [depositTarget, setDepositTarget] = useState("신규 고객");
   const [depositAccount, setDepositAccount] = useState("카카오뱅크 3333-12-3456789 (체크온)");
   const [depositMessage, setDepositMessage] = useState(
-    `안녕하세요, 고객님! 원활한 예약 진행과 노쇼 방지를 위해 예약금 20,000원 입금 확인 후 예약이 최종 확정됩니다.\n\n• 입금 계좌: 카카오뱅크 3333-12-3456789 (체크온)\n• 환불 규정: 예약 24시간 전 취소 시 100% 환불 / 당일 취소 또는 노쇼 시 환불 불가\n\n입금 후 성함을 말씀해주시면 즉시 예약을 확정해 드리겠습니다.`
+    `안녕하세요, 고객님! 원활한 예약 진행과 노쇼 방지를 위해 예약금 20,000원 입금 확인 후 예약이 최종 확정됩니다.\n\n• 입금 계좌: 카카오뱅크 3333-12-3456789 (체크온)\n• 환불 규정: 예약 24시간 전 취소 시 100% 환불 / 당일 취소 또는 노쇼 시 환불 불가\n\n입금 후 성함을 말씀해주시면 즉시 예약을 확정해 드리겠습니다.`,
   );
 
   // Sync state from shop
@@ -172,7 +174,8 @@ export default function Settings() {
       if (typeof shop.breakTimeEnabled === "boolean") setBreakTimeEnabled(shop.breakTimeEnabled);
       if (shop.breakTimeStart) setBreakTimeStart(shop.breakTimeStart);
       if (shop.breakTimeEnd) setBreakTimeEnd(shop.breakTimeEnd);
-      if (typeof shop.slotIntervalMinutes === "number") setSlotIntervalMinutes(shop.slotIntervalMinutes);
+      if (typeof shop.slotIntervalMinutes === "number")
+        setSlotIntervalMinutes(shop.slotIntervalMinutes);
       if (typeof shop.bufferTimeEnabled === "boolean") setBufferTimeEnabled(shop.bufferTimeEnabled);
       if (typeof shop.bufferTimeMinutes === "number") setBufferTimeMinutes(shop.bufferTimeMinutes);
       if (typeof shop.leadTimeEnabled === "boolean") setLeadTimeEnabled(shop.leadTimeEnabled);
@@ -189,8 +192,11 @@ export default function Settings() {
   // Load saved deposit settings from localStorage
   useEffect(() => {
     try {
-      const userKey = user?.uid ? `checkon_deposit_settings_${user.uid}` : "checkon_deposit_settings";
-      const stored = localStorage.getItem(userKey) || localStorage.getItem("checkon_deposit_settings");
+      const userKey = user?.uid
+        ? `checkon_deposit_settings_${user.uid}`
+        : "checkon_deposit_settings";
+      const stored =
+        localStorage.getItem(userKey) || localStorage.getItem("checkon_deposit_settings");
       if (stored) {
         const parsed = JSON.parse(stored);
         if (typeof parsed.enabled === "boolean") setDepositEnabled(parsed.enabled);
@@ -222,9 +228,7 @@ export default function Settings() {
 
   // 휴무일 다중 선택 토글
   const toggleClosedDay = (day: string) => {
-    setClosedDays((prev) =>
-      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
-    );
+    setClosedDays((prev) => (prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]));
   };
 
   // 연중무휴 (휴무 없음)
@@ -345,7 +349,9 @@ export default function Settings() {
           {/* 1. 영업시간 */}
           <div className="py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <span className="text-sm font-semibold text-[#111111] dark:text-zinc-100">영업시간</span>
+              <span className="text-sm font-semibold text-[#111111] dark:text-zinc-100">
+                영업시간
+              </span>
               <p className="text-xs text-[#6B7280] dark:text-zinc-400 mt-0.5">오픈 및 마감 시간</p>
             </div>
             <div className="flex items-center gap-1.5">
@@ -375,7 +381,9 @@ export default function Settings() {
                   <Coffee className="h-4 w-4 text-amber-600 dark:text-amber-400" />
                   브레이크타임
                 </span>
-                <p className="text-xs text-[#6B7280] dark:text-zinc-400 mt-0.5">식사/휴게 시간대 예약 자동 차단</p>
+                <p className="text-xs text-[#6B7280] dark:text-zinc-400 mt-0.5">
+                  식사/휴게 시간대 예약 자동 차단
+                </p>
               </div>
               <ToggleSwitch
                 checked={breakTimeEnabled}
@@ -412,7 +420,9 @@ export default function Settings() {
                 <Clock className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                 예약 간격
               </span>
-              <p className="text-xs text-[#6B7280] dark:text-zinc-400 mt-0.5">고객 선택 시간 단위</p>
+              <p className="text-xs text-[#6B7280] dark:text-zinc-400 mt-0.5">
+                고객 선택 시간 단위
+              </p>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
               {[
@@ -445,7 +455,9 @@ export default function Settings() {
                     <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                     시술 간 버퍼타임
                   </span>
-                  <p className="text-xs text-[#6B7280] dark:text-zinc-400 mt-0.5">시술 후 환기·정리 시간 확보</p>
+                  <p className="text-xs text-[#6B7280] dark:text-zinc-400 mt-0.5">
+                    시술 후 환기·정리 시간 확보
+                  </p>
                 </div>
                 <button
                   type="button"
@@ -483,18 +495,23 @@ export default function Settings() {
                   </div>
 
                   <div className="col-span-2 bg-amber-500/25 border border-amber-400 text-amber-800 dark:text-amber-200 py-1.5 rounded flex flex-col items-center justify-center relative animate-pulse">
-                    <span className="text-[0.5625rem] text-amber-600 dark:text-amber-400 font-mono">15:00~15:15</span>
+                    <span className="text-[0.5625rem] text-amber-600 dark:text-amber-400 font-mono">
+                      15:00~15:15
+                    </span>
                     <span className="text-[0.6875rem] font-extrabold">🔒 버퍼 (정리)</span>
                   </div>
 
                   <div className="col-span-3 bg-emerald-500/15 border border-emerald-400/40 text-emerald-700 dark:text-emerald-300 py-1.5 rounded flex flex-col items-center justify-center">
-                    <span className="text-[0.5625rem] text-emerald-600 dark:text-emerald-400 font-mono">15:30~</span>
+                    <span className="text-[0.5625rem] text-emerald-600 dark:text-emerald-400 font-mono">
+                      15:30~
+                    </span>
                     <span className="text-[0.6875rem] font-bold">다음 예약 오픈 ✓</span>
                   </div>
                 </div>
 
                 <p className="text-[0.6875rem] text-zinc-500 dark:text-zinc-400 text-center">
-                  시술이 끝난 후 설정한 시간 동안 예약을 자동으로 막아 환기 및 다음 손님 준비 시간을 보장합니다.
+                  시술이 끝난 후 설정한 시간 동안 예약을 자동으로 막아 환기 및 다음 손님 준비 시간을
+                  보장합니다.
                 </p>
               </div>
             )}
@@ -636,7 +653,9 @@ export default function Settings() {
                         placeholder="예: 20,000"
                         className="h-9 w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 text-sm font-bold text-foreground focus:border-[#10B981] focus:ring-1 focus:ring-[#10B981] focus:outline-none"
                       />
-                      <span className="text-xs font-bold text-zinc-600 dark:text-zinc-400 shrink-0">원</span>
+                      <span className="text-xs font-bold text-zinc-600 dark:text-zinc-400 shrink-0">
+                        원
+                      </span>
                     </div>
                     {/* Fast chips */}
                     <div className="flex flex-wrap gap-1 pt-0.5">
@@ -693,14 +712,14 @@ export default function Settings() {
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-zinc-200/80 dark:border-zinc-800 pb-2.5">
                     <div className="flex items-center gap-1.5">
                       <FileText className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                      <h3 className="text-xs font-bold text-foreground">
-                        안내 멘트 작성
-                      </h3>
+                      <h3 className="text-xs font-bold text-foreground">안내 멘트 작성</h3>
                     </div>
 
                     {/* Quick Template Picker */}
                     <div className="flex items-center gap-1 flex-wrap">
-                      <span className="text-[0.625rem] text-zinc-400 font-semibold mr-1">템플릿:</span>
+                      <span className="text-[0.625rem] text-zinc-400 font-semibold mr-1">
+                        템플릿:
+                      </span>
                       {DEPOSIT_TEMPLATES.map((tpl) => (
                         <button
                           key={tpl.name}
@@ -724,7 +743,9 @@ export default function Settings() {
                       className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-3 text-xs leading-relaxed text-foreground placeholder:text-zinc-400 focus:border-[#10B981] focus:ring-1 focus:ring-[#10B981] focus:outline-none transition-all"
                     />
                     <div className="flex justify-end text-[0.6875rem] text-zinc-400 px-1">
-                      <span className="tabular-nums font-mono font-medium">{depositMessage.length}자</span>
+                      <span className="tabular-nums font-mono font-medium">
+                        {depositMessage.length}자
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -820,7 +841,9 @@ export default function Settings() {
                     }`}
                   >
                     <span>{d}요일</span>
-                    <span className={`text-[0.625rem] font-normal ${isSelected ? "text-rose-100 font-bold" : "text-zinc-400"}`}>
+                    <span
+                      className={`text-[0.625rem] font-normal ${isSelected ? "text-rose-100 font-bold" : "text-zinc-400"}`}
+                    >
                       {isSelected ? "휴무 ✓" : "영업"}
                     </span>
                   </button>
@@ -891,11 +914,7 @@ export default function Settings() {
             )}
           </div>
 
-          <ToggleSwitch
-            checked={hasEvent}
-            onChange={setHasEvent}
-            label="이벤트 노출 온오프"
-          />
+          <ToggleSwitch checked={hasEvent} onChange={setHasEvent} label="이벤트 노출 온오프" />
         </div>
 
         {hasEvent && (

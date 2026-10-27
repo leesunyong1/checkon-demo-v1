@@ -46,7 +46,7 @@ export function getTodayAdminSummary(): AdminReservationSummary {
 
 export function getTomorrowAdminSummary(): AdminReservationSummary {
   const tomorrowList = upcomingReservations.filter(
-    (r) => r.date === "10월 1일" || r.isoDate === "2026-10-01"
+    (r) => r.date === "10월 1일" || r.isoDate === "2026-10-01",
   );
   const targetList = tomorrowList.length > 0 ? tomorrowList : upcomingReservations;
   const sorted = [...targetList].sort((a, b) => a.time.localeCompare(b.time));

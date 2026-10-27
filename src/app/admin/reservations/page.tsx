@@ -28,7 +28,13 @@ import {
   type ReservationStatus,
 } from "@/lib/demo-data";
 import { useAuth } from "@/lib/auth-store";
-import { getCustomerBookings, RESERVATIONS_EVENT, useShopProfile } from "@/lib/shop-store";
+import {
+  getCustomerBookings,
+  updateCustomerBooking,
+  RESERVATIONS_EVENT,
+  useShopProfile,
+} from "@/lib/shop-store";
+import { fetchReservationsFromSupabase, subscribeRealtimeReservations } from "@/lib/supabase-db";
 
 const filters: ("all" | ReservationStatus)[] = [
   "all",
@@ -48,10 +54,10 @@ export default function Reservations() {
   const [filter, setFilter] = useState<"all" | ReservationStatus>("all");
   const [reservations, setReservations] = useState<Reservation[]>([]);
 
-  // Sync customer reservations: 로그인 회원이나 등록 매장은 실제 고객 예약만 표시 (예시 더미 8건 제거)
+  // Sync customer reservations: 로컬스토리지 우선 로딩 + Supabase DB & Realtime 실시간 동기화
   useEffect(() => {
     const sync = () => {
-      const customerList = getCustomerBookings();
+      const customerList = getCustomerBookings<Reservation>();
       if (user || isRegistered) {
         setReservations(customerList);
       } else {
@@ -61,17 +67,54 @@ export default function Reservations() {
     sync();
     window.addEventListener(RESERVATIONS_EVENT, sync);
     window.addEventListener("storage", sync);
+
+    // 1. Asynchronously fetch from Supabase cloud DB
+    if (user || isRegistered) {
+      fetchReservationsFromSupabase(isRegistered ? shop.slug : undefined).then((remoteList) => {
+        if (remoteList && remoteList.length > 0) {
+          setReservations((prev) => {
+            const ids = new Set(prev.map((r) => r.id));
+            const merged = [...prev];
+            for (const r of remoteList) {
+              if (!ids.has(r.id)) {
+                merged.unshift(r);
+                ids.add(r.id);
+              }
+            }
+            return merged;
+          });
+        }
+      });
+    }
+
+    // 2. Realtime WebSocket listener
+    const unsubscribeRealtime = subscribeRealtimeReservations({
+      shopSlug: isRegistered ? shop.slug : undefined,
+      onInsert: (newRes) => {
+        toast.info(`🔔 새 고객 예약 실시간 접수! (${newRes.customer} 님)`, {
+          description: `${newRes.date} ${newRes.time} · ${newRes.menu}`,
+        });
+        setReservations((prev) => [newRes, ...prev.filter((r) => r.id !== newRes.id)]);
+      },
+      onUpdate: (updatedRes) => {
+        setReservations((prev) => prev.map((r) => (r.id === updatedRes.id ? updatedRes : r)));
+      },
+      onDelete: (deletedId) => {
+        setReservations((prev) => prev.filter((r) => r.id !== deletedId));
+      },
+    });
+
     return () => {
       window.removeEventListener(RESERVATIONS_EVENT, sync);
       window.removeEventListener("storage", sync);
+      unsubscribeRealtime();
     };
-  }, [user, isRegistered]);
+  }, [user, isRegistered, shop.slug]);
 
   // Handle in-place reservation updates (e.g. approve, change status)
   const handleUpdateReservation = (updated: Reservation) => {
-    setReservations((prev) =>
-      prev.map((r) => (r.id === updated.id ? updated : r))
-    );
+    updateCustomerBooking(updated);
+    setReservations((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
   };
 
   // Filtered rows for list view
@@ -80,10 +123,11 @@ export default function Reservations() {
   // Compute status counts for filter badges
   const statusCounts = filters.reduce(
     (acc, f) => {
-      acc[f] = f === "all" ? reservations.length : reservations.filter((r) => r.status === f).length;
+      acc[f] =
+        f === "all" ? reservations.length : reservations.filter((r) => r.status === f).length;
       return acc;
     },
-    {} as Record<string, number>
+    {} as Record<string, number>,
   );
 
   return (
@@ -146,7 +190,8 @@ export default function Reservations() {
                   </span>
                 </div>
                 <p className="text-xs text-[#6B7280] dark:text-zinc-400 mt-0.5 leading-relaxed">
-                  현재는 화면 둘러보기를 위한 예시 예약 데이터입니다. 테스터 승인 후 내 매장을 등록하시면 대표님 매장의 실제 고객 예약만 실시간으로 표시됩니다.
+                  현재는 화면 둘러보기를 위한 예시 예약 데이터입니다. 테스터 승인 후 내 매장을
+                  등록하시면 대표님 매장의 실제 고객 예약만 실시간으로 표시됩니다.
                 </p>
               </div>
             </div>
@@ -228,11 +273,7 @@ export default function Reservations() {
                 {/* Left Vertical Status Stripe */}
                 <div
                   className={`absolute left-0 top-0 bottom-0 w-1.5 ${
-                    isReview
-                      ? "bg-amber-500"
-                      : isDone
-                      ? "bg-emerald-500"
-                      : "bg-blue-500"
+                    isReview ? "bg-amber-500" : isDone ? "bg-emerald-500" : "bg-blue-500"
                   }`}
                 />
 
@@ -331,7 +372,9 @@ export default function Reservations() {
                           : "bg-zinc-50 dark:bg-zinc-800/50 border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300"
                       }`}
                     >
-                      <AlertCircle className={`h-4 w-4 shrink-0 mt-0.5 ${isReview ? "text-amber-600 dark:text-amber-400" : "text-zinc-500"}`} />
+                      <AlertCircle
+                        className={`h-4 w-4 shrink-0 mt-0.5 ${isReview ? "text-amber-600 dark:text-amber-400" : "text-zinc-500"}`}
+                      />
                       <div className="min-w-0 flex-1 leading-relaxed">
                         <strong className="font-bold mr-1.5">
                           {isReview ? "대표님 확인 필요 메모:" : "조율 메모:"}

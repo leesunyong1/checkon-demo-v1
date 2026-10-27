@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
+import { fetchConversationsFromSupabase, subscribeRealtimeConversations } from "@/lib/supabase-db";
 
 export default function Conversations() {
   const { user } = useAuth();
@@ -42,24 +43,60 @@ export default function Conversations() {
   const [replyText, setReplyText] = useState("");
   const [linkCopied, setLinkCopied] = useState(false);
 
-  // Sync real customer conversations
+  // Sync real customer conversations: 로컬스토리지 우선 로딩 + Supabase DB & Realtime 실시간 동기화
   useEffect(() => {
     const sync = () => {
       const list = getCustomerConversations(shop.slug);
       setCustomerConvs(list);
-      if (list.length > 0 && !activeId) {
-        setActiveId(list[0].id);
+      if (list.length > 0) {
+        setActiveId((prev) => prev || list[0].id);
       }
     };
 
     sync();
     window.addEventListener(CONVERSATIONS_EVENT, sync);
     window.addEventListener("storage", sync);
+
+    // 1. Asynchronously fetch from Supabase cloud DB
+    fetchConversationsFromSupabase(shop.slug).then((remoteConvs) => {
+      if (remoteConvs && remoteConvs.length > 0) {
+        setCustomerConvs((prev) => {
+          const ids = new Set(prev.map((c) => c.id));
+          const merged = [...prev];
+          for (const c of remoteConvs) {
+            if (!ids.has(c.id)) {
+              merged.push(c);
+              ids.add(c.id);
+            }
+          }
+          return merged;
+        });
+      }
+    });
+
+    // 2. Realtime WebSocket listener
+    const unsubscribeRealtime = subscribeRealtimeConversations({
+      shopSlug: shop.slug,
+      onUpsert: (conv) => {
+        setCustomerConvs((prev) => {
+          const index = prev.findIndex((c) => c.id === conv.id);
+          if (index >= 0) {
+            const next = [...prev];
+            next[index] = conv;
+            return next;
+          }
+          return [conv, ...prev];
+        });
+        toast.info(`💬 고객 실시간 대화 수신: ${conv.customer} 님`);
+      },
+    });
+
     return () => {
       window.removeEventListener(CONVERSATIONS_EVENT, sync);
       window.removeEventListener("storage", sync);
+      unsubscribeRealtime();
     };
-  }, [shop.slug, activeId]);
+  }, [shop.slug]);
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(getShopBookingUrl(shop.slug));
@@ -101,7 +138,8 @@ export default function Conversations() {
   };
 
   const handleUpdateStatus = (id: string, status: "done" | "ai-coordinating" | "owner-review") => {
-    const label = status === "done" ? "조율완료" : status === "ai-coordinating" ? "조율중" : "확인필요";
+    const label =
+      status === "done" ? "조율완료" : status === "ai-coordinating" ? "조율중" : "확인필요";
     updateCustomerConversationStatus(id, status, label);
     toast.success(`대화 상태가 '${label}'(으)로 변경되었습니다.`);
   };
@@ -128,8 +166,9 @@ export default function Conversations() {
               아직 접수된 고객 대화가 없습니다
             </h3>
             <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 max-w-md mx-auto leading-relaxed">
-              대표님의 고유 매장 링크(<strong>checkon.kr/{shop.slug}</strong>)를 고객에게 공유해 보세요.
-              고객이 AI 비서와 나눈 1:1 일정 문의 및 시술 조율 내역이 이곳에 실시간으로 표시됩니다.
+              대표님의 고유 매장 링크(<strong>checkon.kr/{shop.slug}</strong>)를 고객에게 공유해
+              보세요. 고객이 AI 비서와 나눈 1:1 일정 문의 및 시술 조율 내역이 이곳에 실시간으로
+              표시됩니다.
             </p>
           </div>
 
@@ -299,25 +338,31 @@ export default function Conversations() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600 font-bold text-sm shadow-2xs">
-                    {(isUsingReal ? activeCustom?.customer : activeDummy?.customer || "고객").slice(0, 1)}
+                    {(
+                      (isUsingReal ? activeCustom?.customer : activeDummy?.customer) || "고객"
+                    ).slice(0, 1)}
                   </div>
                   <div>
                     <h2 className="text-base sm:text-lg font-bold text-[#111111] dark:text-zinc-100 flex items-center gap-2">
-                      <span>{isUsingReal ? activeCustom?.customer : activeDummy?.customer}</span>
+                      <span>
+                        {(isUsingReal ? activeCustom?.customer : activeDummy?.customer) || "고객"}
+                      </span>
                       {isUsingReal && activeCustom?.customerPhone && (
                         <span className="text-xs font-mono font-medium text-zinc-500 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-md">
                           {activeCustom.customerPhone}
                         </span>
                       )}
                     </h2>
-                    <p className="text-[0.6875rem] text-zinc-400 mt-0.5">
-                      체크온 AI 1:1 대화 채널
-                    </p>
+                    <p className="text-[0.6875rem] text-zinc-400 mt-0.5">체크온 AI 1:1 대화 채널</p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <StatusPill status={isUsingReal ? activeCustom?.status || "ai-coordinating" : activeDummy?.status} />
+                  <StatusPill
+                    status={
+                      isUsingReal ? activeCustom?.status || "ai-coordinating" : activeDummy?.status
+                    }
+                  />
                   {isUsingReal && activeCustom && (
                     <div className="flex items-center gap-1">
                       {activeCustom.status !== "done" && (
@@ -349,10 +394,16 @@ export default function Conversations() {
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-2 text-[0.6875rem] text-zinc-600 dark:text-zinc-300 pt-0.5">
-                    {activeCustom.summary.menuName && <span>• 시술: <strong>{activeCustom.summary.menuName}</strong></span>}
+                    {activeCustom.summary.menuName && (
+                      <span>
+                        • 시술: <strong>{activeCustom.summary.menuName}</strong>
+                      </span>
+                    )}
                     {activeCustom.summary.date && <span>• 일자: {activeCustom.summary.date}</span>}
                     {activeCustom.summary.time && <span>• 시간: {activeCustom.summary.time}</span>}
-                    {activeCustom.summary.durationMinutes && <span>({activeCustom.summary.durationMinutes}분)</span>}
+                    {activeCustom.summary.durationMinutes && (
+                      <span>({activeCustom.summary.durationMinutes}분)</span>
+                    )}
                   </div>
                 </div>
               )}

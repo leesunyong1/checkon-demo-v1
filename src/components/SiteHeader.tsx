@@ -167,7 +167,9 @@ export function SiteHeader() {
                 <Store className="h-4 w-4" />
                 <span>내 매장 등록하기</span>
               </div>
-              <span className="text-[0.6875rem] bg-white/20 px-2 py-0.5 rounded-full font-medium">무료 시작</span>
+              <span className="text-[0.6875rem] bg-white/20 px-2 py-0.5 rounded-full font-medium">
+                무료 시작
+              </span>
             </Link>
 
             {[

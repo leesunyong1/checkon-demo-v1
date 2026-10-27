@@ -1,6 +1,15 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import type { Reservation } from "./demo-data";
+import {
+  insertReservationToSupabase,
+  updateReservationInSupabase,
+  upsertConversationToSupabase,
+  upsertShopToSupabase,
+  fetchShopBySlugFromSupabase,
+  fetchShopByOwnerFromSupabase,
+} from "./supabase-db";
 
 export interface ShopMenuItem {
   id: string;
@@ -128,40 +137,215 @@ export const DEFAULT_MENU_ITEMS: ShopMenuItem[] = [
 ];
 
 export const CATEGORY_MENU_PRESETS: Record<string, ShopMenuItem[]> = {
-  "네일아트": [
-    { id: "p-n1", name: "기본 젤네일 (원톤)", price: 50000, durationMinutes: 60, description: "컬러 2회 + 기본 케어", category: "손 젤" },
-    { id: "p-n2", name: "이달의 아트 (10종)", price: 70000, durationMinutes: 90, description: "시즌 맞춤 트렌디 아트 10종 택1", category: "손 젤" },
-    { id: "p-n3", name: "기본 젤 패디 (원톤)", price: 60000, durationMinutes: 60, description: "풋 스파 케어 + 젤 패디", category: "발 패디" },
-    { id: "p-n4", name: "스파 각질 스케일링 패디", price: 80000, durationMinutes: 80, description: "보습 풋스파 + 각질 제거 + 젤 패디", category: "발 패디" },
-    { id: "p-n5", name: "타샵 쏙오프 (젤 제거)", price: 15000, durationMinutes: 30, description: "손톱 손상 최소화 프리미엄 쏙오프", category: "케어 & 쏙오프" },
-    { id: "p-n6", name: "프리미엄 네일 케어", price: 30000, durationMinutes: 40, description: "큐티클 정리 + 쉐입 + 단백질 영양제", category: "케어 & 쏙오프" },
+  네일아트: [
+    {
+      id: "p-n1",
+      name: "기본 젤네일 (원톤)",
+      price: 50000,
+      durationMinutes: 60,
+      description: "컬러 2회 + 기본 케어",
+      category: "손 젤",
+    },
+    {
+      id: "p-n2",
+      name: "이달의 아트 (10종)",
+      price: 70000,
+      durationMinutes: 90,
+      description: "시즌 맞춤 트렌디 아트 10종 택1",
+      category: "손 젤",
+    },
+    {
+      id: "p-n3",
+      name: "기본 젤 패디 (원톤)",
+      price: 60000,
+      durationMinutes: 60,
+      description: "풋 스파 케어 + 젤 패디",
+      category: "발 패디",
+    },
+    {
+      id: "p-n4",
+      name: "스파 각질 스케일링 패디",
+      price: 80000,
+      durationMinutes: 80,
+      description: "보습 풋스파 + 각질 제거 + 젤 패디",
+      category: "발 패디",
+    },
+    {
+      id: "p-n5",
+      name: "타샵 쏙오프 (젤 제거)",
+      price: 15000,
+      durationMinutes: 30,
+      description: "손톱 손상 최소화 프리미엄 쏙오프",
+      category: "케어 & 쏙오프",
+    },
+    {
+      id: "p-n6",
+      name: "프리미엄 네일 케어",
+      price: 30000,
+      durationMinutes: 40,
+      description: "큐티클 정리 + 쉐입 + 단백질 영양제",
+      category: "케어 & 쏙오프",
+    },
   ],
-  "헤어살롱": [
-    { id: "p-h1", name: "디자인 컷 (샴푸 포함)", price: 35000, durationMinutes: 50, description: "얼굴형 맞춤 퍼스널 디자인 커트", category: "커트" },
-    { id: "p-h2", name: "앞머리 컷 & 스타일링", price: 15000, durationMinutes: 20, description: "앞머리 라인 교정 및 질감 정리", category: "커트" },
-    { id: "p-h3", name: "시그니처 열펌 (셋팅/디지털)", price: 140000, durationMinutes: 150, description: "손상 최소화 수분 탄력 펌", category: "펌 & 매직" },
-    { id: "p-h4", name: "볼륨 매직 & 뿌리 교정", price: 160000, durationMinutes: 160, description: "찰랑이는 곱슬 교정 및 C컬", category: "펌 & 매직" },
-    { id: "p-h5", name: "트렌드 퍼스널 컬러 & 염색", price: 95000, durationMinutes: 100, description: "밀크브라운/애쉬 톤다운 퍼스널 컬러", category: "염색 & 클리닉" },
-    { id: "p-h6", name: "모발 집중 클리닉 (5단계)", price: 70000, durationMinutes: 60, description: "유수분 밸런스 복구 케어", category: "염색 & 클리닉" },
+  헤어살롱: [
+    {
+      id: "p-h1",
+      name: "디자인 컷 (샴푸 포함)",
+      price: 35000,
+      durationMinutes: 50,
+      description: "얼굴형 맞춤 퍼스널 디자인 커트",
+      category: "커트",
+    },
+    {
+      id: "p-h2",
+      name: "앞머리 컷 & 스타일링",
+      price: 15000,
+      durationMinutes: 20,
+      description: "앞머리 라인 교정 및 질감 정리",
+      category: "커트",
+    },
+    {
+      id: "p-h3",
+      name: "시그니처 열펌 (셋팅/디지털)",
+      price: 140000,
+      durationMinutes: 150,
+      description: "손상 최소화 수분 탄력 펌",
+      category: "펌 & 매직",
+    },
+    {
+      id: "p-h4",
+      name: "볼륨 매직 & 뿌리 교정",
+      price: 160000,
+      durationMinutes: 160,
+      description: "찰랑이는 곱슬 교정 및 C컬",
+      category: "펌 & 매직",
+    },
+    {
+      id: "p-h5",
+      name: "트렌드 퍼스널 컬러 & 염색",
+      price: 95000,
+      durationMinutes: 100,
+      description: "밀크브라운/애쉬 톤다운 퍼스널 컬러",
+      category: "염색 & 클리닉",
+    },
+    {
+      id: "p-h6",
+      name: "모발 집중 클리닉 (5단계)",
+      price: 70000,
+      durationMinutes: 60,
+      description: "유수분 밸런스 복구 케어",
+      category: "염색 & 클리닉",
+    },
   ],
   "에스테틱 / 피부": [
-    { id: "p-a1", name: "물광 수분 리프팅 케어", price: 80000, durationMinutes: 70, description: "초음파 수분 침투 + 진정 모델링 팩", category: "페이스 케어" },
-    { id: "p-a2", name: "모공 청정 아쿠아필", price: 65000, durationMinutes: 50, description: "피지 및 각질 딥클렌징 솔루션", category: "페이스 케어" },
-    { id: "p-a3", name: "윤곽 밸런스 페이스 & 림프", price: 110000, durationMinutes: 90, description: "비대칭 완화 및 붓기 제거 집중 케어", category: "바디 관리" },
-    { id: "p-a4", name: "등 & 어깨 힐링 릴렉스 케어", price: 85000, durationMinutes: 60, description: "뭉친 근육 이완 및 아로마 테라피", category: "바디 관리" },
-    { id: "p-a5", name: "페이스 솜털 & 인중 왁싱", price: 30000, durationMinutes: 30, description: "피부결 정돈 및 솜털 제거 저자극 왁싱", category: "왁싱" },
+    {
+      id: "p-a1",
+      name: "물광 수분 리프팅 케어",
+      price: 80000,
+      durationMinutes: 70,
+      description: "초음파 수분 침투 + 진정 모델링 팩",
+      category: "페이스 케어",
+    },
+    {
+      id: "p-a2",
+      name: "모공 청정 아쿠아필",
+      price: 65000,
+      durationMinutes: 50,
+      description: "피지 및 각질 딥클렌징 솔루션",
+      category: "페이스 케어",
+    },
+    {
+      id: "p-a3",
+      name: "윤곽 밸런스 페이스 & 림프",
+      price: 110000,
+      durationMinutes: 90,
+      description: "비대칭 완화 및 붓기 제거 집중 케어",
+      category: "바디 관리",
+    },
+    {
+      id: "p-a4",
+      name: "등 & 어깨 힐링 릴렉스 케어",
+      price: 85000,
+      durationMinutes: 60,
+      description: "뭉친 근육 이완 및 아로마 테라피",
+      category: "바디 관리",
+    },
+    {
+      id: "p-a5",
+      name: "페이스 솜털 & 인중 왁싱",
+      price: 30000,
+      durationMinutes: 30,
+      description: "피부결 정돈 및 솜털 제거 저자극 왁싱",
+      category: "왁싱",
+    },
   ],
   "속눈썹 & 왁싱": [
-    { id: "p-l1", name: "노글루 수분 영양 펌", price: 40000, durationMinutes: 50, description: "눈매 맞춤 컬링 + 케라틴 영양", category: "속눈썹" },
-    { id: "p-l2", name: "플랫모 속눈썹 연장 (100%)", price: 60000, durationMinutes: 70, description: "가볍고 이물감 없는 프리미엄 모", category: "속눈썹" },
-    { id: "p-l3", name: "브로우 디자인 왁싱", price: 30000, durationMinutes: 30, description: "황금비율 맞춤 눈썹 라인 정리", category: "페이스 왁싱" },
-    { id: "p-l4", name: "인중 & 턱 라인 왁싱", price: 25000, durationMinutes: 20, description: "깔끔하고 매끄러운 페이스 왁싱", category: "페이스 왁싱" },
-    { id: "p-l5", name: "팔 / 다리 하프 왁싱", price: 45000, durationMinutes: 40, description: "천연 왁스로 자극 없는 바디 왁싱", category: "바디 왁싱" },
+    {
+      id: "p-l1",
+      name: "노글루 수분 영양 펌",
+      price: 40000,
+      durationMinutes: 50,
+      description: "눈매 맞춤 컬링 + 케라틴 영양",
+      category: "속눈썹",
+    },
+    {
+      id: "p-l2",
+      name: "플랫모 속눈썹 연장 (100%)",
+      price: 60000,
+      durationMinutes: 70,
+      description: "가볍고 이물감 없는 프리미엄 모",
+      category: "속눈썹",
+    },
+    {
+      id: "p-l3",
+      name: "브로우 디자인 왁싱",
+      price: 30000,
+      durationMinutes: 30,
+      description: "황금비율 맞춤 눈썹 라인 정리",
+      category: "페이스 왁싱",
+    },
+    {
+      id: "p-l4",
+      name: "인중 & 턱 라인 왁싱",
+      price: 25000,
+      durationMinutes: 20,
+      description: "깔끔하고 매끄러운 페이스 왁싱",
+      category: "페이스 왁싱",
+    },
+    {
+      id: "p-l5",
+      name: "팔 / 다리 하프 왁싱",
+      price: 45000,
+      durationMinutes: 40,
+      description: "천연 왁스로 자극 없는 바디 왁싱",
+      category: "바디 왁싱",
+    },
   ],
-  "바버샵": [
-    { id: "p-b1", name: "바버 시그니처 컷 & 스타일링", price: 45000, durationMinutes: 60, description: "페이드 컷 + 라인 쉐이빙 + 포마드", category: "커트 & 쉐이빙" },
-    { id: "p-b2", name: "정통 핫타월 웻 쉐이빙", price: 35000, durationMinutes: 40, description: "스팀 타월 + 프리미엄 면도", category: "커트 & 쉐이빙" },
-    { id: "p-b3", name: "사이드 다운펌 + 컷", price: 75000, durationMinutes: 80, description: "뜨는 옆머리 밀착 다운펌", category: "펌 & 다운펌" },
+  바버샵: [
+    {
+      id: "p-b1",
+      name: "바버 시그니처 컷 & 스타일링",
+      price: 45000,
+      durationMinutes: 60,
+      description: "페이드 컷 + 라인 쉐이빙 + 포마드",
+      category: "커트 & 쉐이빙",
+    },
+    {
+      id: "p-b2",
+      name: "정통 핫타월 웻 쉐이빙",
+      price: 35000,
+      durationMinutes: 40,
+      description: "스팀 타월 + 프리미엄 면도",
+      category: "커트 & 쉐이빙",
+    },
+    {
+      id: "p-b3",
+      name: "사이드 다운펌 + 컷",
+      price: 75000,
+      durationMinutes: 80,
+      description: "뜨는 옆머리 밀착 다운펌",
+      category: "펌 & 다운펌",
+    },
   ],
 };
 
@@ -215,7 +399,8 @@ export const DEFAULT_SHOP_PROFILE: ShopProfile = {
   isRegistered: false,
   hasEvent: true,
   eventTitle: "✨ 10월 첫 방문 10,000원 즉시 할인 & 영양 오일 증정",
-  eventDescription: "체크온 전용 링크로 첫 예약 시 전 시술 10,000원 즉시 할인과 함께 시술 맞춤형 프리미엄 영양 오일을 무료로 증정해 드립니다.",
+  eventDescription:
+    "체크온 전용 링크로 첫 예약 시 전 시술 10,000원 즉시 할인과 함께 시술 맞춤형 프리미엄 영양 오일을 무료로 증정해 드립니다.",
   eventBadge: "이달의 스페셜 혜택",
   updatedAt: new Date().toISOString(),
 };
@@ -237,7 +422,9 @@ export function getUserStorageKey(userUid?: string): string {
         const u = JSON.parse(rawUser);
         if (u?.uid) return `checkon_shop_profile_${u.uid}`;
       }
-    } catch {}
+    } catch {
+      // ignore
+    }
   }
   return "checkon_shop_profile";
 }
@@ -335,6 +522,8 @@ export function setStoredShopProfile(updates: Partial<ShopProfile>, userUid?: st
     }
 
     window.dispatchEvent(new Event(EVENT_KEY));
+    // Asynchronously sync to Supabase DB
+    upsertShopToSupabase(updated, userUid).catch(() => {});
     return updated;
   } catch (e) {
     console.error("Failed to save shop profile", e);
@@ -345,7 +534,9 @@ export function setStoredShopProfile(updates: Partial<ShopProfile>, userUid?: st
 /**
  * 고객이 고유 매장 링크에서 신청한 신규 예약 저장 (관리자 캘린더와 실시간 연동)
  */
-export function saveCustomerBooking(booking: any) {
+export function saveCustomerBooking(
+  booking: Reservation | (Record<string, unknown> & { id: string }),
+) {
   if (typeof window === "undefined") return;
   try {
     const raw = localStorage.getItem(RESERVATIONS_KEY);
@@ -353,6 +544,10 @@ export function saveCustomerBooking(booking: any) {
     list.unshift(booking);
     localStorage.setItem(RESERVATIONS_KEY, JSON.stringify(list));
     window.dispatchEvent(new Event(RESERVATIONS_EVENT));
+
+    // Asynchronously sync to Supabase DB
+    const targetSlug = ((booking as Record<string, unknown>).shopSlug as string) || "momo-nail";
+    insertReservationToSupabase(booking as Reservation, targetSlug).catch(() => {});
   } catch (e) {
     console.error("Failed to save customer booking", e);
   }
@@ -361,7 +556,7 @@ export function saveCustomerBooking(booking: any) {
 /**
  * 저장된 고객 예약 목록 가져오기
  */
-export function getCustomerBookings(): any[] {
+export function getCustomerBookings<T = Reservation>(): T[] {
   if (typeof window === "undefined") return [];
   try {
     const raw = localStorage.getItem(RESERVATIONS_KEY);
@@ -372,13 +567,39 @@ export function getCustomerBookings(): any[] {
 }
 
 /**
+ * 고객 예약 상태/내용 업데이트 (승인, 상태 변경 등 관리자 액션 동기화)
+ */
+export function updateCustomerBooking(
+  booking: Reservation | (Record<string, unknown> & { id: string }),
+) {
+  if (typeof window === "undefined" || !booking?.id) return;
+  try {
+    const raw = localStorage.getItem(RESERVATIONS_KEY);
+    const list: Array<Reservation | (Record<string, unknown> & { id: string })> = raw
+      ? JSON.parse(raw)
+      : [];
+    const index = list.findIndex((item) => item.id === booking.id);
+    if (index >= 0) {
+      list[index] = { ...list[index], ...booking };
+      localStorage.setItem(RESERVATIONS_KEY, JSON.stringify(list));
+      window.dispatchEvent(new Event(RESERVATIONS_EVENT));
+
+      // Asynchronously sync to Supabase DB
+      updateReservationInSupabase(booking as Reservation).catch(() => {});
+    }
+  } catch (e) {
+    console.error("Failed to update customer booking", e);
+  }
+}
+
+/**
  * 고객과 AI의 실시간 채팅 대화 세션 저장 (어드민 대화 관리와 실시간 동기화)
  */
 export function saveCustomerConversation(conv: CustomerConversation) {
   if (typeof window === "undefined") return;
   try {
     const raw = localStorage.getItem(CONVERSATIONS_KEY);
-    let list: CustomerConversation[] = raw ? JSON.parse(raw) : [];
+    const list: CustomerConversation[] = raw ? JSON.parse(raw) : [];
     const existingIndex = list.findIndex((c) => c.id === conv.id);
 
     if (existingIndex >= 0) {
@@ -397,6 +618,9 @@ export function saveCustomerConversation(conv: CustomerConversation) {
 
     localStorage.setItem(CONVERSATIONS_KEY, JSON.stringify(list));
     window.dispatchEvent(new Event(CONVERSATIONS_EVENT));
+
+    // Asynchronously sync to Supabase DB
+    upsertConversationToSupabase(conv).catch(() => {});
   } catch (e) {
     console.error("Failed to save customer conversation", e);
   }
@@ -425,7 +649,7 @@ export function getCustomerConversations(shopSlug?: string): CustomerConversatio
 export function updateCustomerConversationStatus(
   id: string,
   status: "done" | "ai-coordinating" | "owner-review",
-  statusLabel?: string
+  statusLabel?: string,
 ) {
   if (typeof window === "undefined") return;
   try {
@@ -562,6 +786,21 @@ export function useShopProfile(explicitUid?: string) {
     setMounted(true);
     setShop(getStoredShopProfile(explicitUid));
 
+    // Asynchronously fetch remote profile from Supabase if ownerUid is present
+    if (explicitUid) {
+      fetchShopByOwnerFromSupabase(explicitUid).then((remoteShop) => {
+        if (remoteShop) {
+          setShop(remoteShop);
+          try {
+            const key = getUserStorageKey(explicitUid);
+            localStorage.setItem(key, JSON.stringify(remoteShop));
+          } catch {
+            // ignore
+          }
+        }
+      });
+    }
+
     const handleUpdate = () => {
       setShop(getStoredShopProfile(explicitUid));
     };
@@ -574,11 +813,14 @@ export function useShopProfile(explicitUid?: string) {
     };
   }, [explicitUid]);
 
-  const updateShop = useCallback((updates: Partial<ShopProfile>) => {
-    const result = setStoredShopProfile(updates, explicitUid);
-    setShop(result);
-    return result;
-  }, [explicitUid]);
+  const updateShop = useCallback(
+    (updates: Partial<ShopProfile>) => {
+      const result = setStoredShopProfile(updates, explicitUid);
+      setShop(result);
+      return result;
+    },
+    [explicitUid],
+  );
 
   return {
     shop,
@@ -602,6 +844,13 @@ export function useShopBySlug(slug: string) {
     setMounted(true);
     setShop(getShopBySlug(slug));
 
+    // Asynchronously fetch fresh remote shop from Supabase DB
+    fetchShopBySlugFromSupabase(slug).then((remoteShop) => {
+      if (remoteShop) {
+        setShop(remoteShop);
+      }
+    });
+
     const handleUpdate = () => {
       setShop(getShopBySlug(slug));
     };
@@ -619,4 +868,3 @@ export function useShopBySlug(slug: string) {
     mounted,
   };
 }
-

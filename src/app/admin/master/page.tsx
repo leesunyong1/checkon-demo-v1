@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
   ShieldCheck,
@@ -24,10 +24,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth, getApprovedTesters, setTesterApproved } from "@/lib/auth-store";
-import {
-  subscribeBetaApplicants,
-  type BetaApplicant,
-} from "@/lib/beta-applicants";
+import { subscribeBetaApplicants, type BetaApplicant } from "@/lib/beta-applicants";
 import { getStoredShopProfile } from "@/lib/shop-store";
 
 export default function MasterDashboardPage() {
@@ -66,17 +63,23 @@ export default function MasterDashboardPage() {
     return () => {
       window.removeEventListener("checkon_testers_updated", syncApproved);
       window.removeEventListener("storage", syncApproved);
+      if (typeof unsubscribe === "function") {
+        unsubscribe();
+      }
     };
   }, []);
 
   // 특정 신청자가 승인되었는지 확인
-  const isApplicantApproved = (app: BetaApplicant) => {
-    return (
-      approvedList.includes(app.contactInfo) ||
-      approvedList.includes(app.id) ||
-      approvedList.includes(app.name)
-    );
-  };
+  const isApplicantApproved = useCallback(
+    (app: BetaApplicant) => {
+      return (
+        approvedList.includes(app.contactInfo) ||
+        approvedList.includes(app.id) ||
+        approvedList.includes(app.name)
+      );
+    },
+    [approvedList],
+  );
 
   // 신청자 원클릭 승인 토글
   const handleToggleApprove = (app: BetaApplicant) => {
@@ -129,7 +132,9 @@ export default function MasterDashboardPage() {
         if (raw) {
           shopCount = Math.max(1, Object.keys(JSON.parse(raw)).length);
         }
-      } catch {}
+      } catch {
+        // ignore
+      }
     }
 
     return {
@@ -139,7 +144,7 @@ export default function MasterDashboardPage() {
       shopCount,
       totalUsers: Math.max(total, approvedList.length + 2),
     };
-  }, [applicants, approvedList]);
+  }, [applicants, approvedList, isApplicantApproved]);
 
   // 필터링된 신청자 목록
   const filteredApplicants = useMemo(() => {
@@ -158,7 +163,7 @@ export default function MasterDashboardPage() {
         app.painPoint.toLowerCase().includes(term)
       );
     });
-  }, [applicants, statusFilter, searchTerm, approvedList]);
+  }, [applicants, statusFilter, searchTerm, isApplicantApproved]);
 
   if (loading || !isMaster) {
     return (
@@ -184,7 +189,8 @@ export default function MasterDashboardPage() {
             플랫폼 총괄 관리 & 사장님 승인
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-[#6B7280] dark:text-zinc-400">
-            체크온 1기 베타 테스터 신청자를 실시간으로 확인하고, 원클릭으로 테스터 권한을 승인 및 활성화합니다.
+            체크온 1기 베타 테스터 신청자를 실시간으로 확인하고, 원클릭으로 테스터 권한을 승인 및
+            활성화합니다.
           </p>
         </div>
       </div>
@@ -227,7 +233,9 @@ export default function MasterDashboardPage() {
             {stats.approved}
             <span className="text-sm font-semibold text-emerald-600/70 ml-1">명</span>
           </p>
-          <p className="mt-1 text-[0.6875rem] text-emerald-600/80 font-medium">매장 기능 활성화됨</p>
+          <p className="mt-1 text-[0.6875rem] text-emerald-600/80 font-medium">
+            매장 기능 활성화됨
+          </p>
         </div>
 
         {/* Total Registered Shops */}
@@ -253,7 +261,8 @@ export default function MasterDashboardPage() {
               <span>특정 사장님 계정 직접 즉시 승인</span>
             </h3>
             <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-              지인이나 오프라인 미팅 등 직접 요청받은 사장님의 이메일 또는 전화번호를 입력하면 즉시 테스터로 활성화됩니다.
+              지인이나 오프라인 미팅 등 직접 요청받은 사장님의 이메일 또는 전화번호를 입력하면 즉시
+              테스터로 활성화됩니다.
             </p>
           </div>
 
@@ -348,9 +357,7 @@ export default function MasterDashboardPage() {
           <div className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
             {filteredApplicants.map((app) => {
               const approved = isApplicantApproved(app);
-              const formattedDate = app.createdAt
-                ? app.createdAt.slice(0, 10)
-                : "최근";
+              const formattedDate = app.createdAt ? app.createdAt.slice(0, 10) : "최근";
 
               return (
                 <div
@@ -364,9 +371,7 @@ export default function MasterDashboardPage() {
                   {/* Left: Applicant Details */}
                   <div className="space-y-2 min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-bold text-foreground">
-                        {app.name}
-                      </span>
+                      <span className="text-sm font-bold text-foreground">{app.name}</span>
                       <span className="rounded-md bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-[0.6875rem] font-semibold text-zinc-600 dark:text-zinc-300">
                         {app.industry}
                       </span>
@@ -428,9 +433,7 @@ export default function MasterDashboardPage() {
                     {/* Pain Point Summary */}
                     {app.painPoint && (
                       <div className="rounded-xl bg-zinc-50 dark:bg-zinc-800/40 p-2.5 text-xs text-zinc-600 dark:text-zinc-300 border border-zinc-200/60 dark:border-zinc-800 leading-relaxed">
-                        <strong className="text-zinc-900 dark:text-white mr-1">
-                          대표님 고민:
-                        </strong>
+                        <strong className="text-zinc-900 dark:text-white mr-1">대표님 고민:</strong>
                         <span>{app.painPoint}</span>
                       </div>
                     )}

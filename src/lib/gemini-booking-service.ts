@@ -59,12 +59,12 @@ export function buildSystemPrompt(shopInfo?: SendChatInput["shopInfo"]): string 
   const closedDays = shopInfo?.closedDays || ["일"];
 
   const menuList =
-    shopInfo?.menuItems && shopInfo.menuItems.length > 0
-      ? shopInfo.menuItems
-      : virtualMenuItems;
+    shopInfo?.menuItems && shopInfo.menuItems.length > 0 ? shopInfo.menuItems : virtualMenuItems;
 
   const todaySlots = getAvailableSlotsForDay("today", { bufferMinutes, closedDays }).join(", ");
-  const tomorrowSlots = getAvailableSlotsForDay("tomorrow", { bufferMinutes, closedDays }).join(", ");
+  const tomorrowSlots = getAvailableSlotsForDay("tomorrow", { bufferMinutes, closedDays }).join(
+    ", ",
+  );
 
   const menuListStr = menuList
     .map(
@@ -152,8 +152,7 @@ export function getDeterministicBookingFallback(
     const baseDuration = currentSummary?.durationMinutes || defaultDuration;
     return {
       success: true,
-      message:
-        `네! 타샵 쏙오프(제거)는 15,000원이 추가되며 약 30분의 시술 시간이 더 소요됩니다.\n\n${baseMenu} 시술과 함께 진행 시 총 ${(basePrice + 15000).toLocaleString()}원(약 ${baseDuration + 30}분 소요)으로 안내해 드립니다. 오늘 저녁 17:30 또는 18:00 중 편하신 시간대로 예약 도와드릴까요?`,
+      message: `네! 타샵 쏙오프(제거)는 15,000원이 추가되며 약 30분의 시술 시간이 더 소요됩니다.\n\n${baseMenu} 시술과 함께 진행 시 총 ${(basePrice + 15000).toLocaleString()}원(약 ${baseDuration + 30}분 소요)으로 안내해 드립니다. 오늘 저녁 17:30 또는 18:00 중 편하신 시간대로 예약 도와드릴까요?`,
       summary: {
         ...currentSummary,
         menuName: baseMenu,
@@ -171,8 +170,7 @@ export function getDeterministicBookingFallback(
     const hoursNotice = shopInfo?.hours || "10:00 ~ 20:00";
     return {
       success: true,
-      message:
-        `저희 매장은 ${hoursNotice} 영업하며, 꼼꼼한 시술을 위해 마지막 예약 시작은 마감 1시간 30분 전까지만 가능합니다 🥲\n\n대신 오늘 오후 5시 30분(17:30)이나 6시(18:00), 혹은 내일 오후 시간대는 어떠실까요?`,
+      message: `저희 매장은 ${hoursNotice} 영업하며, 꼼꼼한 시술을 위해 마지막 예약 시작은 마감 1시간 30분 전까지만 가능합니다 🥲\n\n대신 오늘 오후 5시 30분(17:30)이나 6시(18:00), 혹은 내일 오후 시간대는 어떠실까요?`,
       summary: {
         ...currentSummary,
         isComplete: false,
@@ -185,8 +183,7 @@ export function getDeterministicBookingFallback(
   if (q.includes("내일")) {
     return {
       success: true,
-      message:
-        `네, 내일 일정으로 안내해 드리겠습니다!\n내일 예약 가능한 시간대는 오전 11:00, 오후 14:00, 15:30, 17:30입니다.\n\n원하시는 시술 메뉴와 함께 편하신 시간을 알려주시면 바로 확정해 드리겠습니다.`,
+      message: `네, 내일 일정으로 안내해 드리겠습니다!\n내일 예약 가능한 시간대는 오전 11:00, 오후 14:00, 15:30, 17:30입니다.\n\n원하시는 시술 메뉴와 함께 편하신 시간을 알려주시면 바로 확정해 드리겠습니다.`,
       summary: {
         ...currentSummary,
         date: "내일",
@@ -199,13 +196,11 @@ export function getDeterministicBookingFallback(
   // 4. 케어 / 가격 / 소요시간 문의
   if (q.includes("케어") || q.includes("얼마") || q.includes("걸려") || q.includes("가격")) {
     const matchedMenu =
-      shopInfo?.menuItems?.find((m) => q.includes(m.name.toLowerCase())) ||
-      defaultMenu;
+      shopInfo?.menuItems?.find((m) => q.includes(m.name.toLowerCase())) || defaultMenu;
 
     return {
       success: true,
-      message:
-        `선택하신 '${matchedMenu.name}'의 시술 가격은 ${matchedMenu.price.toLocaleString()}원이며 약 ${matchedMenu.durationMinutes}분이 소요됩니다.\n\n오늘 바로 시술 원하시면 17:30 타임에 예약이 가능합니다. 예약해 드릴까요?`,
+      message: `선택하신 '${matchedMenu.name}'의 시술 가격은 ${matchedMenu.price.toLocaleString()}원이며 약 ${matchedMenu.durationMinutes}분이 소요됩니다.\n\n오늘 바로 시술 원하시면 17:30 타임에 예약이 가능합니다. 예약해 드릴까요?`,
       summary: {
         ...currentSummary,
         menuName: matchedMenu.name,
@@ -265,8 +260,7 @@ export function getDeterministicBookingFallback(
 
     return {
       success: true,
-      message:
-        `감사합니다! 고객님의 소중한 예약 조건이 [${shopName}] 일정에 맞추어 깔끔하게 조율 완료되었습니다 🎉\n\n조율된 조건이 정리되었으며, 우측 예약 확인 란에서 성함과 연락처를 확인 후 '예약 신청 완료하기'를 누르시면 원장님 캘린더로 즉시 최종 접수됩니다.`,
+      message: `감사합니다! 고객님의 소중한 예약 조건이 [${shopName}] 일정에 맞추어 깔끔하게 조율 완료되었습니다 🎉\n\n조율된 조건이 정리되었으며, 우측 예약 확인 란에서 성함과 연락처를 확인 후 '예약 신청 완료하기'를 누르시면 원장님 캘린더로 즉시 최종 접수됩니다.`,
       summary: {
         customerName: currentSummary?.customerName || "예약 고객",
         customerPhone: currentSummary?.customerPhone,
@@ -285,8 +279,7 @@ export function getDeterministicBookingFallback(
   // 기본 당일 예약 안내
   return {
     success: true,
-    message:
-      `[${shopName}] 실시간 예약 현황을 확인했습니다!\n\n현재 오늘 저녁에는 17:30과 18:00에 예약이 가능하며, 내일 시간대도 예약 가능합니다. '${defaultMenuName}'(${defaultMenuPrice.toLocaleString()}원) 등 원하시는 시술과 희망하시는 시간을 편하게 말씀해 주세요!`,
+    message: `[${shopName}] 실시간 예약 현황을 확인했습니다!\n\n현재 오늘 저녁에는 17:30과 18:00에 예약이 가능하며, 내일 시간대도 예약 가능합니다. '${defaultMenuName}'(${defaultMenuPrice.toLocaleString()}원) 등 원하시는 시술과 희망하시는 시간을 편하게 말씀해 주세요!`,
     summary: {
       ...currentSummary,
       menuName: currentSummary?.menuName || defaultMenuName,

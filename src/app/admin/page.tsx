@@ -24,7 +24,12 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/StatusPill";
 import { useAuth } from "@/lib/auth-store";
-import { useShopProfile, getShopBookingUrl, getCustomerBookings, RESERVATIONS_EVENT } from "@/lib/shop-store";
+import {
+  useShopProfile,
+  getShopBookingUrl,
+  getCustomerBookings,
+  RESERVATIONS_EVENT,
+} from "@/lib/shop-store";
 import {
   todayReservations,
   conversations,
@@ -82,7 +87,9 @@ function getDynamicGreeting(shopName: string, isRegistered: boolean) {
   // 1. 아침 오픈 (06:00 ~ 11:59)
   if (hour >= 6 && hour < 12) {
     return {
-      title: isRegistered ? `좋은 아침입니다, ${shopName} 대표님! ☀️` : "좋은 아침입니다, 대표님! ☀️",
+      title: isRegistered
+        ? `좋은 아침입니다, ${shopName} 대표님! ☀️`
+        : "좋은 아침입니다, 대표님! ☀️",
       subtitle: "오늘도 활기찬 하루 시작하세요. 고객 예약과 문의는 체크온 AI가 꼼꼼히 챙길게요!",
       badge: "오전 오픈 준비 중",
       timeLabel: "아침 오픈",
@@ -92,8 +99,11 @@ function getDynamicGreeting(shopName: string, isRegistered: boolean) {
   // 2. 점심 & 오후 (12:00 ~ 17:59)
   if (hour >= 12 && hour < 18) {
     return {
-      title: isRegistered ? `${shopName} 대표님, 맛있는 점심 식사는 챙기셨나요? ☕` : "대표님, 맛있는 점심 식사는 챙기셨나요? ☕",
-      subtitle: "바쁜 시술 중에도 물 한 잔, 커피 한 잔의 여유 잊지 마세요. 스케줄 조율은 체크온에 맡겨두세요!",
+      title: isRegistered
+        ? `${shopName} 대표님, 맛있는 점심 식사는 챙기셨나요? ☕`
+        : "대표님, 맛있는 점심 식사는 챙기셨나요? ☕",
+      subtitle:
+        "바쁜 시술 중에도 물 한 잔, 커피 한 잔의 여유 잊지 마세요. 스케줄 조율은 체크온에 맡겨두세요!",
       badge: "오후 시술 집중 시간",
       timeLabel: "점심 & 오후",
     };
@@ -101,8 +111,11 @@ function getDynamicGreeting(shopName: string, isRegistered: boolean) {
 
   // 3. 저녁 마감 & 심야 (18:00 ~ 05:59)
   return {
-    title: isRegistered ? `오늘 하루도 정말 고생 많으셨어요, ${shopName} 대표님 🌙` : "오늘 하루도 정말 고생 많으셨어요, 대표님 🌙",
-    subtitle: "오늘도 쉼 없이 달려오시느라 수고하셨습니다. 편안한 밤 되세요. 야간 예약은 AI가 밤새 지킵니다!",
+    title: isRegistered
+      ? `오늘 하루도 정말 고생 많으셨어요, ${shopName} 대표님 🌙`
+      : "오늘 하루도 정말 고생 많으셨어요, 대표님 🌙",
+    subtitle:
+      "오늘도 쉼 없이 달려오시느라 수고하셨습니다. 편안한 밤 되세요. 야간 예약은 AI가 밤새 지킵니다!",
     badge: "영업 마감 · 24시간 AI 자동응대",
     timeLabel: "저녁 마감 & 심야",
   };
@@ -142,11 +155,15 @@ export default function Overview() {
   const handleCopyShopLink = () => {
     navigator.clipboard.writeText(getShopBookingUrl(shop.slug));
     setLinkCopied(true);
-    toast.success(`'${shop.name}' 예약 링크가 복사되었습니다! 인스타그램이나 카카오톡에 공유하세요.`);
+    toast.success(
+      `'${shop.name}' 예약 링크가 복사되었습니다! 인스타그램이나 카카오톡에 공유하세요.`,
+    );
     setTimeout(() => setLinkCopied(false), 2000);
   };
 
-  const completedCount = todayList.filter((r) => r.status === "done" || r.status === "coordinated").length;
+  const completedCount = todayList.filter(
+    (r) => r.status === "done" || r.status === "coordinated",
+  ).length;
   const coordinating = todayList.filter((r) => r.status === "ai-coordinating").length;
   const needsOwner = todayList.filter((r) => r.status === "owner-review").length;
   const memoCount = todayList.filter((r) => !!r.note).length;
@@ -160,8 +177,8 @@ export default function Overview() {
               status: "done",
               note: item.note ? `${item.note} (대표님 승인 완료)` : "대표님 승인 완료",
             }
-          : item
-      )
+          : item,
+      ),
     );
     toast.success(`${r.customer} 고객님의 오늘 예약이 확정되었습니다.`);
   };
@@ -214,18 +231,26 @@ export default function Overview() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start sm:items-center gap-3.5">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
-                {isTesterApproved ? <Sparkles className="h-5 w-5 text-emerald-600 dark:text-emerald-400" /> : <AlertCircle className="h-5 w-5" />}
+                {isTesterApproved ? (
+                  <Sparkles className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                ) : (
+                  <AlertCircle className="h-5 w-5" />
+                )}
               </span>
               <div className="space-y-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
-                    {isTesterApproved ? "🎉 베타 테스터 승인이 완료되었습니다!" : "🔒 1기 베타 테스터 승인 대기 중"}
+                    {isTesterApproved
+                      ? "🎉 베타 테스터 승인이 완료되었습니다!"
+                      : "🔒 1기 베타 테스터 승인 대기 중"}
                   </span>
-                  <span className={`text-[0.6875rem] rounded-full px-2 py-0.5 font-bold ${
-                    isTesterApproved
-                      ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300"
-                      : "bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300"
-                  }`}>
+                  <span
+                    className={`text-[0.6875rem] rounded-full px-2 py-0.5 font-bold ${
+                      isTesterApproved
+                        ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300"
+                        : "bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300"
+                    }`}
+                  >
                     {isTesterApproved ? "매장 등록 가능" : "체험 예시 화면 표시 중"}
                   </span>
                 </div>
@@ -289,7 +314,8 @@ export default function Overview() {
               </div>
 
               <p className="text-xs text-[#6B7280] dark:text-zinc-400 leading-relaxed">
-                인스타그램 프로필이나 카카오톡 채널에 이 링크를 넣으면 고객이 AI와 1:1로 실시간 예약을 진행합니다.
+                인스타그램 프로필이나 카카오톡 채널에 이 링크를 넣으면 고객이 AI와 1:1로 실시간
+                예약을 진행합니다.
               </p>
             </div>
 
@@ -402,7 +428,10 @@ export default function Overview() {
               </span>
             </div>
             <p className="text-xs text-[#6B7280] dark:text-zinc-400 mt-1 flex items-center gap-2 flex-wrap">
-              <span>오늘 등록 예약 <strong className="font-semibold text-foreground">{todayList.length}건</strong></span>
+              <span>
+                오늘 등록 예약{" "}
+                <strong className="font-semibold text-foreground">{todayList.length}건</strong>
+              </span>
               {needsOwner > 0 && (
                 <span className="font-semibold text-amber-600 dark:text-amber-400">
                   · 확인 필요 {needsOwner}건
@@ -489,11 +518,7 @@ export default function Overview() {
                 {/* Left Vertical Status Stripe */}
                 <div
                   className={`absolute left-0 top-0 bottom-0 w-1.5 ${
-                    isReview
-                      ? "bg-amber-500"
-                      : isDone
-                      ? "bg-emerald-500"
-                      : "bg-blue-500"
+                    isReview ? "bg-amber-500" : isDone ? "bg-emerald-500" : "bg-blue-500"
                   }`}
                 />
 
@@ -592,7 +617,9 @@ export default function Overview() {
                           : "bg-zinc-50 dark:bg-zinc-800/50 border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300"
                       }`}
                     >
-                      <AlertCircle className={`h-4 w-4 shrink-0 mt-0.5 ${isReview ? "text-amber-600 dark:text-amber-400" : "text-zinc-500"}`} />
+                      <AlertCircle
+                        className={`h-4 w-4 shrink-0 mt-0.5 ${isReview ? "text-amber-600 dark:text-amber-400" : "text-zinc-500"}`}
+                      />
                       <div className="min-w-0 flex-1 leading-relaxed">
                         <strong className="font-bold mr-1.5">
                           {isReview ? "대표님 확인 필요 메모:" : "조율 메모:"}
@@ -606,8 +633,8 @@ export default function Overview() {
             );
           })}
 
-          {filteredSchedule.length === 0 && (
-            todayList.length === 0 && isRegistered ? (
+          {filteredSchedule.length === 0 &&
+            (todayList.length === 0 && isRegistered ? (
               <div className="rounded-2xl border border-dashed border-emerald-500/30 bg-emerald-50/40 dark:bg-emerald-950/20 p-8 text-center space-y-4 my-2">
                 <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400 shadow-2xs">
                   <Store className="h-7 w-7" />
@@ -617,7 +644,9 @@ export default function Overview() {
                     🎉 {shop.name} 대표님, 첫 예약 받을 준비가 완료되었습니다!
                   </h3>
                   <p className="text-xs text-[#6B7280] dark:text-zinc-400 leading-relaxed">
-                    아직 접수된 오늘 예약이 없습니다. 대표님의 고유 예약 링크를 복사하여 인스타그램 프로필이나 카카오톡 채널에 등록해 보세요. 고객이 AI와 나눈 예약이 이곳에 실시간으로 연동됩니다.
+                    아직 접수된 오늘 예약이 없습니다. 대표님의 고유 예약 링크를 복사하여 인스타그램
+                    프로필이나 카카오톡 채널에 등록해 보세요. 고객이 AI와 나눈 예약이 이곳에
+                    실시간으로 연동됩니다.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
@@ -626,7 +655,11 @@ export default function Overview() {
                     onClick={handleCopyShopLink}
                     className="flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 text-xs font-bold shadow-xs transition-all active:scale-95 cursor-pointer"
                   >
-                    {linkCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                    {linkCopied ? (
+                      <Check className="h-3.5 w-3.5" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
                     <span>{linkCopied ? "예약 링크 복사 완료 ✓" : "내 예약 링크 복사"}</span>
                   </button>
                   <Link
@@ -649,8 +682,7 @@ export default function Overview() {
               <div className="py-10 text-center text-xs text-zinc-500">
                 해당 필터 조건에 맞는 예약이 없습니다.
               </div>
-            )
-          )}
+            ))}
         </div>
       </div>
 
@@ -689,8 +721,18 @@ export default function Overview() {
                       customer: r.customer,
                       preview: `${r.menu} 예약 신청 (${r.time})`,
                       time: r.time,
-                      status: r.status === "done" ? "완료" : r.status === "owner-review" ? "확인필요" : "조율중",
-                      statusType: r.status === "done" ? "done" : r.status === "owner-review" ? "review" : "coordinating",
+                      status:
+                        r.status === "done"
+                          ? "완료"
+                          : r.status === "owner-review"
+                            ? "확인필요"
+                            : "조율중",
+                      statusType:
+                        r.status === "done"
+                          ? "done"
+                          : r.status === "owner-review"
+                            ? "review"
+                            : "coordinating",
                       avatar: r.customer.slice(0, 1),
                     }))
                   : recentInquiries

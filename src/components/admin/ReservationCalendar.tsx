@@ -63,7 +63,6 @@ export function ReservationCalendar({
   const [currentMonth, setCurrentMonth] = useState(8); // 8 = September, 9 = October
   const [selectedDate, setSelectedDate] = useState("2026-09-30");
 
-
   // Navigation handlers
   const handlePrevMonth = () => {
     if (currentMonth === 0) {
@@ -254,7 +253,6 @@ export function ReservationCalendar({
     });
   };
 
-
   // Format date display (e.g. 2026년 9월 30일 (화))
   const formatSelectedDateLabel = (dateStr: string) => {
     const [y, m, d] = dateStr.split("-").map(Number);
@@ -303,7 +301,10 @@ export function ReservationCalendar({
             </div>
             <p className="text-xs text-[#6B7280] dark:text-zinc-400 mt-0.5 flex items-center gap-2 flex-wrap">
               <span>
-                이 달의 총 예약 <strong className="font-semibold text-foreground">{currentMonthStats.total}건</strong>
+                이 달의 총 예약{" "}
+                <strong className="font-semibold text-foreground">
+                  {currentMonthStats.total}건
+                </strong>
               </span>
               {currentMonthStats.ownerReview > 0 && (
                 <span className="font-semibold text-amber-600 dark:text-amber-400">
@@ -340,7 +341,8 @@ export function ReservationCalendar({
           )}
           <span className="inline-flex items-center gap-1.5 rounded-full border border-border/80 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/60 px-3 py-1 text-xs font-medium text-body">
             <span className="h-2 w-2 rounded-full bg-blue-500" />
-            조율 중 <strong className="font-bold text-foreground">{currentMonthStats.coordinating}</strong>
+            조율 중{" "}
+            <strong className="font-bold text-foreground">{currentMonthStats.coordinating}</strong>
           </span>
         </div>
       </div>
@@ -352,10 +354,7 @@ export function ReservationCalendar({
           {/* Weekday Row: Distinct styling for Sunday(Red) and Saturday(Blue) */}
           <div className="grid grid-cols-7 border-b border-[#E5E7EB] dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-900/70 text-center py-2.5 text-xs rounded-t-2xl">
             {WEEKDAYS.map((w, idx) => (
-              <div
-                key={idx}
-                className={`${w.color} flex items-center justify-center gap-1`}
-              >
+              <div key={idx} className={`${w.color} flex items-center justify-center gap-1`}>
                 <span>{w.label}</span>
                 {w.label === "토" && (
                   <span className="hidden sm:inline-block text-[0.625rem] text-blue-500/80 font-normal">
@@ -397,15 +396,19 @@ export function ReservationCalendar({
               }
 
               // Background tint based on Holiday / Weekend / Weekday
-              let cellBgClass = "bg-white dark:bg-[#121215] text-foreground hover:bg-zinc-50 dark:hover:bg-zinc-800/40";
+              let cellBgClass =
+                "bg-white dark:bg-[#121215] text-foreground hover:bg-zinc-50 dark:hover:bg-zinc-800/40";
               if (!cell.isCurrentMonth) {
-                cellBgClass = "bg-zinc-50/40 dark:bg-zinc-950/30 text-zinc-400 dark:text-zinc-600 opacity-55";
+                cellBgClass =
+                  "bg-zinc-50/40 dark:bg-zinc-950/30 text-zinc-400 dark:text-zinc-600 opacity-55";
               } else if (cell.isHoliday || cell.isSunday) {
                 // Red / Rose tint for Sunday & Holidays
-                cellBgClass = "bg-rose-500/[0.035] dark:bg-rose-500/[0.06] hover:bg-rose-500/[0.07] text-foreground";
+                cellBgClass =
+                  "bg-rose-500/[0.035] dark:bg-rose-500/[0.06] hover:bg-rose-500/[0.07] text-foreground";
               } else if (cell.isSaturday) {
                 // Blue tint for Saturday
-                cellBgClass = "bg-blue-500/[0.035] dark:bg-blue-500/[0.06] hover:bg-blue-500/[0.07] text-foreground";
+                cellBgClass =
+                  "bg-blue-500/[0.035] dark:bg-blue-500/[0.06] hover:bg-blue-500/[0.07] text-foreground";
               }
 
               // Selected ring highlight
@@ -547,7 +550,9 @@ export function ReservationCalendar({
 
                   {/* Hover Quick Preview Popover (마우스 호버 시 스마트 위치 자동 전환) */}
                   {allDayList.length > 0 && (
-                    <div className={`absolute ${horizontalPos} ${verticalPos} hidden md:group-hover:flex flex-col z-50 w-72 p-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white/98 dark:bg-zinc-900/98 shadow-2xl backdrop-blur-md pointer-events-none transition-all duration-150 animate-in fade-in zoom-in-95`}>
+                    <div
+                      className={`absolute ${horizontalPos} ${verticalPos} hidden md:group-hover:flex flex-col z-50 w-72 p-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white/98 dark:bg-zinc-900/98 shadow-2xl backdrop-blur-md pointer-events-none transition-all duration-150 animate-in fade-in zoom-in-95`}
+                    >
                       <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 pb-1.5 mb-1.5 text-xs font-bold text-foreground">
                         <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
                           <CalendarIcon className="h-3 w-3" />
@@ -677,9 +682,7 @@ export function ReservationCalendar({
                           <Clock className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                           {r.time}
                         </span>
-                        <span className="text-sm font-bold text-foreground">
-                          {r.customer}
-                        </span>
+                        <span className="text-sm font-bold text-foreground">{r.customer}</span>
                       </div>
                       <StatusPill status={r.status} />
                     </div>
@@ -727,8 +730,7 @@ export function ReservationCalendar({
                               key={tIdx}
                               className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-semibold ${badgeClass}`}
                             >
-                              <Tag className="h-3 w-3 opacity-70" />
-                              #{tag}
+                              <Tag className="h-3 w-3 opacity-70" />#{tag}
                             </span>
                           );
                         })}

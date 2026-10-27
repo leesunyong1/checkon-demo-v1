@@ -23,7 +23,7 @@ export function AuthButton({
     try {
       setLoading(true);
       setErrorMsg("");
-      const user = await loginWithGoogle();
+      const user = await loginWithGoogle(redirectTo);
 
       if (user) {
         if (onSuccess) {
@@ -112,7 +112,7 @@ export function KakaoAuthButton({
     try {
       setLoading(true);
       setErrorMsg("");
-      const user = await loginWithKakao();
+      const user = await loginWithKakao(redirectTo);
 
       if (user) {
         toast.success("카카오 계정으로 간편 로그인되었습니다.");
@@ -121,12 +121,11 @@ export function KakaoAuthButton({
         } else {
           router.push(redirectTo || "/admin");
         }
-        setLoading(false);
       }
-      // user가 null이면 카카오 공식 로그인 페이지로 브라우저 이동 중이므로 로딩 스피너 유지
     } catch (err: unknown) {
       console.error("Kakao login error:", err);
       setErrorMsg("카카오 로그인 중 문제가 발생했습니다. 다시 시도해주세요.");
+    } finally {
       setLoading(false);
     }
   };

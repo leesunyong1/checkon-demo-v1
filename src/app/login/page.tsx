@@ -165,8 +165,8 @@ function LoginForm() {
                 {redirectVal.includes("experience")
                   ? "AI 예약 프로그램 체험을 위해 로그인이 필요합니다."
                   : redirectVal.includes("register-shop")
-                  ? "체크온 매장 등록 온보딩을 위해 사업자 로그인이 필요합니다."
-                  : "관리자 페이지는 회원 전용 공간입니다. 로그인 또는 회원가입 후 이용해주세요."}
+                    ? "체크온 매장 등록 온보딩을 위해 사업자 로그인이 필요합니다."
+                    : "관리자 페이지는 회원 전용 공간입니다. 로그인 또는 회원가입 후 이용해주세요."}
               </div>
             </div>
           )}
@@ -234,8 +234,8 @@ function LoginForm() {
                   {submitting
                     ? "로그인 중..."
                     : redirectVal.includes("register-shop")
-                    ? "로그인하고 매장 등록하기"
-                    : "관리자 페이지 로그인"}
+                      ? "로그인하고 매장 등록하기"
+                      : "관리자 페이지 로그인"}
                 </button>
               </div>
             </form>

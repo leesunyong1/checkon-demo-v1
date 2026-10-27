@@ -26,13 +26,21 @@ import { AdminFloatingWidget } from "@/components/admin/AdminFloatingWidget";
 import { useAuth } from "@/lib/auth-store";
 import { useShopProfile, getShopBookingUrl } from "@/lib/shop-store";
 
-const navItems = [
+interface AdminNavItem {
+  href: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  exact: boolean;
+  isMasterBadge?: boolean;
+}
+
+const navItems: AdminNavItem[] = [
   { href: "/admin", label: "홈", icon: Home, exact: true },
   { href: "/admin/conversations", label: "문의", icon: MessageSquare, exact: false },
   { href: "/admin/reservations", label: "예약", icon: Calendar, exact: false },
   { href: "/admin/customers", label: "회원 관리", icon: Users, exact: false },
   { href: "/admin/settings", label: "매장 규칙", icon: SettingsIcon, exact: false },
-] as const;
+];
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -42,7 +50,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
 
-  const currentNavItems = [
+  const currentNavItems: AdminNavItem[] = [
     ...navItems,
     ...(isMaster
       ? [
@@ -71,7 +79,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     if (typeof window !== "undefined" && window.opener && window.name === "kakao_login_popup") {
       try {
         window.opener.location.href = "/admin";
-      } catch {}
+      } catch {
+        // ignore
+      }
       window.close();
     }
   }, []);
@@ -193,7 +203,11 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 title="링크 복사"
                 className="flex h-6 w-6 items-center justify-center rounded hover:bg-white/10 text-zinc-400 hover:text-white transition-colors cursor-pointer"
               >
-                {copiedLink ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                {copiedLink ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-400" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
               </button>
               <Link
                 href={`/${shop.slug}`}
@@ -212,7 +226,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           {currentNavItems.map((item) => {
             const Icon = item.icon;
             const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href);
-            const isMasterItem = (item as any).isMasterBadge;
+            const isMasterItem = item.isMasterBadge;
 
             return (
               <Link
@@ -225,8 +239,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                       ? "bg-gradient-to-r from-amber-600 to-amber-500 text-white font-bold shadow-md shadow-amber-950/30 translate-x-1"
                       : "bg-[#10B981] text-white font-semibold shadow-md shadow-emerald-950/20 translate-x-1"
                     : isMasterItem
-                    ? "text-amber-300 hover:bg-amber-400/10 hover:text-amber-200 hover:translate-x-1 border border-amber-400/20"
-                    : "text-[#9CA3AF] hover:bg-white/[0.08] hover:text-white hover:translate-x-1"
+                      ? "text-amber-300 hover:bg-amber-400/10 hover:text-amber-200 hover:translate-x-1 border border-amber-400/20"
+                      : "text-[#9CA3AF] hover:bg-white/[0.08] hover:text-white hover:translate-x-1"
                 }`}
               >
                 <div className="flex items-center gap-3">
@@ -235,8 +249,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                       isActive
                         ? "scale-105"
                         : isMasterItem
-                        ? "text-amber-400 group-hover:scale-110"
-                        : "group-hover:scale-110 group-hover:text-emerald-400"
+                          ? "text-amber-400 group-hover:scale-110"
+                          : "group-hover:scale-110 group-hover:text-emerald-400"
                     }`}
                   />
                   <span>{item.label}</span>

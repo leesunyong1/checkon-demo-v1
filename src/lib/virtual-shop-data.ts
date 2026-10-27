@@ -153,7 +153,7 @@ export function getAvailableSlotsForDay(
   options?: {
     bufferMinutes?: number;
     closedDays?: string[];
-  }
+  },
 ): string[] {
   const closedDays = options?.closedDays || ["일"];
   const bufferMinutes = options?.bufferMinutes ?? 15; // 기본 15분 버퍼 보호

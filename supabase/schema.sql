@@ -17,23 +17,19 @@ create table if not exists public.beta_applicants (
   privacy_agreed boolean not null default true
 );
 
--- RLS (Row Level Security) 설정
+-- RLS & Realtime Replica 설정
 alter table public.beta_applicants enable row level security;
+alter table public.beta_applicants replica identity full;
 
--- 누구나 베타 신청서를 등록(INSERT)할 수 있도록 허용
+-- 누구나 베타 신청서 등록 및 관리자/데모 모드 조회 허용
 drop policy if exists "Allow public insert to beta_applicants" on public.beta_applicants;
-create policy "Allow public insert to beta_applicants"
-  on public.beta_applicants
-  for insert
-  with check (true);
-
--- 관리자(인증된 사용자)만 신청자 목록 조회(SELECT) 가능
 drop policy if exists "Allow authenticated users to read beta_applicants" on public.beta_applicants;
-create policy "Allow authenticated users to read beta_applicants"
+drop policy if exists "Allow public manage beta_applicants" on public.beta_applicants;
+create policy "Allow public manage beta_applicants"
   on public.beta_applicants
-  for select
-  to authenticated
-  using (true);
+  for all
+  using (true)
+  with check (true);
 
 -- ==============================================================================
 -- 2. User Profiles Table (원장님 / 마스터 관리자 프로필)
@@ -63,7 +59,14 @@ create policy "Users can update their own profile"
   to authenticated
   using (auth.uid() = id);
 
--- 회원가입 시 public.profiles 자동 생성 트리거 (Optional)
+drop policy if exists "Users can insert their own profile" on public.profiles;
+create policy "Users can insert their own profile"
+  on public.profiles
+  for insert
+  to authenticated
+  with check (auth.uid() = id);
+
+-- 회원가입 시 public.profiles 자동 생성 트리거 (search_path 및 널 세이프티 적용)
 create or replace function public.handle_new_user()
 returns trigger as $$
 begin
@@ -71,19 +74,24 @@ begin
   values (
     new.id,
     new.email,
-    coalesce(new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'name', split_part(new.email, '@', 1)),
-    case when new.email = 'mac' or new.email = 'owner@checkon.kr' or new.email = 'run.baton@gmail.com' then 'master' else 'owner' end
+    coalesce(
+      new.raw_user_meta_data->>'full_name',
+      new.raw_user_meta_data->>'name',
+      case when new.email is not null then split_part(new.email, '@', 1) else null end,
+      '대표님'
+    ),
+    case when new.email in ('mac', 'owner@checkon.kr', 'run.baton@gmail.com') then 'master' else 'owner' end
   )
   on conflict (id) do nothing;
   return new;
 end;
-$$ language plpgsql security definer;
+$$ language plpgsql security definer set search_path = public;
 
 -- Trigger definition
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
-  for each row execute procedure public.handle_new_user();
+  for each row execute function public.handle_new_user();
 
 -- ==============================================================================
 -- 3. Shops Table (매장 프로필 & 운영 규칙 설정)
@@ -122,16 +130,33 @@ create table if not exists public.shops (
   updated_at timestamptz not null default now()
 );
 
+-- 기존 테이블이 있을 경우에도 누락된 컬럼 안전하게 추가
+alter table public.shops add column if not exists open_time text default '10:00';
+alter table public.shops add column if not exists close_time text default '20:00';
+alter table public.shops add column if not exists break_time text default '13:00 ~ 14:00';
+alter table public.shops add column if not exists break_time_enabled boolean default true;
+alter table public.shops add column if not exists break_time_start text default '13:00';
+alter table public.shops add column if not exists break_time_end text default '14:00';
+alter table public.shops add column if not exists slot_interval_minutes int default 30;
+alter table public.shops add column if not exists buffer_time_enabled boolean default true;
+alter table public.shops add column if not exists buffer_time_minutes int default 15;
+alter table public.shops add column if not exists lead_time_enabled boolean default false;
+alter table public.shops add column if not exists lead_time_hours int default 1;
+alter table public.shops add column if not exists closed_days text[] default array['일'];
+alter table public.shops add column if not exists menu_items jsonb not null default '[]'::jsonb;
+alter table public.shops add column if not exists is_registered boolean default false;
+alter table public.shops add column if not exists has_event boolean default false;
+alter table public.shops add column if not exists event_title text;
+alter table public.shops add column if not exists event_description text;
+alter table public.shops add column if not exists event_badge text;
+
 create index if not exists idx_shops_slug on public.shops (slug);
 create index if not exists idx_shops_owner_uid on public.shops (owner_uid);
 
 alter table public.shops enable row level security;
+alter table public.shops replica identity full;
 
 drop policy if exists "Allow public read shops" on public.shops;
-create policy "Allow public read shops"
-  on public.shops for select
-  using (true);
-
 drop policy if exists "Allow upsert shops" on public.shops;
 create policy "Allow upsert shops"
   on public.shops for all
@@ -161,24 +186,27 @@ create table if not exists public.reservations (
   updated_at timestamptz not null default now()
 );
 
+-- 기존 테이블이 있을 경우에도 누락된 컬럼 안전하게 추가
+alter table public.reservations add column if not exists iso_date text;
+alter table public.reservations add column if not exists duration text default '60분';
+alter table public.reservations add column if not exists summary text;
+alter table public.reservations add column if not exists soak_off text;
+alter table public.reservations add column if not exists note text;
+alter table public.reservations add column if not exists tags text[] default array[]::text[];
+
 create index if not exists idx_reservations_shop_slug on public.reservations (shop_slug);
 create index if not exists idx_reservations_date on public.reservations (date);
 
 alter table public.reservations enable row level security;
+alter table public.reservations replica identity full;
 
+-- INSERT, SELECT, UPDATE, DELETE 통합 허용 (Upsert 및 삭제 시 RLS 오류 방지)
 drop policy if exists "Allow public insert reservations" on public.reservations;
-create policy "Allow public insert reservations"
-  on public.reservations for insert
-  with check (true);
-
 drop policy if exists "Allow public select reservations" on public.reservations;
-create policy "Allow public select reservations"
-  on public.reservations for select
-  using (true);
-
 drop policy if exists "Allow public update reservations" on public.reservations;
-create policy "Allow public update reservations"
-  on public.reservations for update
+drop policy if exists "Allow public manage reservations" on public.reservations;
+create policy "Allow public manage reservations"
+  on public.reservations for all
   using (true)
   with check (true);
 
@@ -201,9 +229,14 @@ create table if not exists public.conversations (
   updated_at timestamptz not null default now()
 );
 
+alter table public.conversations add column if not exists customer_phone text;
+alter table public.conversations add column if not exists summary jsonb;
+alter table public.conversations add column if not exists messages jsonb not null default '[]'::jsonb;
+
 create index if not exists idx_conversations_shop_slug on public.conversations (shop_slug);
 
 alter table public.conversations enable row level security;
+alter table public.conversations replica identity full;
 
 drop policy if exists "Allow public manage conversations" on public.conversations;
 create policy "Allow public manage conversations"
@@ -223,17 +256,23 @@ create table if not exists public.customers (
   visit_count int not null default 1,
   total_spend int not null default 0,
   last_visit text,
+  ai_summary text,
   manager_notes text,
   tags text[] default array[]::text[],
+  recent_menus text[] default array[]::text[],
   is_blacklisted boolean default false,
   blacklist_reason text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
+alter table public.customers add column if not exists ai_summary text;
+alter table public.customers add column if not exists recent_menus text[] default array[]::text[];
+
 create index if not exists idx_customers_shop_slug on public.customers (shop_slug);
 
 alter table public.customers enable row level security;
+alter table public.customers replica identity full;
 
 drop policy if exists "Allow public manage customers" on public.customers;
 create policy "Allow public manage customers"
@@ -246,6 +285,13 @@ create policy "Allow public manage customers"
 -- ==============================================================================
 do $$
 begin
+  if not exists (
+    select 1 from pg_publication_tables 
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'beta_applicants'
+  ) then
+    alter publication supabase_realtime add table public.beta_applicants;
+  end if;
+
   if not exists (
     select 1 from pg_publication_tables 
     where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'shops'

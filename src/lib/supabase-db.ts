@@ -424,7 +424,7 @@ export function mapRowToCustomer(row: Record<string, unknown>): Customer {
     managerTags: tags.filter((t) => t.startsWith("수기:")).map((t) => t.replace("수기:", "")),
     isBlacklisted: Boolean(row["is_blacklisted"]),
     blacklistReason: row["blacklist_reason"] ? String(row["blacklist_reason"]) : undefined,
-    recentMenus: [],
+    recentMenus: Array.isArray(row["recent_menus"]) ? (row["recent_menus"] as string[]) : [],
   };
 }
 
@@ -466,6 +466,8 @@ export async function upsertCustomerToSupabase(
       visit_count: cust.visitCount,
       total_spend: cust.totalSpent,
       last_visit: cust.lastVisitDate,
+      ai_summary: cust.aiSummary || null,
+      recent_menus: cust.recentMenus || [],
       manager_notes: cust.managerNotes,
       tags: combinedTags,
       is_blacklisted: cust.isBlacklisted,

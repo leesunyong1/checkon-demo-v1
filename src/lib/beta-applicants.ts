@@ -209,39 +209,60 @@ export function subscribeBetaApplicants(
   }
 
   // 2. Supabase가 설정된 경우 Supabase Realtime/Fetch
+  let sbChannel: ReturnType<typeof supabase.channel> | null = null;
   if (isSupabaseConfigured) {
-    supabase
-      .from("beta_applicants")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .then(({ data, error }) => {
-        if (!error && data && data.length > 0) {
-          const mapped: BetaApplicant[] = (data as Record<string, unknown>[]).map((d) => ({
-            id: String(d["id"]),
-            createdAt: String(d["created_at"]),
-            name: String(d["name"]),
-            industry: String(d["industry"]),
-            region: d["region"] ? String(d["region"]) : undefined,
-            operationType:
-              d["operation_type"] === "직원과 함께 운영" ? "직원과 함께 운영" : "1인 운영",
-            bookingMethods: Array.isArray(d["booking_methods"])
-              ? (d["booking_methods"] as string[])
-              : [],
-            painPoint: String(d["pain_point"]),
-            contactMethod: (d["contact_method"] as BetaApplicant["contactMethod"]) || "카카오톡",
-            contactInfo: String(d["contact_info"]),
-            privacyAgreed: Boolean(d["privacy_agreed"]),
-            syncedToSupabase: true,
-          }));
-          callback(mapped, true);
-        }
-      });
+    const fetchSb = () => {
+      supabase
+        .from("beta_applicants")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .then(({ data, error }) => {
+          if (!error && data && data.length > 0) {
+            const mapped: BetaApplicant[] = (data as Record<string, unknown>[]).map((d) => ({
+              id: String(d["id"]),
+              createdAt: String(d["created_at"]),
+              name: String(d["name"]),
+              industry: String(d["industry"]),
+              region: d["region"] ? String(d["region"]) : undefined,
+              operationType:
+                d["operation_type"] === "직원과 함께 운영" ? "직원과 함께 운영" : "1인 운영",
+              bookingMethods: Array.isArray(d["booking_methods"])
+                ? (d["booking_methods"] as string[])
+                : [],
+              painPoint: String(d["pain_point"]),
+              contactMethod: (d["contact_method"] as BetaApplicant["contactMethod"]) || "카카오톡",
+              contactInfo: String(d["contact_info"]),
+              privacyAgreed: Boolean(d["privacy_agreed"]),
+              syncedToSupabase: true,
+            }));
+            callback(mapped, true);
+          }
+        });
+    };
+
+    fetchSb();
+
+    sbChannel = supabase
+      .channel(`realtime-beta-applicants-${Date.now()}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "beta_applicants",
+        },
+        () => {
+          fetchSb();
+        },
+      )
+      .subscribe();
   }
 
   // 3. Firestore 실시간 리스너 연결
+  let fbUnsubscribe: (() => void) | null = null;
   try {
     const q = query(collection(db, FIRESTORE_COLLECTION), orderBy("createdAt", "desc"));
-    const unsubscribe = onSnapshot(
+    fbUnsubscribe = onSnapshot(
       q,
       (snapshot) => {
         const firestoreList: BetaApplicant[] = [];
@@ -266,11 +287,17 @@ export function subscribeBetaApplicants(
         callback(getBetaApplicants(), false);
       },
     );
-
-    return unsubscribe;
   } catch (err) {
     console.warn("Failed to subscribe Firestore:", err);
     callback(cached, false);
-    return () => {};
   }
+
+  return () => {
+    if (sbChannel) {
+      supabase.removeChannel(sbChannel);
+    }
+    if (fbUnsubscribe) {
+      fbUnsubscribe();
+    }
+  };
 }

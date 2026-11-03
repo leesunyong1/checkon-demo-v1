@@ -47,7 +47,7 @@ interface ShopCustomerPageClientProps {
   slug: string;
 }
 
-export const AVAILABLE_DATES = [
+const AVAILABLE_DATES = [
   {
     dateStr: "2026-09-30 (화)",
     shortDate: "09.30",
@@ -85,7 +85,7 @@ export const AVAILABLE_DATES = [
   { dateStr: "2026-10-06 (월)", shortDate: "10.06", day: "06", dow: "월", available: true },
 ];
 
-export const TIME_SLOTS = [
+const TIME_SLOTS = [
   { time: "10:30", period: "오전", status: "available" as const },
   { time: "11:30", period: "오전", status: "available" as const },
   { time: "13:00", period: "오후", status: "break" as const, label: "휴게/소독" },

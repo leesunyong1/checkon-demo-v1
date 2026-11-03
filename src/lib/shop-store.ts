@@ -661,6 +661,9 @@ export function updateCustomerConversationStatus(
       if (statusLabel) target.statusLabel = statusLabel;
       localStorage.setItem(CONVERSATIONS_KEY, JSON.stringify(list));
       window.dispatchEvent(new Event(CONVERSATIONS_EVENT));
+
+      // Asynchronously sync to Supabase DB
+      upsertConversationToSupabase(target).catch(() => {});
     }
   } catch (e) {
     console.error("Failed to update conversation status", e);

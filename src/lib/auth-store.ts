@@ -137,6 +137,10 @@ export function useAuth() {
                 : sbUser.app_metadata?.["provider"] === "google"
                   ? "google"
                   : "email",
+            isMaster:
+              (sbUser.email || "").toLowerCase() === MASTER_ADMIN_EMAIL.toLowerCase() ||
+              sbUser.email === "mac" ||
+              sbUser.email === "owner@checkon.kr",
           };
           setUser(mappedUser);
           setStoredUser(mappedUser);
@@ -292,6 +296,10 @@ export function useAuth() {
                   sbUser.email?.split("@")[0] ||
                   "대표님",
                 provider: "kakao",
+                isMaster:
+                  (sbUser.email || "").toLowerCase() === MASTER_ADMIN_EMAIL.toLowerCase() ||
+                  sbUser.email === "mac" ||
+                  sbUser.email === "owner@checkon.kr",
               };
               setUser(mappedUser);
               setStoredUser(mappedUser);
@@ -315,6 +323,10 @@ export function useAuth() {
                     sbUser.email?.split("@")[0] ||
                     "대표님",
                   provider: "kakao",
+                  isMaster:
+                    (sbUser.email || "").toLowerCase() === MASTER_ADMIN_EMAIL.toLowerCase() ||
+                    sbUser.email === "mac" ||
+                    sbUser.email === "owner@checkon.kr",
                 };
                 setUser(mappedUser);
                 setStoredUser(mappedUser);

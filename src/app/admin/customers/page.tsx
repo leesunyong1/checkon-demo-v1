@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth-store";
-import { useShopProfile } from "@/lib/shop-store";
+import { useShopProfile, CUSTOMERS_EVENT } from "@/lib/shop-store";
 import {
   Users,
   Search,
@@ -89,25 +89,33 @@ export default function CustomersPage() {
 
   // Load from LocalStorage on mount & Fetch from Supabase + Subscribe Realtime
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(storageKey);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed)) {
-          setCustomers(parsed);
-          if (parsed.length > 0) {
-            setSelectedId((prev) => prev || parsed[0].id);
+    const syncFromLocal = () => {
+      try {
+        const stored = localStorage.getItem(storageKey);
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed)) {
+            setCustomers(parsed);
+            if (parsed.length > 0) {
+              setSelectedId((prev) => prev || parsed[0].id);
+            }
+            return;
           }
         }
-      } else if (isRegistered) {
-        setCustomers([]);
-      } else {
-        setCustomers(initialCustomers);
-        setSelectedId("c-1");
+        if (isRegistered) {
+          setCustomers([]);
+        } else {
+          setCustomers(initialCustomers);
+          setSelectedId("c-1");
+        }
+      } catch {
+        // ignore
       }
-    } catch {
-      // ignore
-    }
+    };
+
+    syncFromLocal();
+    window.addEventListener(CUSTOMERS_EVENT, syncFromLocal);
+    window.addEventListener("storage", syncFromLocal);
 
     // Fetch from Supabase
     fetchCustomersFromSupabase(shop?.slug).then((remoteCusts) => {
@@ -143,6 +151,9 @@ export default function CustomersPage() {
           }
           return next;
         });
+        toast.info(
+          `👤 고객 CRM 실시간 연동: ${incomingCust.name} 님 (${incomingCust.visitCount}회차)`,
+        );
       },
       onDelete: (deletedId) => {
         setCustomers((prev) => {
@@ -158,6 +169,8 @@ export default function CustomersPage() {
     });
 
     return () => {
+      window.removeEventListener(CUSTOMERS_EVENT, syncFromLocal);
+      window.removeEventListener("storage", syncFromLocal);
       unsubscribe();
     };
   }, [storageKey, isRegistered, shop?.slug]);

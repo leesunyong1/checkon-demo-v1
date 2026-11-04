@@ -10,7 +10,7 @@ export const DEFAULT_META_SHOP: ServerShopMetadata = {
   name: "모모네일 신사본점",
   slug: "momo-nail",
   category: "네일아트",
-  bio: "1:1 꼼꼼 시술을 위해 100% 예약제로 운영되며, 24시간 AI 실시간 일정 조율을 지원합니다.",
+  bio: "1:1 꼼꼼 시술을 위해 100% 예약제로 운영되며, 24시간 실시간 파트너 일정 조율을 지원합니다.",
   imageUrl:
     "https://images.unsplash.com/photo-1604654894610-df63bc536371?auto=format&fit=crop&w=1200&q=80",
 };

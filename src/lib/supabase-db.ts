@@ -39,6 +39,7 @@ export function mapRowToShopProfile(row: Record<string, unknown>): ShopProfile {
     eventTitle: (row["event_title"] as string) || undefined,
     eventDescription: (row["event_description"] as string) || undefined,
     eventBadge: (row["event_badge"] as string) || undefined,
+    depositSettings: (row["deposit_settings"] as any) || undefined,
     updatedAt: (row["updated_at"] as string) || new Date().toISOString(),
   };
 }
@@ -116,6 +117,7 @@ export async function upsertShopToSupabase(shop: ShopProfile, ownerUid?: string)
       event_title: shop.eventTitle || null,
       event_description: shop.eventDescription || null,
       event_badge: shop.eventBadge || null,
+      deposit_settings: shop.depositSettings || null,
       updated_at: new Date().toISOString(),
     };
 
@@ -447,6 +449,35 @@ export async function fetchCustomersFromSupabase(shopSlug?: string): Promise<Cus
   } catch (err) {
     console.warn("Failed to fetch customers from Supabase:", err);
     return [];
+  }
+}
+
+export async function findCustomerByPhone(
+  phone: string,
+  shopSlug?: string,
+): Promise<Customer | null> {
+  if (!isSupabaseConfigured || !phone) return null;
+  try {
+    const cleanDigits = phone.replace(/[^0-9]/g, "");
+    if (!cleanDigits) return null;
+
+    const client = supabase as any;
+    let q = client.from("customers").select("*");
+    if (shopSlug) {
+      q = q.eq("shop_slug", shopSlug);
+    }
+    const { data, error } = await q;
+    if (error || !data) return null;
+
+    const match = (data as Record<string, unknown>[]).find((row) => {
+      const rowDigits = String(row["phone"] || "").replace(/[^0-9]/g, "");
+      return rowDigits && rowDigits === cleanDigits;
+    });
+
+    return match ? mapRowToCustomer(match) : null;
+  } catch (err) {
+    console.warn("Failed to find customer by phone from Supabase:", err);
+    return null;
   }
 }
 

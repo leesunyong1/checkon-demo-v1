@@ -394,8 +394,8 @@ export function FaqSection({ isStandalonePage = false }: { isStandalonePage?: bo
                 사업자로 CheckOn을 시작하세요.
               </h3>
               <p className="mt-2 text-xs sm:text-sm text-subtle leading-relaxed break-keep">
-                실제 네일·속눈썹샵에서 고객과 AI가 어떻게 대화하고 일정을 조율하는지 1분 만에 체험할
-                수 있습니다.
+                실제 네일·속눈썹샵에서 고객과 파트너가 어떻게 대화하고 일정을 조율하는지 1분 만에
+                체험할 수 있습니다.
               </p>
             </div>
 
@@ -405,7 +405,7 @@ export function FaqSection({ isStandalonePage = false }: { isStandalonePage?: bo
                 className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-brand px-6 text-sm font-semibold text-brand-foreground shadow-xs hover:bg-emerald-600 transition-all hover:scale-[1.02] active:scale-[0.98]"
               >
                 <Sparkles className="h-4 w-4" />
-                AI 고객 예약 체험하기
+                파트너 예약 체험하기
               </Link>
               <Link
                 href="/login"

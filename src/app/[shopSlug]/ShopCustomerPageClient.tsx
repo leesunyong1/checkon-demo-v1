@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -34,6 +34,7 @@ import {
   useShopBySlug,
   saveCustomerBooking,
   saveCustomerConversation,
+  recordCustomerBookingCRM,
   getShopBookingUrl,
   type ShopMenuItem,
   type CustomerConversation,
@@ -133,7 +134,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
   const [confirmedReservation, setConfirmedReservation] = useState<Reservation | null>(null);
   const [conversationId] = useState<string>(() => `conv-${Date.now()}`);
 
-  // Deposit settings (from localStorage or defaults)
+  // Deposit settings (from shop profile, or localStorage fallback)
   const [depositSettings, setDepositSettings] = useState({
     enabled: true,
     amount: "20,000",
@@ -141,6 +142,15 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
   });
 
   useEffect(() => {
+    if (shop.depositSettings) {
+      setDepositSettings({
+        enabled: shop.depositSettings.enabled,
+        amount: shop.depositSettings.amount || "20,000",
+        account: shop.depositSettings.account || "카카오뱅크 3333-12-3456789 (체크온)",
+      });
+      return;
+    }
+
     try {
       const stored = localStorage.getItem("checkon_deposit_settings");
       if (stored) {
@@ -155,14 +165,14 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
     } catch {
       // ignore
     }
-  }, []);
+  }, [shop.depositSettings]);
 
-  // AI Chat state for 1:1 coordination with BookingSummaryData
+  // 1:1 파트너 조율 상담 상태 및 메시지 내역
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
-      id: "ai-init",
+      id: "partner-init",
       role: "assistant",
-      content: `안녕하세요! '${shop.name}' 24시간 실시간 AI 예약 도우미입니다.\n\n원하시는 시술과 희망하시는 날짜·시간대를 편하게 말씀해 주시면, 매장 예약 가능 슬롯을 실시간으로 확인하여 일정을 조율해 드립니다.\n(예: "오늘 저녁 예약 가능한가요?", "제거도 추가하면 얼마예요?")`,
+      content: `안녕하세요! '${shop.name}' 24시간 실시간 예약 전담 파트너입니다.\n\n원하시는 시술과 희망하시는 날짜·시간대를 편하게 말씀해 주시면, 매장 예약 가능 슬롯을 실시간으로 확인하여 일정을 조율해 드립니다.\n(예: "오늘 저녁 예약 가능한가요?", "제거도 추가하면 얼마예요?")`,
       timestamp: "방금 전",
     },
   ]);
@@ -176,33 +186,40 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
     durationMinutes: selectedMenu?.durationMinutes || 60,
     totalPrice: selectedMenu?.price || 50000,
     isComplete: false,
-    notes: "AI와 대화하며 예약 조건을 조율해 보세요.",
+    notes: "파트너와 대화하며 예약 조건을 조율해 보세요.",
   });
 
   const [inputText, setInputText] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const chatBottomRef = useRef<HTMLDivElement>(null);
+  const chatContainerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const scrollToChatBottom = () => {
-    chatBottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
+  // 대화창 내부만 스크롤 (외부 전체 페이지 스크롤 방지)
+  const scrollToChatBottom = useCallback((smooth = true) => {
+    if (chatContainerRef.current) {
+      chatContainerRef.current.scrollTo({
+        top: chatContainerRef.current.scrollHeight,
+        behavior: smooth ? "smooth" : "auto",
+      });
+    }
+  }, []);
 
+  // 메시지 개수가 늘어나거나 답변 수신 시에만 내부 대화창 스크롤 (입력 중에는 스크롤 고정)
   useEffect(() => {
     scrollToChatBottom();
-  }, [messages, isLoading]);
+  }, [messages.length, isLoading, scrollToChatBottom]);
 
-  // Sync initial AI greeting message when shop name is loaded/updated
+  // Sync initial greeting message when shop name is loaded/updated
   useEffect(() => {
     if (shop?.name) {
       setMessages((prev) => {
-        if (prev.length === 1 && prev[0].id === "ai-init") {
+        if (prev.length === 1 && (prev[0].id === "partner-init" || prev[0].id === "ai-init")) {
           return [
             {
               ...prev[0],
-              content: `안녕하세요! '${shop.name}' 24시간 실시간 AI 예약 도우미입니다.\n\n원하시는 시술과 희망하시는 날짜·시간대를 편하게 말씀해 주시면, 매장 예약 가능 슬롯을 실시간으로 확인하여 일정을 조율해 드립니다.\n(예: "오늘 저녁 예약 가능한가요?", "제거도 추가하면 얼마예요?")`,
+              content: `안녕하세요! '${shop.name}' 24시간 실시간 예약 전담 파트너입니다.\n\n원하시는 시술과 희망하시는 날짜·시간대를 편하게 말씀해 주시면, 매장 예약 가능 슬롯을 실시간으로 확인하여 일정을 조율해 드립니다.\n(예: "오늘 저녁 예약 가능한가요?", "제거도 추가하면 얼마예요?")`,
             },
           ];
         }
@@ -385,8 +402,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
       notes: `'${item.name}' 시술이 선택되었습니다.`,
     }));
     toast.success(`'${item.name}' 시술이 선택되었습니다.`);
-    inputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-    setTimeout(() => inputRef.current?.focus(), 300);
+    setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 100);
   };
 
   // Handle customer message send with real API integration
@@ -433,6 +449,11 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
             closedDays: shop.closedDays,
             bufferTimeEnabled: shop.bufferTimeEnabled,
             bufferTimeMinutes: shop.bufferTimeMinutes,
+            depositSettings: {
+              enabled: depositSettings.enabled,
+              amount: depositSettings.amount,
+              account: depositSettings.account,
+            },
             menuItems: menuList.map((m) => ({
               id: m.id,
               name: m.name,
@@ -513,7 +534,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
           timestamp: new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }),
           date: new Date().toISOString().slice(0, 10),
           status: response.summary?.isComplete ? "done" : "ai-coordinating",
-          statusLabel: response.summary?.isComplete ? "조율완료" : "AI 조율중",
+          statusLabel: response.summary?.isComplete ? "조율완료" : "파트너 조율중",
           messages: [...newHistory, assistantMessage],
           summary: response.summary
             ? {
@@ -543,9 +564,9 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
   const handleResetChat = () => {
     setMessages([
       {
-        id: `ai-init-${Date.now()}`,
+        id: `partner-init-${Date.now()}`,
         role: "assistant",
-        content: `안녕하세요! '${shop.name}' 24시간 실시간 AI 예약 도우미입니다.\n\n원하시는 시술과 희망하시는 날짜·시간대를 편하게 말씀해 주시면, 매장 예약 가능 슬롯을 실시간으로 확인하여 일정을 조율해 드립니다.`,
+        content: `안녕하세요! '${shop.name}' 24시간 실시간 예약 전담 파트너입니다.\n\n원하시는 시술과 희망하시는 날짜·시간대를 편하게 말씀해 주시면, 매장 예약 가능 슬롯을 실시간으로 확인하여 일정을 조율해 드립니다.`,
         timestamp: "방금 전",
       },
     ]);
@@ -563,11 +584,11 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
     });
     setInputText("");
     setErrorMessage(null);
-    toast.info("AI 예약 대화가 초기화되었습니다.");
+    toast.info("예약 상담 대화가 초기화되었습니다.");
   };
 
-  // Transfer handoff from closed calendar slot to AI scheduling
-  const handleRequestAiCoordinateForSlot = (time: string) => {
+  // Transfer handoff from closed calendar slot to partner scheduling
+  const handleRequestPartnerCoordinateForSlot = (time: string) => {
     setBookingMode("ai");
     setClosedSlotNotice(null);
     const query = `${selectedDate} ${time} 타임 예약이 마감되었는데, 가능한 가장 가까운 다른 시간대로 조율해 주세요.`;
@@ -604,12 +625,12 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
       menu: finalMenuName,
       price: finalPrice,
       status: "coordinated" as const,
-      summary: `${finalMenuName} · ${finalDuration}분 (${bookingMode === "calendar" ? "캘린더 직접 예약" : "AI 조율 예약"})`,
+      summary: `${finalMenuName} · ${finalDuration}분 (${bookingMode === "calendar" ? "캘린더 직접 예약" : "파트너 조율 예약"})`,
       duration: `${finalDuration}분`,
       soakOff:
         summary.addons && summary.addons.length > 0 ? summary.addons.join(", ") : "해당 없음",
-      note: `고객 연락처: ${finalPhone} ${customerMemo ? `/ 메모: ${customerMemo.trim()}` : ""} ${summary.notes ? `[AI 조율: ${summary.notes}]` : ""}`,
-      tags: ["고객예약", bookingMode === "calendar" ? "캘린더예약" : "AI조율", "온라인접수"],
+      note: `고객 연락처: ${finalPhone} ${customerMemo ? `/ 메모: ${customerMemo.trim()}` : ""} ${summary.notes ? `[파트너 조율: ${summary.notes}]` : ""}`,
+      tags: ["고객예약", bookingMode === "calendar" ? "캘린더예약" : "파트너조율", "온라인접수"],
       shopSlug: shop.slug,
     };
 
@@ -632,7 +653,11 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
         {
           id: `sys-confirm-${Date.now()}`,
           role: "assistant",
-          content: `🎉 ${finalCustomer} 고객님의 '${finalMenuName}' 예약 신청이 성공적으로 접수되었습니다!\n일정: ${finalDate} ${finalTime}\n예상 결제 금액: ${finalPrice.toLocaleString()}원\n원장님 캘린더에 바로 등록되었습니다.`,
+          content: `🎉 ${finalCustomer} 고객님의 '${finalMenuName}' 예약 신청이 성공적으로 접수되었습니다!\n일정: ${finalDate} ${finalTime}\n예상 결제 금액: ${finalPrice.toLocaleString()}원${
+            depositSettings.enabled
+              ? `\n\n[노쇼 방지 예약금 안내]\n• 예약금: ${depositSettings.amount}원\n• 입금 계좌: ${depositSettings.account}\n• 입금 확인 시 원장님 승인 문자가 최종 전송됩니다.`
+              : ""
+          }\n\n원장님 캘린더에 바로 등록되었습니다.`,
           timestamp: new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }),
         },
       ],
@@ -644,6 +669,18 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
         durationMinutes: finalDuration,
         notes: `연락처: ${finalPhone} ${customerMemo ? `/ 메모: ${customerMemo}` : ""}`,
       },
+    });
+
+    // Save to customer CRM automatically
+    recordCustomerBookingCRM({
+      shopSlug: shop.slug,
+      name: finalCustomer,
+      phone: finalPhone,
+      menuName: finalMenuName,
+      price: finalPrice,
+      date: newRes.isoDate || newRes.date,
+    }).catch((err) => {
+      console.warn("Failed to auto-record customer CRM:", err);
     });
 
     setConfirmedReservation(newRes);
@@ -703,7 +740,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
               {/* Status pill on cover */}
               <div className="absolute top-4 right-4 flex items-center gap-1.5 rounded-full bg-black/60 backdrop-blur-md px-3 py-1 text-xs font-semibold text-white border border-white/20">
                 <span className="flex h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span>24시간 실시간 AI 예약 가능</span>
+                <span>24시간 실시간 파트너 예약 가능</span>
               </div>
 
               {/* Store Title on Cover bottom */}
@@ -897,9 +934,9 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                 }`}
               >
                 <Sparkles className="h-4 w-4 text-emerald-600 dark:text-emerald-400 animate-pulse" />
-                <span>AI 실시간 조율 예약</span>
+                <span>실시간 파트너 조율 예약</span>
                 <span className="text-[0.625rem] bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 font-extrabold px-1.5 py-0.5 rounded-full">
-                  AI 비서
+                  전담 파트너
                 </span>
               </button>
 
@@ -1130,20 +1167,20 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                             <span>{closedSlotNotice.reason}</span>
                           </div>
                           <p className="text-[0.6875rem] text-zinc-600 dark:text-zinc-300 leading-relaxed">
-                            원장님 시술 소요 시간과 중간 빈틈을 확인하여 가장 가까운 시간대로 AI가
-                            즉시 조율해 드릴 수 있습니다.
+                            원장님 시술 소요 시간과 중간 빈틈을 확인하여 가장 가까운 시간대로 체크온
+                            파트너가 즉시 조율해 드릴 수 있습니다.
                           </p>
                           <div className="flex items-center gap-2 pt-1">
                             <button
                               type="button"
                               onClick={() =>
-                                handleRequestAiCoordinateForSlot(closedSlotNotice.time)
+                                handleRequestPartnerCoordinateForSlot(closedSlotNotice.time)
                               }
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xs cursor-pointer transition-all active:scale-95"
                             >
                               <Sparkles className="h-3.5 w-3.5" />
                               <span>
-                                💬 AI에게 {closedSlotNotice.time} 전후 대체 시간 조율 요청하기 ➜
+                                💬 파트너에게 {closedSlotNotice.time} 전후 대체 시간 조율 요청하기 ➜
                               </span>
                             </button>
                             <button
@@ -1187,13 +1224,13 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                       onClick={() => setBookingMode("ai")}
                       className="text-emerald-600 dark:text-emerald-400 font-semibold hover:underline flex items-center gap-1 cursor-pointer"
                     >
-                      <span>맞춤 상담이 필요하신가요? AI 조율 전환</span>
+                      <span>맞춤 상담이 필요하신가요? 파트너 조율 전환</span>
                       <ArrowRight className="h-3 w-3" />
                     </button>
                   </div>
                 </div>
               ) : (
-                /* ================= LEFT: AI 1:1 LIVE CHAT COORDINATION ================= */
+                /* ================= LEFT: 1:1 LIVE CHAT COORDINATION ================= */
                 <div className="lg:col-span-3 rounded-3xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 sm:p-6 shadow-sm flex flex-col h-[540px]">
                   {/* Header */}
                   <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 pb-3">
@@ -1204,7 +1241,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                       <div>
                         <div className="flex items-center gap-1.5">
                           <h3 className="text-sm font-bold text-[#111111] dark:text-white">
-                            {shop.name} AI 예약 도우미
+                            {shop.name} 예약 전담 파트너
                           </h3>
                           <span className="inline-block h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
                         </div>
@@ -1227,8 +1264,8 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
 
                   {/* Chat Message Scroll Area */}
                   <div
-                    ref={chatBottomRef}
-                    className="flex-1 overflow-y-auto py-4 space-y-3.5 pr-1 text-xs scroll-smooth"
+                    ref={chatContainerRef}
+                    className="flex-1 overflow-y-auto py-4 space-y-3.5 pr-1 text-xs"
                   >
                     {messages.map((msg) => (
                       <div
@@ -1369,7 +1406,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                     ) : summary.isComplete ? (
                       <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-0.5 text-[0.6875rem] font-bold text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-600/30">
                         <CheckCircle2 className="h-3 w-3 text-emerald-600" />
-                        AI 조율 완료
+                        파트너 조율 완료
                       </span>
                     ) : isTypingDetected ? (
                       <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 dark:bg-emerald-500/20 px-2.5 py-0.5 text-[0.6875rem] font-bold text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-500/40 animate-pulse">
@@ -1521,7 +1558,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                 </h2>
               </div>
               <span className="text-xs text-[#6B7280] dark:text-zinc-400">
-                원하시는 시술을 탭하면 AI 예약 조율기에 바로 반영됩니다
+                원하시는 시술을 탭하면 파트너 상담창에 바로 반영됩니다
               </span>
             </div>
 

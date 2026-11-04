@@ -32,6 +32,13 @@ export interface SendChatInput {
     closedDays?: string[];
     bufferTimeEnabled?: boolean;
     bufferTimeMinutes?: number;
+    depositSettings?: {
+      enabled: boolean;
+      amount: string;
+      target?: string;
+      account: string;
+      message?: string;
+    };
     menuItems?: Array<{
       id?: string;
       name: string;
@@ -77,6 +84,10 @@ export function buildSystemPrompt(shopInfo?: SendChatInput["shopInfo"]): string 
     .map((a) => `- ${a.name}: +${a.price.toLocaleString()}원 (+${a.durationMinutes}분 소요)`)
     .join("\n");
 
+  const depositStr = shopInfo?.depositSettings?.enabled
+    ? `- 노쇼 방지 예약금: ${shopInfo.depositSettings.amount}원 (대상: ${shopInfo.depositSettings.target || "신규 고객"})\n- 입금 계좌: ${shopInfo.depositSettings.account}\n- 안내 및 환불 규정: ${shopInfo.depositSettings.message || "예약 24시간 전 취소 시 100% 환불"}`
+    : "별도 사전 예약금 없이 현장 결제로 진행됩니다.";
+
   return `당신은 '체크온(CheckOn)'의 프리미엄 AI 예약 비서입니다.
 현재 고객을 응대하고 있는 매장은 [${shopName}]입니다.
 
@@ -87,6 +98,10 @@ export function buildSystemPrompt(shopInfo?: SendChatInput["shopInfo"]): string 
 - 휴게/소독 시간 (예약 불가): ${shopBreakTime}
 - 정기 휴무: ${shopClosed}
 - 매장 안내: ${virtualShopInfo.notice}
+
+[노쇼 방지 예약금 및 결제 안내]
+${depositStr}
+- 고객이 예약금이나 입금 계좌를 묻거나 예약을 최종 조율할 때 위 안내를 사실에 맞게 친절히 안내하세요. 임의의 계좌번호나 금액을 지어내지 마세요.
 
 [공식 메뉴 및 가격표 (절대 임의 가격/메뉴 생성 금지)]
 ${menuListStr}

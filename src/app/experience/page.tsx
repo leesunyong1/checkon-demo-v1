@@ -32,7 +32,7 @@ const INITIAL_MESSAGES: ChatMessage[] = [
     id: "init-1",
     role: "assistant",
     content:
-      "안녕하세요! 체크온 AI 예약 비서입니다. 가상 매장 '모모네일 신사본점'의 예약을 도와드리고 있습니다.\n\n원하시는 시술(기본 젤네일, 이달의 아트 등)과 희망하시는 날짜·시간을 편하게 말씀해 주세요. (예: 오늘 저녁에 젤네일 받고 싶은데요)",
+      "안녕하세요! 체크온 예약 전담 파트너입니다. 가상 매장 '모모네일 신사본점'의 예약을 도와드리고 있습니다.\n\n원하시는 시술(기본 젤네일, 이달의 아트 등)과 희망하시는 날짜·시간을 편하게 말씀해 주세요. (예: 오늘 저녁에 젤네일 받고 싶은데요)",
     timestamp: "방금 전",
   },
 ];
@@ -188,8 +188,9 @@ export default function ExperiencePage() {
           <div className="mx-auto flex max-w-5xl items-center justify-center gap-2">
             <ShieldAlert className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" />
             <span>
-              <strong>체험용 서비스 안내:</strong> 본 페이지는 체크온의 AI 예약 조율 과정을 체험하는
-              공간입니다. 실제 매장에 예약이 접수되지 않으며 어떠한 결제도 발생하지 않습니다.
+              <strong>체험용 서비스 안내:</strong> 본 페이지는 체크온 파트너의 실시간 예약 조율
+              과정을 체험하는 공간입니다. 실제 매장에 예약이 접수되지 않으며 어떠한 결제도 발생하지
+              않습니다.
             </span>
           </div>
         </div>
@@ -197,10 +198,10 @@ export default function ExperiencePage() {
         {/* 상단 타이틀 섹션 */}
         <section className="mx-auto max-w-6xl px-5 pt-10 pb-6 sm:px-8 sm:pt-14">
           <h1 className="text-3xl font-extrabold tracking-tight text-[#111111] dark:text-white sm:text-4xl">
-            체크온 AI 예약 체험
+            체크온 파트너 예약 체험
           </h1>
           <p className="mt-2 text-base text-[#4B5563] dark:text-zinc-300 sm:text-lg">
-            AI 직원에게 직접 예약을 요청하고, 조건을 조율하는 과정을 경험해 보세요.
+            예약 전담 파트너에게 직접 예약을 요청하고, 조건을 조율하는 과정을 경험해 보세요.
           </p>
 
           {/* 가상 매장 정보 바 */}
@@ -276,13 +277,13 @@ export default function ExperiencePage() {
               {/* 채팅창 헤더 */}
               <div className="flex items-center justify-between border-b border-[#E5E7EB] dark:border-zinc-800 px-5 py-3.5">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-600 text-white font-bold text-xs shadow-2xs">
-                    AI
+                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-600 text-white font-bold text-[0.6875rem] shadow-2xs">
+                    ON
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5">
                       <span className="text-sm font-bold text-[#111111] dark:text-white">
-                        체크온 AI 예약 매니저
+                        체크온 예약 전담 파트너
                       </span>
                       <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
                     </div>
@@ -530,7 +531,7 @@ export default function ExperiencePage() {
                 <div className="mt-5 rounded-xl border border-zinc-200/70 dark:border-zinc-800 bg-[#FBFBFA] dark:bg-zinc-800/40 p-3.5 text-xs text-zinc-600 dark:text-zinc-300 space-y-1.5">
                   <div className="flex items-center gap-1.5 font-semibold text-zinc-800 dark:text-zinc-100">
                     <Info className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                    <span>체크온 AI 예약 조율의 특징</span>
+                    <span>체크온 파트너 예약 조율의 특징</span>
                   </div>
                   <p className="leading-relaxed">
                     단순한 챗봇과 달리, 매장의 <strong>실제 예약 현황</strong>,{" "}

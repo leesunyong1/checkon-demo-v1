@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import type { Reservation } from "./demo-data";
+import type { Reservation, Customer, CustomerTier } from "./demo-data";
 import {
   insertReservationToSupabase,
   updateReservationInSupabase,
@@ -9,6 +9,8 @@ import {
   upsertShopToSupabase,
   fetchShopBySlugFromSupabase,
   fetchShopByOwnerFromSupabase,
+  upsertCustomerToSupabase,
+  findCustomerByPhone,
 } from "./supabase-db";
 
 export interface ShopMenuItem {
@@ -18,6 +20,14 @@ export interface ShopMenuItem {
   durationMinutes: number;
   description: string;
   category?: string; // 카테고리 (예: 페이스 케어, 바디 관리, 왁싱, 손 젤, 발 패디 등)
+}
+
+export interface DepositSettings {
+  enabled: boolean; // 노쇼 방지 예약금 적용 여부
+  amount: string; // 예약금 금액 (예: "20,000")
+  target: string; // 대상 (예: "신규 고객", "모든 고객")
+  account: string; // 입금 계좌번호 (예: "카카오뱅크 3333-12-3456789 (체크온)")
+  message: string; // 예약금 안내 및 환불 규정 문구
 }
 
 export interface ShopProfile {
@@ -54,6 +64,9 @@ export interface ShopProfile {
   eventTitle?: string; // 예: "✨ 10월 첫 방문 10,000원 즉시 할인 & 영양 오일 증정"
   eventDescription?: string; // 예: "체크온 링크로 첫 예약 시 전 시술 10% 추가 할인 & 홈케어 오일 증정"
   eventBadge?: string; // 예: "이달의 스페셜 혜택" / "선착순 이벤트"
+
+  // 노쇼 방지 예약금 설정 (Deposit Settings)
+  depositSettings?: DepositSettings;
 }
 
 export interface CustomerChatMessage {
@@ -402,6 +415,14 @@ export const DEFAULT_SHOP_PROFILE: ShopProfile = {
   eventDescription:
     "체크온 전용 링크로 첫 예약 시 전 시술 10,000원 즉시 할인과 함께 시술 맞춤형 프리미엄 영양 오일을 무료로 증정해 드립니다.",
   eventBadge: "이달의 스페셜 혜택",
+  depositSettings: {
+    enabled: true,
+    amount: "20,000",
+    target: "신규 고객",
+    account: "카카오뱅크 3333-12-3456789 (모모네일)",
+    message:
+      "안녕하세요, 고객님! 원활한 예약 진행과 노쇼 방지를 위해 예약금 20,000원 입금 확인 후 예약이 최종 확정됩니다.\n• 입금 계좌: 카카오뱅크 3333-12-3456789 (모모네일)\n• 환불 규정: 예약 24시간 전 취소 시 100% 환불 / 당일 취소 시 환불 불가",
+  },
   updatedAt: new Date().toISOString(),
 };
 
@@ -412,6 +433,7 @@ const CONVERSATIONS_KEY = "checkon_customer_conversations";
 const EVENT_KEY = "checkon_shop_updated";
 export const RESERVATIONS_EVENT = "checkon_reservations_updated";
 export const CONVERSATIONS_EVENT = "checkon_conversations_updated";
+export const CUSTOMERS_EVENT = "checkon_customers_updated";
 
 export function getUserStorageKey(userUid?: string): string {
   if (userUid) return `checkon_shop_profile_${userUid}`;
@@ -870,4 +892,150 @@ export function useShopBySlug(slug: string) {
     shop,
     mounted,
   };
+}
+
+/**
+ * 고객 예약 신청 완료 시 회원 관리(CRM) 자동 등록 및 업데이트
+ */
+export async function recordCustomerBookingCRM(params: {
+  shopSlug: string;
+  name: string;
+  phone: string;
+  menuName: string;
+  price: number;
+  date: string;
+}): Promise<Customer> {
+  const { shopSlug, name, phone, menuName, price, date } = params;
+  const cleanPhone = (phone || "").trim();
+  const cleanDigits = cleanPhone.replace(/[^0-9]/g, "");
+
+  // 1. Supabase 원격 DB에서 기존 회원 조회
+  let existingCust: Customer | null = null;
+  if (cleanDigits) {
+    existingCust = await findCustomerByPhone(cleanPhone, shopSlug);
+  }
+
+  // 2. LocalStorage에서 기존 회원 조회
+  const localKeys = ["checkon_customers_data"];
+  if (typeof window !== "undefined") {
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith("checkon_customers_data")) {
+          if (!localKeys.includes(k)) localKeys.push(k);
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  if (!existingCust && typeof window !== "undefined") {
+    for (const key of localKeys) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw) {
+          const list: Customer[] = JSON.parse(raw);
+          const found = list.find((c) => {
+            const cDigits = (c.phone || "").replace(/[^0-9]/g, "");
+            return cleanDigits && cDigits ? cDigits === cleanDigits : c.name === name;
+          });
+          if (found) {
+            existingCust = found;
+            break;
+          }
+        }
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  // 3. 기존 회원이면 방문 횟수 및 이용 금액 누적 갱신, 신규면 첫 등록
+  let updatedCust: Customer;
+  if (existingCust) {
+    const nextVisitCount = (existingCust.visitCount || 1) + 1;
+    const nextTotalSpent = (existingCust.totalSpent || 0) + (price || 0);
+    const recentMenus = Array.from(
+      new Set([menuName, ...(existingCust.recentMenus || [])].filter(Boolean)),
+    ).slice(0, 5);
+
+    // 단골/VIP 자동 등급 상향
+    let nextTier: CustomerTier = existingCust.tier;
+    if (existingCust.isBlacklisted) {
+      nextTier = "blacklisted";
+    } else if (nextVisitCount >= 5 || nextTotalSpent >= 300000) {
+      nextTier = "vip";
+    } else if (nextVisitCount >= 2) {
+      nextTier = "regular";
+    } else {
+      nextTier = "new";
+    }
+
+    const aiTags = Array.from(
+      new Set([...(existingCust.aiTags || []), menuName, "온라인예약"]),
+    ).slice(0, 6);
+
+    updatedCust = {
+      ...existingCust,
+      name: name || existingCust.name,
+      phone: cleanPhone || existingCust.phone,
+      tier: nextTier,
+      visitCount: nextVisitCount,
+      totalSpent: nextTotalSpent,
+      lastVisitDate: date || existingCust.lastVisitDate,
+      recentMenus,
+      aiTags,
+      aiSummary: existingCust.aiSummary
+        ? `${existingCust.aiSummary.slice(0, 180)} · [${date || "최근"}] ${menuName} 예약 접수`
+        : `[체크온 AI 예약 고객] 총 ${nextVisitCount}회 방문 조율 완료. 최근 희망 시술: ${menuName}`,
+    };
+  } else {
+    // 신규 고객 최초 자동 등록
+    const custId = `c-auto-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const avatar = (name || "고").slice(0, 1);
+    updatedCust = {
+      id: custId,
+      name: name || "고객",
+      phone: cleanPhone,
+      tier: "new",
+      avatarText: avatar,
+      visitCount: 1,
+      totalSpent: price || 0,
+      lastVisitDate: date || new Date().toISOString().slice(0, 10),
+      aiSummary: `[체크온 AI 실시간 예약] 첫 방문 접수 고객. 희망 시술: ${menuName}`,
+      aiTags: ["신규방문", "온라인예약", menuName],
+      managerNotes: "",
+      managerTags: [],
+      isBlacklisted: false,
+      recentMenus: [menuName],
+    };
+  }
+
+  // 4. 로컬스토리지 저장 및 실시간 이벤트 발생
+  if (typeof window !== "undefined") {
+    for (const key of localKeys) {
+      try {
+        const raw = localStorage.getItem(key);
+        const list: Customer[] = raw ? JSON.parse(raw) : [];
+        const idx = list.findIndex((c) => c.id === updatedCust.id);
+        if (idx >= 0) {
+          list[idx] = updatedCust;
+        } else {
+          list.unshift(updatedCust);
+        }
+        localStorage.setItem(key, JSON.stringify(list));
+      } catch {
+        // ignore
+      }
+    }
+    window.dispatchEvent(new Event(CUSTOMERS_EVENT));
+  }
+
+  // 5. Supabase 클라우드 DB 비동기 동기화
+  upsertCustomerToSupabase(updatedCust, shopSlug).catch((err) => {
+    console.warn("Failed to auto-upsert customer to Supabase:", err);
+  });
+
+  return updatedCust;
 }

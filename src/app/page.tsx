@@ -110,7 +110,7 @@ export default function Home() {
                     href="/experience"
                     className="inline-flex h-12 sm:h-13 w-full sm:w-auto items-center justify-center rounded-full border border-border/80 dark:border-zinc-700 bg-white/80 dark:bg-zinc-900/80 px-7 text-[0.9375rem] font-semibold text-[#111111] dark:text-zinc-200 backdrop-blur-md transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:border-emerald-600 hover:text-emerald-600 dark:hover:text-emerald-400 shadow-2xs hover:shadow-md cursor-pointer"
                   >
-                    AI 예약 체험하기 →
+                    파트너 예약 체험하기 →
                   </Link>
                 </div>
               </Reveal>
@@ -148,7 +148,7 @@ export default function Home() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-xs sm:text-sm font-semibold text-[#111111] dark:text-white truncate break-keep">
-                      AI 고객 응대
+                      고객 응대 파트너
                     </p>
                     <p className="text-[0.6875rem] sm:text-xs text-[#6B7280] dark:text-zinc-400 truncate">
                       문의부터 예약까지

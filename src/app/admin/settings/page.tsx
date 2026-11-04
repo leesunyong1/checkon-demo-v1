@@ -189,8 +189,17 @@ export default function Settings() {
     }
   }, [shop]);
 
-  // Load saved deposit settings from localStorage
+  // Load saved deposit settings from shop profile or localStorage
   useEffect(() => {
+    if (shop.depositSettings) {
+      setDepositEnabled(shop.depositSettings.enabled);
+      if (shop.depositSettings.amount) setDepositAmount(shop.depositSettings.amount);
+      if (shop.depositSettings.target) setDepositTarget(shop.depositSettings.target);
+      if (shop.depositSettings.account) setDepositAccount(shop.depositSettings.account);
+      if (shop.depositSettings.message) setDepositMessage(shop.depositSettings.message);
+      return;
+    }
+
     try {
       const userKey = user?.uid
         ? `checkon_deposit_settings_${user.uid}`
@@ -208,7 +217,7 @@ export default function Settings() {
     } catch {
       // ignore
     }
-  }, [user]);
+  }, [shop.depositSettings, user]);
 
   const handleCopyLink = () => {
     const fullUrl = getShopBookingUrl(shop.slug);
@@ -238,17 +247,21 @@ export default function Settings() {
   };
 
   const handleSaveAll = () => {
+    const depositPayload: DepositSettings = {
+      enabled: depositEnabled,
+      amount: depositAmount,
+      target: depositTarget,
+      account: depositAccount,
+      message: depositMessage,
+    };
+
     try {
-      const payload: DepositSettings = {
-        enabled: depositEnabled,
-        amount: depositAmount,
-        target: depositTarget,
-        account: depositAccount,
-        message: depositMessage,
-      };
-      localStorage.setItem("checkon_deposit_settings", JSON.stringify(payload));
+      localStorage.setItem("checkon_deposit_settings", JSON.stringify(depositPayload));
       if (user?.uid) {
-        localStorage.setItem(`checkon_deposit_settings_${user.uid}`, JSON.stringify(payload));
+        localStorage.setItem(
+          `checkon_deposit_settings_${user.uid}`,
+          JSON.stringify(depositPayload),
+        );
       }
     } catch {
       // ignore
@@ -273,6 +286,7 @@ export default function Settings() {
       eventBadge: hasEvent ? eventBadge.trim() : undefined,
       eventTitle: hasEvent ? eventTitle.trim() : undefined,
       eventDescription: hasEvent ? eventDescription.trim() : undefined,
+      depositSettings: depositPayload,
     });
 
     setSaved(true);

@@ -11,8 +11,8 @@ export async function generateMetadata({
   const slug = resolved?.shopSlug || "momo-nail";
   const shop = getShopMetadata(slug);
 
-  const title = `[${shop.name}] 24시간 실시간 AI 예약하기`;
-  const description = `${shop.name} 실시간 AI 예약 도우미 · ${shop.bio || "1:1 맞춤 예약제로 대표님이 직접 정성을 다해 시술합니다."} · 24시간 간편 일정 조율`;
+  const title = `[${shop.name}] 24시간 실시간 파트너 예약하기`;
+  const description = `${shop.name} 실시간 예약 전담 파트너 · ${shop.bio || "1:1 맞춤 예약제로 대표님이 직접 정성을 다해 시술합니다."} · 24시간 간편 일정 조율`;
   const pageUrl = `https://checkon.kr/${slug}`;
   const imageUrl =
     shop.imageUrl ||

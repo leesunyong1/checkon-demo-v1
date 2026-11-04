@@ -126,6 +126,7 @@ create table if not exists public.shops (
   event_title text,
   event_description text,
   event_badge text,
+  deposit_settings jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -149,6 +150,7 @@ alter table public.shops add column if not exists has_event boolean default fals
 alter table public.shops add column if not exists event_title text;
 alter table public.shops add column if not exists event_description text;
 alter table public.shops add column if not exists event_badge text;
+alter table public.shops add column if not exists deposit_settings jsonb;
 
 create index if not exists idx_shops_slug on public.shops (slug);
 create index if not exists idx_shops_owner_uid on public.shops (owner_uid);

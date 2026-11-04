@@ -279,7 +279,7 @@ export function HeroDemo() {
                   {/* Shop Avatar on Bot Message */}
                   {!isCustomer && (
                     <div className="mb-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[0.625rem] font-bold text-brand ring-1 ring-brand/20">
-                      AI
+                      ON
                     </div>
                   )}
 
@@ -301,7 +301,7 @@ export function HeroDemo() {
                   >
                     {!isCustomer && (
                       <p className="mb-1 text-[0.6875rem] font-medium text-subtle">
-                        모모네일 예약 비서
+                        모모네일 예약 전담 파트너
                       </p>
                     )}
                     <p className="whitespace-pre-line">{msg.text}</p>
@@ -321,7 +321,7 @@ export function HeroDemo() {
             {showTyping && (
               <div className="flex items-center gap-2 pt-1 transition-opacity duration-300">
                 <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[0.625rem] font-bold text-brand ring-1 ring-brand/20">
-                  AI
+                  ON
                 </div>
                 <div className="flex items-center gap-1.5 rounded-2xl rounded-tl-xs border border-border/80 bg-card px-3.5 py-2 text-[0.75rem] text-subtle shadow-xs">
                   <span className="flex items-center gap-1">

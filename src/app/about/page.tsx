@@ -154,7 +154,7 @@ export default function AboutPage() {
 
             <p className="mx-auto mt-6 max-w-2xl text-base sm:text-lg text-subtle leading-relaxed break-keep">
               CheckOn은 고객 문의 접수부터 시술 소요시간·버퍼 계산, 확정 직전 정리까지 대신 처리하는
-              1인 뷰티샵의 전담 AI 예약 파트너입니다.
+              1인 뷰티샵의 실시간 예약 전담 파트너입니다.
             </p>
 
             {/* Metric Floating Banner */}
@@ -560,7 +560,7 @@ export default function AboutPage() {
               <span className="text-brand">시술에만 집중하는 일상</span>을 시작하세요.
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-sm sm:text-base text-subtle leading-relaxed break-keep">
-              AI가 실제로 어떻게 고객과 대화하는지 1분 만에 체험해보실 수 있습니다.
+              체크온 파트너가 실제로 어떻게 고객과 대화하는지 1분 만에 체험해보실 수 있습니다.
             </p>
 
             <div className="mt-8 flex flex-wrap justify-center gap-3">
@@ -569,7 +569,7 @@ export default function AboutPage() {
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-brand px-8 text-sm font-semibold text-brand-foreground shadow-xs hover:bg-emerald-600 transition-all hover:scale-[1.03] active:scale-[0.98]"
               >
                 <Sparkles className="h-4 w-4" />
-                AI 예약 체험하기
+                파트너 예약 체험하기
               </Link>
               <Link
                 href="/login"

@@ -315,7 +315,7 @@ export default function Settings() {
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold text-[#111111] dark:text-white">{shop.name}</span>
               <span className="text-[0.625rem] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-900/50 px-2 py-0.5 rounded-full">
-                AI 실시간 예약 연동 중
+                실시간 파트너 예약 연동 중
               </span>
             </div>
             <p className="text-xs font-mono font-semibold text-emerald-600 dark:text-emerald-400 mt-0.5">
@@ -779,10 +779,10 @@ export default function Settings() {
                   <div className="rounded-xl bg-white dark:bg-zinc-900 p-3.5 border border-emerald-200/60 dark:border-emerald-800/50 shadow-2xs space-y-2">
                     <div className="flex items-center gap-2 border-b border-zinc-100 dark:border-zinc-800 pb-2">
                       <div className="flex h-5 w-5 items-center justify-center rounded-full bg-[#10B981] text-[0.5625rem] font-bold text-white shadow-xs">
-                        AI
+                        ON
                       </div>
                       <div className="text-[0.6875rem]">
-                        <span className="font-bold text-foreground">체크온 예약 비서</span>
+                        <span className="font-bold text-foreground">체크온 예약 파트너</span>
                         <span className="text-zinc-400 ml-1.5">알림톡</span>
                       </div>
                     </div>

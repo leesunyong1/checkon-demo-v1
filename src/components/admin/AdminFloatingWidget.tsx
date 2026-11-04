@@ -23,7 +23,7 @@ const INITIAL_MESSAGES: AdminChatMessage[] = [
     id: "init-1",
     role: "assistant",
     content:
-      "안녕하세요, 대표님! 체크온 매장 전담 AI 비서입니다.\n\n오늘의 예약 현황, 시간순 일정, 확인 필요 건, 빈 시간 등 궁금하신 내용을 편하게 물어보세요.",
+      "안녕하세요, 대표님! 매장 전담 파트너 체크온입니다.\n\n오늘의 예약 현황, 시간순 일정, 확인 필요 건, 빈 시간 등 궁금하신 내용을 편하게 물어보세요.",
     timestamp: "방금 전",
   },
 ];
@@ -170,7 +170,7 @@ export function AdminFloatingWidget() {
 
   return (
     <aside
-      aria-label="체크온 AI 운영 비서"
+      aria-label="체크온 운영 파트너"
       ref={widgetRef}
       className="fixed bottom-6 right-6 z-50 font-sans"
     >
@@ -178,7 +178,7 @@ export function AdminFloatingWidget() {
       {isOpen && (
         <div
           role="dialog"
-          aria-label="체크온 AI 운영 비서 대화창"
+          aria-label="체크온 운영 파트너 대화창"
           className="absolute bottom-18 right-0 mb-2 w-[calc(100vw-3rem)] sm:w-[420px] h-[580px] max-h-[82vh] rounded-3xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#121215] shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200"
         >
           {/* Header (Indigo Gradient) */}
@@ -189,7 +189,7 @@ export function AdminFloatingWidget() {
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-bold tracking-tight">체크온 AI 비서</h3>
+                  <h3 className="text-sm font-bold tracking-tight">체크온 파트너</h3>
                   <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2 py-0.5 text-[0.625rem] font-semibold text-white">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
                     운영 지원 중
@@ -256,7 +256,7 @@ export function AdminFloatingWidget() {
                     <div className="rounded-2xl rounded-tl-xs border border-zinc-200/90 dark:border-zinc-800 bg-white dark:bg-[#18181b] p-3.5 shadow-2xs space-y-2">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-[0.625rem] font-bold tracking-wider text-indigo-600 dark:text-indigo-400">
-                          CHECKON AI
+                          CHECKON
                         </span>
                         <span className="text-[0.625rem] text-zinc-400 tabular-nums">
                           {m.timestamp}
@@ -364,7 +364,7 @@ export function AdminFloatingWidget() {
       {/* Floating Circular Action Widget Button */}
       <button
         type="button"
-        aria-label="체크온 AI 비서 열기"
+        aria-label="체크온 파트너 열기"
         onClick={() => setIsOpen(!isOpen)}
         className="relative flex h-14 w-14 items-center justify-center rounded-full bg-indigo-600 hover:bg-indigo-700 text-white shadow-xl active:scale-95 transition-all duration-200 cursor-pointer group"
       >

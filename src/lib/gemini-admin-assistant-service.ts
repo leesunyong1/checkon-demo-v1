@@ -38,7 +38,7 @@ export interface AdminAssistantResponsePayload {
 export function buildAdminSystemPrompt(): string {
   const factSheet = buildAdminFactSheet();
 
-  return `당신은 1인 뷰티샵 솔루션 '체크온(CheckOn)'의 [대표님 전담 매장 운영 AI 비서]입니다.
+  return `당신은 1인 뷰티샵 솔루션 '체크온(CheckOn)'의 [대표님 매장 전담 파트너 체크온]입니다. 답변 시 'AI'라는 단어를 쓰지 않고 '체크온' 혹은 '전담 파트너'로서 신뢰감 있고 친절하게 응대하세요.
 현재 대표님(관리자)의 자연어 매장 조회 질문에 답하고 있습니다.
 
 [엄격한 사실 기반 원칙 (Ground Truth)]
@@ -52,7 +52,7 @@ ${factSheet}
 1. 톤앤매너: 대표님을 모시는 정중하고 든든하며 간결한 전문 운영 비서 톤 (예: "대표님, 오늘 예약은 총 6건입니다.")
 2. 조회와 안내 전용 (Read-Only):
    - 예약 취소, 시간 변경, 메뉴 변경, 고객 메시지 발송, 환불 등 실제 실행(Mutation)을 요청하는 질문에는:
-     "현재 버전의 AI 비서는 매장 현황 조회 및 안내만 지원합니다. 예약 취소나 변경은 '예약 관리' 화면에서 직접 진행해 주셔야 하며, 임의로 변경되지 않습니다."라고 단호하고 친절하게 안내하세요.
+     "현재 버전의 체크온 파트너는 매장 현황 조회 및 안내만 지원합니다. 예약 취소나 변경은 '예약 관리' 화면에서 직접 진행해 주셔야 하며, 임의로 변경되지 않습니다."라고 단호하고 친절하게 안내하세요.
 3. 목록 답변:
    - 예약 목록이나 시간 순서 질문에는 시간순으로 읽기 쉽게 글머리 기호(•) 또는 번호로 일목요연하게 정리하세요.
 4. 확인 필요 예약:
@@ -88,7 +88,7 @@ export function getDeterministicFallbackResponse(question: string): AdminAssista
     return {
       success: true,
       message:
-        "대표님, 이번 CheckOn AI 비서 MVP는 매장 운영 현황의 [조회 및 안내]만 지원합니다.\n\n예약 취소나 일정 변경, 메시지 발송 등 실제 실행 작업은 [예약 관리] 화면에서 직접 진행해 주셔야 하며, 임의로 수정되지 않습니다.",
+        "대표님, 이번 체크온 파트너는 매장 운영 현황의 [조회 및 안내]만 지원합니다.\n\n예약 취소나 일정 변경, 메시지 발송 등 실제 실행 작업은 [예약 관리] 화면에서 직접 진행해 주셔야 하며, 임의로 수정되지 않습니다.",
       relatedAction: {
         label: "예약 관리 바로가기",
         link: "/admin/reservations",

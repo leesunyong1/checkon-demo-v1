@@ -28,7 +28,7 @@ export function FaqInteractiveSimulator() {
             <Bot className="h-3.5 w-3.5" />
           </span>
           <span className="text-xs sm:text-sm font-semibold text-foreground">
-            원장님 AI 비서 실시간 시뮬레이터
+            원장님 전담 파트너 실시간 시뮬레이터
           </span>
           <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-[0.6875rem] font-medium text-brand ring-1 ring-brand/20">
             <Sparkles className="h-3 w-3" />
@@ -40,7 +40,7 @@ export function FaqInteractiveSimulator() {
       {/* Clickable Question Chips */}
       <div className="mt-3.5">
         <p className="text-[0.6875rem] sm:text-xs text-subtle mb-2">
-          궁금한 질문을 터치하면 AI가 어떻게 답변하는지 바로 확인할 수 있습니다:
+          궁금한 질문을 터치하면 체크온이 어떻게 답변하는지 바로 확인할 수 있습니다:
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {SIMULATOR_QUESTIONS.map((q, idx) => {
@@ -95,7 +95,7 @@ export function FaqInteractiveSimulator() {
           </div>
         </div>
 
-        {/* AI Answer Bubble */}
+        {/* Partner Answer Bubble */}
         <div className="flex items-start gap-2">
           <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand text-brand-foreground text-xs shadow-2xs">
             <Bot className="h-3.5 w-3.5" />

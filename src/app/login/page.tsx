@@ -163,7 +163,7 @@ function LoginForm() {
               <ShieldCheck className="h-4 w-4 shrink-0 text-brand mt-0.5" />
               <div className="leading-relaxed">
                 {redirectVal.includes("experience")
-                  ? "AI 예약 프로그램 체험을 위해 로그인이 필요합니다."
+                  ? "파트너 예약 프로그램 체험을 위해 로그인이 필요합니다."
                   : redirectVal.includes("register-shop")
                     ? "체크온 매장 등록 온보딩을 위해 사업자 로그인이 필요합니다."
                     : "관리자 페이지는 회원 전용 공간입니다. 로그인 또는 회원가입 후 이용해주세요."}
@@ -340,7 +340,7 @@ function LoginForm() {
                 </div>
                 {showTermsDetail && (
                   <div className="rounded-lg bg-white dark:bg-zinc-800 p-2.5 text-[0.6875rem] text-subtle leading-relaxed border border-border">
-                    본 약관은 CheckOn이 제공하는 AI 고객 응대 및 예약 관리 소프트웨어의 이용과
+                    본 약관은 CheckOn이 제공하는 고객 응대 및 실시간 예약 관리 소프트웨어의 이용과
                     관련하여 회사와 이용자 간의 권리, 의무 및 책임사항을 규정함을 목적으로 합니다.
                   </div>
                 )}

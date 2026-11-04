@@ -386,7 +386,7 @@ export default function RegisterShopPage() {
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111111] dark:text-white">
               {step === 4
                 ? "매장 등록이 완료되었습니다!"
-                : "원장님의 매장을 등록하고 AI 예약을 시작하세요"}
+                : "원장님의 매장을 등록하고 체크온 예약을 시작하세요"}
             </h1>
             <p className="text-xs sm:text-sm text-[#6B7280] dark:text-zinc-400 max-w-lg mx-auto">
               매장 정보를 등록하면 즉시 인스타그램과 카카오톡에 연동할 수 있는 고유 예약 링크와
@@ -1145,7 +1145,7 @@ export default function RegisterShopPage() {
                           </div>
                           <div className="p-3 space-y-1">
                             <p className="text-xs font-extrabold text-[#111111] dark:text-white truncate">
-                              [{name || "내 매장"}] 24시간 실시간 AI 예약하기
+                              [{name || "내 매장"}] 24시간 실시간 예약하기
                             </p>
                             <p className="text-[0.6875rem] text-[#6B7280] dark:text-zinc-400 line-clamp-2">
                               {bio || "1:1 맞춤 예약제로 원장님이 직접 정성을 다해 시술합니다."}
@@ -1301,7 +1301,7 @@ export default function RegisterShopPage() {
                     내 매장 고객 예약 링크
                   </span>
                   <span className="text-[0.625rem] font-bold text-emerald-600 dark:text-emerald-400 bg-white dark:bg-zinc-900 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
-                    24시간 AI 연동 완료
+                    24시간 실시간 연동 완료
                   </span>
                 </div>
 

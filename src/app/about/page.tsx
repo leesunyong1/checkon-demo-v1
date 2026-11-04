@@ -119,7 +119,7 @@ const VALUES = [
   {
     icon: ShieldCheck,
     title: "임의 결정 없는 안심 설계",
-    desc: "할인이나 예외 요청 등 판단이 필요한 사항은 AI가 독단적으로 결정하지 않고 원장님께 즉시 알림을 넘깁니다.",
+    desc: "할인이나 예외 요청 등 판단이 필요한 사항은 체크온이 독단적으로 결정하지 않고 원장님께 즉시 알림을 넘깁니다.",
   },
 ];
 
@@ -264,7 +264,7 @@ export default function AboutPage() {
                         실시간 대화 시뮬레이션
                       </span>
                     </div>
-                    <span className="text-[0.6875rem] text-subtle">CheckOn AI Booking Engine</span>
+                    <span className="text-[0.6875rem] text-subtle">CheckOn Booking Partner</span>
                   </div>
 
                   {/* Customer Msg */}
@@ -274,7 +274,7 @@ export default function AboutPage() {
                     </div>
                   </div>
 
-                  {/* AI Msg */}
+                  {/* Partner Msg */}
                   <div className="flex items-start gap-2.5">
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand text-brand-foreground shadow-2xs">
                       <Bot className="h-4 w-4" />

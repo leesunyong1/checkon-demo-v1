@@ -136,7 +136,8 @@ export default function BetaPage() {
             </h1>
 
             <p className="mx-auto max-w-2xl text-sm sm:text-base leading-relaxed text-[#6B7280] dark:text-zinc-400 break-keep">
-              CheckOn은 시술 중 반복되는 고객 문의에 매달리지 않도록 돕는 AI 직원 서비스입니다.{" "}
+              CheckOn은 시술 중 반복되는 고객 문의에 매달리지 않도록 돕는 1인 뷰티샵 전담 파트너
+              서비스입니다.{" "}
               <strong className="text-[#111111] dark:text-zinc-200 font-semibold">
                 현재 개발 초기 단계(알파 프로토타입)
               </strong>

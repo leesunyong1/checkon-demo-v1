@@ -988,7 +988,7 @@ export async function recordCustomerBookingCRM(params: {
       aiTags,
       aiSummary: existingCust.aiSummary
         ? `${existingCust.aiSummary.slice(0, 180)} · [${date || "최근"}] ${menuName} 예약 접수`
-        : `[체크온 AI 예약 고객] 총 ${nextVisitCount}회 방문 조율 완료. 최근 희망 시술: ${menuName}`,
+        : `[체크온 파트너 예약 고객] 총 ${nextVisitCount}회 방문 조율 완료. 최근 희망 시술: ${menuName}`,
     };
   } else {
     // 신규 고객 최초 자동 등록
@@ -1003,7 +1003,7 @@ export async function recordCustomerBookingCRM(params: {
       visitCount: 1,
       totalSpent: price || 0,
       lastVisitDate: date || new Date().toISOString().slice(0, 10),
-      aiSummary: `[체크온 AI 실시간 예약] 첫 방문 접수 고객. 희망 시술: ${menuName}`,
+      aiSummary: `[체크온 실시간 예약] 첫 방문 접수 고객. 희망 시술: ${menuName}`,
       aiTags: ["신규방문", "온라인예약", menuName],
       managerNotes: "",
       managerTags: [],

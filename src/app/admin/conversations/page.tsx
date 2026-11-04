@@ -167,8 +167,8 @@ export default function Conversations() {
             </h3>
             <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 max-w-md mx-auto leading-relaxed">
               대표님의 고유 매장 링크(<strong>checkon.kr/{shop.slug}</strong>)를 고객에게 공유해
-              보세요. 고객이 AI 비서와 나눈 1:1 일정 문의 및 시술 조율 내역이 이곳에 실시간으로
-              표시됩니다.
+              보세요. 고객이 체크온 파트너와 나눈 1:1 일정 문의 및 시술 조율 내역이 이곳에
+              실시간으로 표시됩니다.
             </p>
           </div>
 
@@ -353,7 +353,7 @@ export default function Conversations() {
                         </span>
                       )}
                     </h2>
-                    <p className="text-[0.6875rem] text-zinc-400 mt-0.5">체크온 AI 1:1 대화 채널</p>
+                    <p className="text-[0.6875rem] text-zinc-400 mt-0.5">체크온 1:1 예약 채널</p>
                   </div>
                 </div>
 
@@ -385,7 +385,7 @@ export default function Conversations() {
                   <div className="flex items-center justify-between font-bold text-emerald-900 dark:text-emerald-300">
                     <span className="flex items-center gap-1">
                       <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
-                      AI 조율 조건 요약
+                      파트너 조율 조건 요약
                     </span>
                     {activeCustom.summary.totalPrice && (
                       <span className="font-mono text-emerald-700 dark:text-emerald-400">
@@ -423,7 +423,7 @@ export default function Conversations() {
                           <div className="max-w-[85%] rounded-2xl rounded-tl-xs border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-zinc-800/80 p-3.5 shadow-2xs">
                             <div className="flex items-center justify-between gap-2 mb-1">
                               <span className="text-[0.625rem] font-bold tracking-wider text-[#10B981]">
-                                CHECKON AI
+                                CHECKON
                               </span>
                               <span className="text-[0.5625rem] text-zinc-400 font-mono">
                                 {m.timestamp}
@@ -453,7 +453,7 @@ export default function Conversations() {
                       {m.from === "ai" ? (
                         <div className="max-w-[85%] rounded-2xl rounded-tl-xs border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-zinc-800/80 p-3.5 shadow-2xs">
                           <p className="mb-1 text-[0.625rem] font-bold tracking-wider text-[#10B981]">
-                            CHECKON AI
+                            CHECKON
                           </p>
                           <p className="text-xs sm:text-sm leading-relaxed text-[#111111] dark:text-zinc-200">
                             {m.text}

@@ -22,7 +22,7 @@ import { FaqInteractiveSimulator } from "./FaqInteractiveSimulator";
 const QUICK_SEARCH_TAGS = [
   { label: "1인샵", query: "1인" },
   { label: "기존 프로그램 비교", query: "기존" },
-  { label: "AI 비서 질문", query: "질문" },
+  { label: "파트너 질문", query: "질문" },
   { label: "매장 규칙", query: "규칙" },
   { label: "임의할인 방지", query: "할인" },
   { label: "네이버 연동", query: "네이버" },
@@ -308,7 +308,7 @@ export function FaqSection({ isStandalonePage = false }: { isStandalonePage?: bo
                       ))}
                     </div>
 
-                    {/* Interactive AI Query Simulator for Question 5 */}
+                    {/* Interactive Simulator for Question 5 */}
                     {item.hasInteractiveSimulator && <FaqInteractiveSimulator />}
 
                     {/* Visual Safe Operation Diagram for Q7 & Q8 */}
@@ -317,7 +317,7 @@ export function FaqSection({ isStandalonePage = false }: { isStandalonePage?: bo
                         <div className="rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/40 dark:bg-emerald-950/30 p-3.5">
                           <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
                             <CheckCircle2 className="h-4 w-4" />
-                            AI 자동 진행 영역
+                            체크온 자동 조율 영역
                           </div>
                           <ul className="mt-2 space-y-1 text-xs text-subtle">
                             <li>• 등록된 정규 메뉴 및 가격 안내</li>

@@ -90,7 +90,7 @@ function getDynamicGreeting(shopName: string, isRegistered: boolean) {
       title: isRegistered
         ? `좋은 아침입니다, ${shopName} 대표님! ☀️`
         : "좋은 아침입니다, 대표님! ☀️",
-      subtitle: "오늘도 활기찬 하루 시작하세요. 고객 예약과 문의는 체크온 AI가 꼼꼼히 챙길게요!",
+      subtitle: "오늘도 활기찬 하루 시작하세요. 고객 예약과 문의는 체크온이 꼼꼼히 챙길게요!",
       badge: "오전 오픈 준비 중",
       timeLabel: "아침 오픈",
     };
@@ -115,8 +115,8 @@ function getDynamicGreeting(shopName: string, isRegistered: boolean) {
       ? `오늘 하루도 정말 고생 많으셨어요, ${shopName} 대표님 🌙`
       : "오늘 하루도 정말 고생 많으셨어요, 대표님 🌙",
     subtitle:
-      "오늘도 쉼 없이 달려오시느라 수고하셨습니다. 편안한 밤 되세요. 야간 예약은 AI가 밤새 지킵니다!",
-    badge: "영업 마감 · 24시간 AI 자동응대",
+      "오늘도 쉼 없이 달려오시느라 수고하셨습니다. 편안한 밤 되세요. 야간 예약은 체크온이 밤새 든든하게 챙겨드릴게요 :)",
+    badge: "영업 마감 · 24시간 실시간 자동응대",
     timeLabel: "저녁 마감 & 심야",
   };
 }
@@ -256,8 +256,8 @@ export default function Overview() {
                 </div>
                 <p className="text-xs text-[#6B7280] dark:text-zinc-400 leading-relaxed">
                   {isTesterApproved
-                    ? "대표님 매장의 기본 정보와 시술 메뉴를 등록하시면, 우리 매장 전용 24시간 실시간 AI 예약 링크가 생성됩니다."
-                    : "현재 화면은 체크온 기능 이해를 돕기 위한 예시 화면입니다. 관리자 승인 후 내 매장 등록 및 실시간 24시간 AI 연동이 활성화됩니다."}
+                    ? "대표님 매장의 기본 정보와 시술 메뉴를 등록하시면, 우리 매장 전용 24시간 실시간 예약 링크가 생성됩니다."
+                    : "현재 화면은 체크온 기능 이해를 돕기 위한 예시 화면입니다. 관리자 승인 후 내 매장 등록 및 실시간 24시간 자동 연동이 활성화됩니다."}
                 </p>
               </div>
             </div>
@@ -295,7 +295,7 @@ export default function Overview() {
               <div className="flex items-center gap-2">
                 <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse" />
                 <span className="text-xs font-bold text-emerald-800 dark:text-emerald-400 tracking-wide">
-                  실시간 24시간 AI 예약 연동 중
+                  실시간 24시간 파트너 예약 연동 중
                 </span>
                 <span className="text-xs text-[#9CA3AF] dark:text-zinc-500">·</span>
                 <div className="flex items-center gap-1 text-xs font-semibold text-[#111111] dark:text-zinc-200">
@@ -314,7 +314,7 @@ export default function Overview() {
               </div>
 
               <p className="text-xs text-[#6B7280] dark:text-zinc-400 leading-relaxed">
-                인스타그램 프로필이나 카카오톡 채널에 이 링크를 넣으면 고객이 AI와 1:1로 실시간
+                인스타그램 프로필이나 카카오톡 채널에 이 링크를 넣으면 고객이 체크온과 1:1로 실시간
                 예약을 진행합니다.
               </p>
             </div>
@@ -387,7 +387,7 @@ export default function Overview() {
               {coordinating}건
             </p>
             <p className="mt-2 flex items-center justify-between text-xs text-[#6B7280] dark:text-zinc-400">
-              <span>AI 고객 응대 중</span>
+              <span>체크온 응대 중</span>
               <span className="font-medium text-blue-600 dark:text-blue-400">상세보기 →</span>
             </p>
           </div>
@@ -645,7 +645,7 @@ export default function Overview() {
                   </h3>
                   <p className="text-xs text-[#6B7280] dark:text-zinc-400 leading-relaxed">
                     아직 접수된 오늘 예약이 없습니다. 대표님의 고유 예약 링크를 복사하여 인스타그램
-                    프로필이나 카카오톡 채널에 등록해 보세요. 고객이 AI와 나눈 예약이 이곳에
+                    프로필이나 카카오톡 채널에 등록해 보세요. 고객이 체크온과 나눈 예약이 이곳에
                     실시간으로 연동됩니다.
                   </p>
                 </div>
@@ -710,7 +710,8 @@ export default function Overview() {
                   아직 접수된 고객 대화가 없습니다
                 </p>
                 <p className="mt-1 text-zinc-400">
-                  대표님의 고유 예약 링크를 공유하면 고객이 AI와 나눈 문의가 실시간으로 연동됩니다.
+                  대표님의 고유 예약 링크를 공유하면 고객이 나눈 문의와 예약이 실시간으로
+                  연동됩니다.
                 </p>
               </div>
             ) : (

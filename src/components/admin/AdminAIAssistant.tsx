@@ -21,7 +21,7 @@ const INITIAL_MESSAGES: AdminChatMessage[] = [
     id: "init-1",
     role: "assistant",
     content:
-      "안녕하세요, 대표님! 체크온 매장 전담 AI 비서입니다.\n\n오늘의 예약 건수, 시간순 일정, 확인이 필요한 예약, 취소 고객, 빈 시간 등 매장 운영 현황에 대해 무엇이든 편하게 물어보세요.",
+      "안녕하세요, 대표님! 매장 전담 파트너 체크온입니다.\n\n오늘의 예약 건수, 시간순 일정, 확인이 필요한 예약, 취소 고객, 빈 시간 등 매장 운영 현황에 대해 무엇이든 편하게 물어보세요.",
     timestamp: "방금 전",
   },
 ];
@@ -145,7 +145,7 @@ export function AdminAIAssistant() {
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-base sm:text-lg font-bold text-[#111111] dark:text-white">
-                  체크온 AI 운영 비서
+                  체크온 운영 파트너
                 </h2>
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 text-[0.6875rem] font-semibold text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-600/20">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#10B981] animate-pulse" />

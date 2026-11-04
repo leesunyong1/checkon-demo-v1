@@ -13,10 +13,10 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://checkon.kr"),
   title: {
     template: "%s | 체크온 (CheckOn)",
-    default: "체크온 (CheckOn) — 24시간 실시간 AI 예약 조율 파트너",
+    default: "체크온 (CheckOn) — 24시간 실시간 예약 조율 파트너",
   },
   description:
-    "고객 문의부터 실시간 예약 조건 조율까지, 24시간 잠들지 않는 대표님의 1인샵 AI 예약 관리 파트너 CheckOn입니다. 노쇼 방지 예약금 관리와 매장 전용 예약 링크 제공.",
+    "고객 문의부터 실시간 예약 조건 조율까지, 24시간 잠들지 않는 대표님의 1인샵 예약 관리 파트너 CheckOn입니다. 노쇼 방지 예약금 관리와 매장 전용 예약 링크 제공.",
   applicationName: "체크온 (CheckOn)",
   authors: [{ name: "체크온 (CheckOn)", url: "https://checkon.kr" }],
   creator: "체크온 (CheckOn)",
@@ -28,15 +28,15 @@ export const metadata: Metadata = {
     "뷰티샵 예약",
     "네일샵 예약",
     "헤어살롱 예약",
-    "AI 예약 비서",
+    "예약 전담 파트너",
     "실시간 예약 조율",
     "노쇼 방지",
     "예약금 자동 안내",
   ],
   openGraph: {
-    title: "체크온 (CheckOn) — 24시간 실시간 AI 예약 조율 파트너",
+    title: "체크온 (CheckOn) — 24시간 실시간 예약 조율 파트너",
     description:
-      "고객 문의부터 실시간 예약 조건 조율까지, 24시간 잠들지 않는 대표님의 1인샵 AI 예약 파트너 CheckOn입니다.",
+      "고객 문의부터 실시간 예약 조건 조율까지, 24시간 잠들지 않는 대표님의 1인샵 전담 파트너 CheckOn입니다.",
     url: "https://checkon.kr",
     siteName: "체크온 (CheckOn)",
     images: [
@@ -52,9 +52,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary",
-    title: "체크온 (CheckOn) — 24시간 실시간 AI 예약 조율 파트너",
+    title: "체크온 (CheckOn) — 24시간 실시간 예약 조율 파트너",
     description:
-      "고객 문의부터 실시간 예약 조건 조율까지, 24시간 잠들지 않는 대표님의 1인샵 AI 예약 파트너 CheckOn입니다.",
+      "고객 문의부터 실시간 예약 조건 조율까지, 24시간 잠들지 않는 대표님의 1인샵 전담 파트너 CheckOn입니다.",
     images: ["/checkon-logo.png"],
   },
   icons: {

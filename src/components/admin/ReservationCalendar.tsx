@@ -833,7 +833,7 @@ export function ReservationCalendar({
           {/* Quick Tip Footer */}
           <div className="mt-4 pt-3 border-t border-[#E5E7EB] dark:border-zinc-800 text-[0.6875rem] text-[#6B7280] dark:text-zinc-400 flex items-center gap-1.5">
             <Sparkles className="h-3.5 w-3.5 text-[#10B981] shrink-0" />
-            <span>AI 비서가 24시간 실시간으로 고객 일정을 자동 조율합니다.</span>
+            <span>체크온이 24시간 실시간으로 고객 일정을 자동 조율합니다.</span>
           </div>
         </div>
       </div>

@@ -321,7 +321,7 @@ export default function CustomersPage() {
     saveCustomers(updated, updatedCustomer);
     setBlacklistModalOpen(false);
     toast.error(`${blacklistTarget.name} 고객님이 블랙리스트로 등록되었습니다.`, {
-      description: "AI 예약 접수 시 자동 반려되거나 원장님 확인 건으로 처리됩니다.",
+      description: "체크온 예약 접수 시 자동 반려되거나 원장님 확인 건으로 처리됩니다.",
     });
   };
 
@@ -414,7 +414,7 @@ export default function CustomersPage() {
             </span>
           </div>
           <p className="mt-1 text-sm text-[#6B7280] dark:text-zinc-400">
-            고객별 AI 분석 특이사항과 원장님 전용 관리 노트를 확인하고, 블랙리스트를 안전하게
+            고객별 자동 분석 특이사항과 원장님 전용 관리 노트를 확인하고, 고객 데이터를 안전하게
             관리하세요.
           </p>
         </div>
@@ -597,7 +597,7 @@ export default function CustomersPage() {
             아직 등록된 단골 고객이 없습니다
           </h3>
           <p className="text-xs text-zinc-500 dark:text-zinc-400 max-w-md mx-auto mt-2 leading-relaxed">
-            고객이 대표님의 고유 예약 링크를 통해 처음 예약을 접수하면 방문 이력과 AI 분석 태그가
+            고객이 대표님의 고유 예약 링크를 통해 처음 예약을 접수하면 방문 이력과 시술 이력 태그가
             담긴 고객 프로필이 자동 생성됩니다. 기존 단골 고객이 있으시다면 아래 버튼을 눌러 직접
             추가하실 수도 있습니다.
           </p>
@@ -677,7 +677,7 @@ export default function CustomersPage() {
                       </div>
                     </div>
 
-                    {/* AI Tags Preview */}
+                    {/* Feature Tags Preview */}
                     <div className="flex items-center gap-1.5 flex-wrap">
                       {cust.aiTags.slice(0, 3).map((t, idx) => (
                         <span
@@ -809,8 +809,8 @@ export default function CustomersPage() {
                       <strong>사유:</strong> {selectedCustomer.blacklistReason || "사유 미입력"}
                     </p>
                     <p className="text-[0.6875rem] text-rose-600 dark:text-rose-400 bg-white/70 dark:bg-black/30 p-2 rounded-lg border border-rose-200/80 dark:border-rose-900/60">
-                      💡 AI 비서가 해당 고객의 카카오톡 또는 온라인 예약 문의 접수 시 일정을 자동
-                      반려하거나 원장님 확인 보류로 전환합니다.
+                      💡 체크온이 해당 고객의 예약 문의 접수 시 일정을 자동 반려하거나 원장님 확인
+                      보류로 전환합니다.
                     </p>
                   </div>
                 )}
@@ -837,12 +837,12 @@ export default function CustomersPage() {
                   </div>
                 </div>
 
-                {/* 5-1. AI Analysis & Special Notes (AI가 작성한 특이사항) */}
+                {/* 5-1. Customer Analysis & Special Notes */}
                 <div className="rounded-xl border border-emerald-200 dark:border-emerald-800/80 bg-emerald-50/40 dark:bg-emerald-950/20 p-4 space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
                       <Sparkles className="h-4 w-4 text-[#10B981]" />
-                      AI 분석 고객 특이사항 (자동 추출)
+                      체크온 고객 특이사항 요약 (자동 추출)
                     </span>
                     <span className="text-[0.625rem] text-emerald-600 font-semibold bg-emerald-100 dark:bg-emerald-900/60 px-2 py-0.5 rounded-full">
                       대화·예약 이력 기반
@@ -853,10 +853,10 @@ export default function CustomersPage() {
                     {selectedCustomer.aiSummary}
                   </p>
 
-                  {/* AI Extracted Tags */}
+                  {/* Extracted Tags */}
                   <div>
                     <span className="text-[0.6875rem] font-semibold text-zinc-500 mb-1.5 block">
-                      AI 추출 키워드 태그:
+                      주요 특징 키워드 태그:
                     </span>
                     <div className="flex flex-wrap items-center gap-1.5">
                       {selectedCustomer.aiTags.map((tag, idx) => (
@@ -1032,7 +1032,7 @@ export default function CustomersPage() {
                 ({blacklistTarget.phone}) 고객님을 블랙리스트로 등록하시겠습니까?
               </p>
               <p className="text-xs text-zinc-500 leading-relaxed">
-                블랙리스트로 지정된 회원은 향후 AI 비서가 예약 접수 시 자동으로 거절하거나 원장님
+                블랙리스트로 지정된 회원은 향후 체크온이 예약 접수 시 자동으로 거절하거나 원장님
                 확인 보류로 전환됩니다.
               </p>
             </div>

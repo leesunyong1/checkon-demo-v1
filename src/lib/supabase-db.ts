@@ -411,22 +411,54 @@ export function mapRowToCustomer(row: Record<string, unknown>): Customer {
   const avatarText = name.slice(0, 1) || "고";
   const tags = Array.isArray(row["tags"]) ? (row["tags"] as string[]) : [];
 
+  // 1. 최근 시술 메뉴: 컬럼이 있으면 우선 사용, 없으면 태그(menu:...)에서 안전하게 복원
+  let recentMenus: string[] = [];
+  if (Array.isArray(row["recent_menus"]) && row["recent_menus"].length > 0) {
+    recentMenus = row["recent_menus"] as string[];
+  } else {
+    recentMenus = tags
+      .filter((t) => t.startsWith("menu:") || t.startsWith("최근시술:"))
+      .map((t) => t.replace(/^(menu:|최근시술:)/, ""));
+  }
+
+  // 2. 고객 요약: 컬럼이 있으면 우선 사용, 없으면 manager_notes에 백업된 데이터에서 복원
+  let aiSummary = String(row["ai_summary"] || "");
+  let managerNotes = String(row["manager_notes"] || "");
+
+  if (!aiSummary && managerNotes) {
+    if (managerNotes.includes("\n---체크온메모---\n")) {
+      const parts = managerNotes.split("\n---체크온메모---\n");
+      managerNotes = parts[0];
+      aiSummary = parts[1];
+    } else if (managerNotes.startsWith("[체크온]")) {
+      aiSummary = managerNotes;
+      managerNotes = "";
+    }
+  }
+
+  const visitCount = Number(row["visit_count"]) || 1;
+  if (!aiSummary) {
+    aiSummary = `[체크온 예약 고객] 총 ${visitCount}회 방문 조율 완료.`;
+  }
+
   return {
     id: String(row["id"]),
     name,
     phone: String(row["phone"] || ""),
     tier: (row["tier"] as CustomerTier) || "new",
     avatarText,
-    visitCount: Number(row["visit_count"]) || 1,
+    visitCount,
     totalSpent: Number(row["total_spend"]) || 0,
     lastVisitDate: String(row["last_visit"] || ""),
-    aiSummary: String(row["ai_summary"] || ""),
-    aiTags: tags.filter((t) => !t.startsWith("수기:")),
-    managerNotes: String(row["manager_notes"] || ""),
+    aiSummary,
+    aiTags: tags.filter(
+      (t) => !t.startsWith("수기:") && !t.startsWith("menu:") && !t.startsWith("최근시술:"),
+    ),
+    managerNotes,
     managerTags: tags.filter((t) => t.startsWith("수기:")).map((t) => t.replace("수기:", "")),
     isBlacklisted: Boolean(row["is_blacklisted"]),
     blacklistReason: row["blacklist_reason"] ? String(row["blacklist_reason"]) : undefined,
-    recentMenus: Array.isArray(row["recent_menus"]) ? (row["recent_menus"] as string[]) : [],
+    recentMenus,
   };
 }
 
@@ -487,8 +519,22 @@ export async function upsertCustomerToSupabase(
 ): Promise<boolean> {
   if (!isSupabaseConfigured) return false;
   try {
-    const combinedTags = [...cust.aiTags, ...cust.managerTags.map((t) => `수기:${t}`)];
-    const payload = {
+    const menuTags = (cust.recentMenus || []).map((m) => `menu:${m}`);
+    const combinedTags = Array.from(
+      new Set([...cust.aiTags, ...cust.managerTags.map((t) => `수기:${t}`), ...menuTags]),
+    );
+
+    // 컬럼 누락 시에도 안전하게 요약 내용을 manager_notes에 보존
+    const safeNotes = cust.managerNotes
+      ? cust.aiSummary
+        ? `${cust.managerNotes}\n---체크온메모---\n${cust.aiSummary}`
+        : cust.managerNotes
+      : cust.aiSummary || "";
+
+    const client = supabase as any;
+
+    // 1차 시도: 모든 컬럼(ai_summary, recent_menus 포함) 업서트
+    const fullPayload = {
       id: cust.id,
       shop_slug: shopSlug,
       name: cust.name,
@@ -499,20 +545,45 @@ export async function upsertCustomerToSupabase(
       last_visit: cust.lastVisitDate,
       ai_summary: cust.aiSummary || null,
       recent_menus: cust.recentMenus || [],
-      manager_notes: cust.managerNotes,
+      manager_notes: cust.managerNotes || safeNotes,
       tags: combinedTags,
       is_blacklisted: cust.isBlacklisted,
       blacklist_reason: cust.blacklistReason || null,
       updated_at: new Date().toISOString(),
     };
 
-    const client = supabase as any;
-    const { error } = await client.from("customers").upsert(payload, { onConflict: "id" });
-    if (error) {
-      console.warn("Supabase upsertCustomer notice:", error.message);
-      return false;
+    const res = await client.from("customers").upsert(fullPayload, { onConflict: "id" });
+    if (!res.error) {
+      return true;
     }
-    return true;
+
+    // 2차 시도: 스키마 캐시에 해당 컬럼이 없을 경우(PGRST204) 기본 필수 컬럼들로 안전하게 폴백 업서트
+    if (res.error.code === "PGRST204" || res.error.message?.includes("column")) {
+      const safePayload = {
+        id: cust.id,
+        shop_slug: shopSlug,
+        name: cust.name,
+        phone: cust.phone,
+        tier: cust.tier,
+        visit_count: cust.visitCount,
+        total_spend: cust.totalSpent,
+        last_visit: cust.lastVisitDate,
+        manager_notes: safeNotes,
+        tags: combinedTags,
+        is_blacklisted: cust.isBlacklisted,
+        blacklist_reason: cust.blacklistReason || null,
+        updated_at: new Date().toISOString(),
+      };
+      const retryRes = await client.from("customers").upsert(safePayload, { onConflict: "id" });
+      if (retryRes.error) {
+        console.warn("Supabase upsertCustomer fallback notice:", retryRes.error.message);
+        return false;
+      }
+      return true;
+    }
+
+    console.warn("Supabase upsertCustomer notice:", res.error.message);
+    return false;
   } catch (err) {
     console.warn("Failed to upsert customer to Supabase:", err);
     return false;
@@ -535,11 +606,14 @@ export function subscribeRealtimeCustomers(params: {
         event: "*",
         schema: "public",
         table: "customers",
-        ...(params.shopSlug ? { filter: `shop_slug=eq.${params.shopSlug}` } : {}),
       },
       (payload) => {
         if ((payload.eventType === "INSERT" || payload.eventType === "UPDATE") && payload.new) {
-          params.onUpsert(mapRowToCustomer(payload.new as Record<string, unknown>));
+          const row = payload.new as Record<string, unknown>;
+          const rowSlug = String(row["shop_slug"] || "");
+          if (!params.shopSlug || !rowSlug || rowSlug === params.shopSlug) {
+            params.onUpsert(mapRowToCustomer(row));
+          }
         } else if (payload.eventType === "DELETE" && params.onDelete) {
           const old = payload.old as { id?: string };
           if (old?.id) params.onDelete(old.id);

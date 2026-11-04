@@ -679,9 +679,13 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
       menuName: finalMenuName,
       price: finalPrice,
       date: newRes.isoDate || newRes.date,
-    }).catch((err) => {
-      console.warn("Failed to auto-record customer CRM:", err);
-    });
+    })
+      .then((crmCust) => {
+        console.log("Customer booking CRM synced successfully:", crmCust.name, crmCust.phone);
+      })
+      .catch((err) => {
+        console.warn("Failed to auto-record customer CRM:", err);
+      });
 
     setConfirmedReservation(newRes);
     setBookingConfirmed(true);

@@ -1033,9 +1033,11 @@ export async function recordCustomerBookingCRM(params: {
   }
 
   // 5. Supabase 클라우드 DB 비동기 동기화
-  upsertCustomerToSupabase(updatedCust, shopSlug).catch((err) => {
+  try {
+    await upsertCustomerToSupabase(updatedCust, shopSlug);
+  } catch (err) {
     console.warn("Failed to auto-upsert customer to Supabase:", err);
-  });
+  }
 
   return updatedCust;
 }

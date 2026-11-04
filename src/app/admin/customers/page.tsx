@@ -132,6 +132,7 @@ export default function CustomersPage() {
           }
           return merged;
         });
+        setSelectedId((prev) => prev || remoteCusts[0].id);
       }
     });
 
@@ -151,6 +152,7 @@ export default function CustomersPage() {
           }
           return next;
         });
+        setSelectedId((prev) => prev || incomingCust.id);
         toast.info(
           `👤 고객 CRM 실시간 연동: ${incomingCust.name} 님 (${incomingCust.visitCount}회차)`,
         );

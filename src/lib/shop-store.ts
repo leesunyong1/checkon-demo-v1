@@ -1,7 +1,14 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import type { Reservation, Customer, CustomerTier } from "./demo-data";
+import {
+  cleanReservationSummaryText,
+  cleanReservationNoteText,
+  cleanReservationTagsList,
+  type Reservation,
+  type Customer,
+  type CustomerTier,
+} from "./demo-data";
 import {
   insertReservationToSupabase,
   updateReservationInSupabase,
@@ -564,26 +571,68 @@ export function saveCustomerBooking(
   try {
     const raw = localStorage.getItem(RESERVATIONS_KEY);
     const list = raw ? JSON.parse(raw) : [];
-    list.unshift(booking);
+
+    // 불필요한 예약 방식 표기(캘린더 직접 예약, 파트너 조율 등) 제거 및 정제
+    const cleanedBooking = {
+      ...booking,
+      summary: cleanReservationSummaryText((booking as Record<string, unknown>).summary as string),
+      note: cleanReservationNoteText((booking as Record<string, unknown>).note as string),
+      tags: cleanReservationTagsList((booking as Record<string, unknown>).tags as string[]),
+    };
+
+    list.unshift(cleanedBooking);
     localStorage.setItem(RESERVATIONS_KEY, JSON.stringify(list));
     window.dispatchEvent(new Event(RESERVATIONS_EVENT));
 
     // Asynchronously sync to Supabase DB
-    const targetSlug = ((booking as Record<string, unknown>).shopSlug as string) || "momo-nail";
-    insertReservationToSupabase(booking as Reservation, targetSlug).catch(() => {});
+    const targetSlug = ((cleanedBooking as Record<string, unknown>).shopSlug as string) || "momo-nail";
+    insertReservationToSupabase(cleanedBooking as Reservation, targetSlug).catch(() => {});
   } catch (e) {
     console.error("Failed to save customer booking", e);
   }
 }
 
 /**
- * 저장된 고객 예약 목록 가져오기
+ * 저장된 고객 예약 목록 가져오기 (기존 데이터의 불필요한 예약방식 문구 자동 정제)
  */
 export function getCustomerBookings<T = Reservation>(): T[] {
   if (typeof window === "undefined") return [];
   try {
     const raw = localStorage.getItem(RESERVATIONS_KEY);
-    return raw ? JSON.parse(raw) : [];
+    if (!raw) return [];
+    const list: Array<Reservation | (Record<string, unknown> & { id: string })> = JSON.parse(raw);
+    let changed = false;
+
+    const sanitized = list.map((item) => {
+      let itemChanged = false;
+      const originalSummary = (item as Record<string, unknown>).summary as string | undefined;
+      const cleanSummary = cleanReservationSummaryText(originalSummary);
+      if (originalSummary !== cleanSummary) itemChanged = true;
+
+      const originalNote = (item as Record<string, unknown>).note as string | undefined;
+      const cleanNote = cleanReservationNoteText(originalNote);
+      if (originalNote !== cleanNote) itemChanged = true;
+
+      const originalTags = (item as Record<string, unknown>).tags as string[] | undefined;
+      const cleanTags = cleanReservationTagsList(originalTags);
+      if (JSON.stringify(originalTags) !== JSON.stringify(cleanTags)) itemChanged = true;
+
+      if (itemChanged) {
+        changed = true;
+        return {
+          ...item,
+          summary: cleanSummary,
+          note: cleanNote,
+          tags: cleanTags,
+        };
+      }
+      return item;
+    });
+
+    if (changed) {
+      localStorage.setItem(RESERVATIONS_KEY, JSON.stringify(sanitized));
+    }
+    return sanitized as unknown as T[];
   } catch {
     return [];
   }
@@ -992,9 +1041,9 @@ export async function recordCustomerBookingCRM(params: {
       nextTier = "new";
     }
 
-    const aiTags = Array.from(
-      new Set([...(existingCust.aiTags || []), menuName, "온라인예약"]),
-    ).slice(0, 6);
+    const aiTags = cleanReservationTagsList(
+      Array.from(new Set([...(existingCust.aiTags || []), menuName])).slice(0, 6),
+    );
 
     updatedCust = {
       ...existingCust,
@@ -1008,7 +1057,7 @@ export async function recordCustomerBookingCRM(params: {
       aiTags,
       aiSummary: existingCust.aiSummary
         ? `${existingCust.aiSummary.slice(0, 180)} · [${date || "최근"}] ${menuName} 예약 접수`
-        : `[체크온 파트너 예약 고객] 총 ${nextVisitCount}회 방문 조율 완료. 최근 희망 시술: ${menuName}`,
+        : `총 ${nextVisitCount}회 방문. 최근 희망 시술: ${menuName}`,
     };
   } else {
     // 신규 고객 최초 자동 등록
@@ -1023,8 +1072,8 @@ export async function recordCustomerBookingCRM(params: {
       visitCount: 1,
       totalSpent: price || 0,
       lastVisitDate: date || new Date().toISOString().slice(0, 10),
-      aiSummary: `[체크온 실시간 예약] 첫 방문 접수 고객. 희망 시술: ${menuName}`,
-      aiTags: ["신규방문", "온라인예약", menuName],
+      aiSummary: `첫 방문 접수 고객. 희망 시술: ${menuName}`,
+      aiTags: cleanReservationTagsList(["신규 고객", menuName]),
       managerNotes: "",
       managerTags: [],
       isBlacklisted: false,

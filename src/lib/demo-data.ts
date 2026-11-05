@@ -87,8 +87,45 @@ export function getTagBadgeClass(category: ReservationTagCategory): string {
   }
 }
 
+/**
+ * 캘린더직접예약, 파트너조율예약, AI예약 등 불필요한 예약 방식 표기 완전 제거
+ */
+export function cleanReservationSummaryText(text?: string): string {
+  if (!text) return "";
+  return text
+    .replace(/\s*\(\s*(캘린더\s*(직접\s*)?예약|캘린더\s*직접|파트너\s*조율(\s*예약)?|ai\s*예약|AI\s*예약|온라인\s*예약|온라인\s*접수)\s*\)/gi, "")
+    .replace(/\s*\[\s*(캘린더\s*(직접\s*)?예약|캘린더\s*직접|파트너\s*조율(\s*예약)?|ai\s*예약|AI\s*예약|온라인\s*예약|온라인\s*접수)\s*\]/gi, "")
+    .replace(/(캘린더\s*(직접\s*)?예약|캘린더\s*직접|파트너\s*조율(\s*예약)?|ai\s*예약|AI\s*예약|온라인\s*예약|온라인\s*접수)/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+export function cleanReservationNoteText(text?: string): string {
+  if (!text) return "";
+  return text
+    .replace(/\s*\[\s*파트너\s*조율:\s*[^\]]+\]/gi, "")
+    .replace(/\s*\[\s*(캘린더\s*(직접\s*)?예약|캘린더\s*직접|파트너\s*조율(\s*예약)?|ai\s*예약|AI\s*예약|온라인\s*예약|온라인\s*접수)\s*\]/gi, "")
+    .replace(/\s*\(\s*(캘린더\s*(직접\s*)?예약|캘린더\s*직접|파트너\s*조율(\s*예약)?|ai\s*예약|AI\s*예약|온라인\s*예약|온라인\s*접수)\s*\)/gi, "")
+    .replace(/(캘린더\s*(직접\s*)?예약|캘린더\s*직접|파트너\s*조율(\s*예약)?|ai\s*예약|AI\s*예약|온라인\s*예약|온라인\s*접수)/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+export function cleanReservationTagsList(tags?: string[]): string[] {
+  if (!tags || !Array.isArray(tags)) return [];
+  const messyKeywords = ["캘린더", "파트너", "온라인", "직접예약", "조율예약"];
+  return tags.filter((t) => {
+    if (!t) return false;
+    const lower = t.toLowerCase().trim();
+    if (lower === "ai" || lower.includes("ai예약") || lower.includes("ai상담")) return false;
+    return !messyKeywords.some((k) => lower.includes(k));
+  });
+}
+
 export function getReservationSummary(r: Reservation): string {
-  if (r.summary) return r.summary;
+  const base = r.summary || (r.menu ? `${r.menu}${r.duration ? ` · ${r.duration}` : ""}` : "");
+  const cleaned = cleanReservationSummaryText(base);
+  if (cleaned) return cleaned;
   const details: string[] = [];
   if (r.soakOff && r.soakOff !== "해당 없음") details.push(r.soakOff);
   if (r.duration) details.push(r.duration);
@@ -96,7 +133,10 @@ export function getReservationSummary(r: Reservation): string {
 }
 
 export function getReservationTags(r: Reservation): string[] {
-  if (r.tags && r.tags.length > 0) return r.tags;
+  const rawTags = r.tags && r.tags.length > 0 ? r.tags : [];
+  const cleaned = cleanReservationTagsList(rawTags);
+  if (cleaned.length > 0) return cleaned;
+
   const autoTags: string[] = [];
   if (r.note) {
     if (r.note.includes("신규")) autoTags.push("신규 고객");
@@ -107,11 +147,11 @@ export function getReservationTags(r: Reservation): string[] {
     if (r.note.includes("노쇼")) autoTags.push("노쇼 주의");
   }
   if (autoTags.length === 0) {
-    if (r.menu.includes("웨딩")) autoTags.push("웨딩 고객");
-    else if (r.price >= 80000) autoTags.push("VIP 케어");
+    if (r.menu?.includes("웨딩")) autoTags.push("웨딩 고객");
+    else if ((r.price || 0) >= 80000) autoTags.push("VIP 케어");
     else autoTags.push("일반 예약");
   }
-  return autoTags;
+  return cleanReservationTagsList(autoTags);
 }
 
 export function getReservationIsoDate(r: Reservation, defaultYear = 2026): string {

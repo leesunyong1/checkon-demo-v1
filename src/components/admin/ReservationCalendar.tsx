@@ -27,6 +27,7 @@ import {
   statusLabel,
   getReservationIsoDate,
   getReservationSummary,
+  cleanReservationNoteText,
   getReservationTags,
   getTagCategory,
   getTagBadgeClass,
@@ -249,7 +250,7 @@ export function ReservationCalendar({
     };
     onUpdateReservation?.(updated);
     toast.success(`${r.customer} 고객님의 예약이 확정되었습니다.`, {
-      description: `${r.time} · ${r.summary || r.menu} (${formatPrice(r.price)})`,
+      description: `${r.time} · ${getReservationSummary(r)} (${formatPrice(r.price)})`,
     });
   };
 
@@ -517,7 +518,7 @@ export function ReservationCalendar({
                                     ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900"
                                     : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400"
                             }`}
-                            title={`${r.time} ${r.customer} · ${r.summary || r.menu}`}
+                            title={`${r.time} ${r.customer} · ${getReservationSummary(r)}`}
                           >
                             <span
                               className={`h-1.5 w-1.5 rounded-full shrink-0 ${
@@ -582,7 +583,7 @@ export function ReservationCalendar({
                               {/* Reservation Content Summary */}
                               <div className="text-[0.6875rem] font-semibold text-foreground bg-white dark:bg-zinc-900 p-1.5 rounded border border-zinc-200/60 dark:border-zinc-700/60 flex items-center gap-1">
                                 <FileText className="h-3 w-3 text-emerald-500 shrink-0" />
-                                <span className="truncate">{r.summary || r.menu}</span>
+                                <span className="truncate">{getReservationSummary(r)}</span>
                               </div>
                               {/* Hashtags in Popover */}
                               {tags.length > 0 && (
@@ -599,7 +600,7 @@ export function ReservationCalendar({
                               )}
                               {r.note && (
                                 <p className="text-[0.625rem] text-amber-600 dark:text-amber-400 font-medium">
-                                  📌 {r.note}
+                                  📌 {cleanReservationNoteText(r.note)}
                                 </p>
                               )}
                             </div>
@@ -729,7 +730,7 @@ export function ReservationCalendar({
                       </div>
 
                       <p className="text-sm font-bold text-foreground leading-snug">
-                        {r.summary || `${r.menu} (${formatPrice(r.price)})`}
+                        {getReservationSummary(r)}
                       </p>
 
                       <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
@@ -772,7 +773,7 @@ export function ReservationCalendar({
                         <AlertCircle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                         <span className="text-[0.6875rem] font-medium leading-relaxed">
                           <strong className="font-bold">조율 정보: </strong>
-                          {r.note}
+                          {cleanReservationNoteText(r.note)}
                         </span>
                       </div>
                     )}

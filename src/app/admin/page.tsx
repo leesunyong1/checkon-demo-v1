@@ -39,6 +39,8 @@ import {
   conversations,
   formatPrice,
   getReservationTags,
+  getReservationSummary,
+  cleanReservationNoteText,
   getTagCategory,
   getTagBadgeClass,
   type Reservation,
@@ -652,7 +654,7 @@ export default function Overview() {
                         {/* Treatment summary */}
                         <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-200 truncate flex items-center gap-1.5">
                           <FileText className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                          <span>{r.summary || r.menu}</span>
+                          <span>{getReservationSummary(r)}</span>
                         </p>
                       </div>
                     </div>
@@ -710,7 +712,7 @@ export default function Overview() {
                         <strong className="font-bold mr-1.5">
                           {isReview ? "대표님 확인 필요 메모:" : "조율 메모:"}
                         </strong>
-                        <span>{r.note}</span>
+                        <span>{cleanReservationNoteText(r.note)}</span>
                       </div>
                     </div>
                   )}
@@ -977,7 +979,7 @@ export default function Overview() {
                       </p>
                       <p className="text-[#DC2626] dark:text-red-400 font-medium bg-red-50 dark:bg-red-950/40 p-2 rounded-lg border border-red-100 dark:border-red-900/40">
                         {isRegistered && todayList.find((r) => r.status === "owner-review")
-                          ? todayList.find((r) => r.status === "owner-review")!.note || "일정 조율 필요"
+                          ? cleanReservationNoteText(todayList.find((r) => r.status === "owner-review")!.note) || "일정 조율 필요"
                           : "기존 18:00 예약과 30분 겹칠 가능성이 있어 자동 확정하지 않고 대표님 확인으로 분류했습니다."}
                       </p>
                     </div>

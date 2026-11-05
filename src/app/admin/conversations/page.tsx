@@ -664,7 +664,7 @@ function ConversationsContent() {
                   <div className="flex items-center justify-between font-bold text-emerald-900 dark:text-emerald-300">
                     <span className="flex items-center gap-1">
                       <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
-                      파트너 조율 조건 요약
+                      예약 조율 조건 요약
                     </span>
                     {activeCustom.summary.totalPrice && (
                       <span className="font-mono text-emerald-700 dark:text-emerald-400">

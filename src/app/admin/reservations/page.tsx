@@ -22,6 +22,8 @@ import {
   todayReservations,
   upcomingReservations,
   getReservationTags,
+  getReservationSummary,
+  cleanReservationNoteText,
   getTagCategory,
   getTagBadgeClass,
   type Reservation,
@@ -360,7 +362,7 @@ export default function Reservations() {
                         {/* Treatment summary */}
                         <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-200 truncate flex items-center gap-1.5">
                           <FileText className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                          <span>{r.summary || r.menu}</span>
+                          <span>{getReservationSummary(r)}</span>
                         </p>
                       </div>
                     </div>
@@ -416,7 +418,7 @@ export default function Reservations() {
                         <strong className="font-bold mr-1.5">
                           {isReview ? "대표님 확인 필요 메모:" : "조율 메모:"}
                         </strong>
-                        <span>{r.note}</span>
+                        <span>{cleanReservationNoteText(r.note)}</span>
                       </div>
                     </div>
                   )}

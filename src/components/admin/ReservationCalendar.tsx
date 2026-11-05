@@ -586,10 +586,10 @@ export function ReservationCalendar({
                                 <FileText className="h-3 w-3 text-emerald-500 shrink-0" />
                                 <span className="truncate">{getReservationSummary(r)}</span>
                               </div>
-                              {/* Hashtags in Popover */}
-                              {tags.length > 0 && (
+                              {/* Hashtags in Popover (최대 3개) */}
+                              {tags.slice(0, 3).length > 0 && (
                                 <div className="flex flex-wrap items-center gap-1">
-                                  {tags.map((t, idx) => (
+                                  {tags.slice(0, 3).map((t, idx) => (
                                     <span
                                       key={idx}
                                       className={`text-[0.5625rem] font-semibold px-1.5 py-0.2 rounded border ${getTagBadgeClass(getTagCategory(t))}`}
@@ -750,10 +750,10 @@ export function ReservationCalendar({
                       </div>
                     </div>
 
-                    {/* Dedicated Hashtags Badges (특이사항 해시태그) */}
-                    {tags.length > 0 && (
+                    {/* Dedicated Hashtags Badges (핵심 키워드 최대 3개) */}
+                    {tags.slice(0, 3).length > 0 && (
                       <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                        {tags.map((tag, tIdx) => {
+                        {tags.slice(0, 3).map((tag, tIdx) => {
                           const category = getTagCategory(tag);
                           const badgeClass = getTagBadgeClass(category);
                           return (

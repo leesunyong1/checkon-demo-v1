@@ -159,7 +159,8 @@ export function cleanReservationTagsList(tags?: string[]): string[] {
       if (!t) return false;
       const lower = t.toLowerCase();
       return !banned.some((b) => lower.includes(b));
-    });
+    })
+    .slice(0, 3);
 }
 
 export function getReservationSummary(r: Reservation): string {
@@ -821,7 +822,7 @@ export const initialCustomers: Customer[] = [
     lastVisitDate: "2026-09-30",
     aiSummary:
       "시술 속도와 마감 디테일을 중시하는 단골 고객님입니다. 주로 이달의 아트와 파츠 조합을 선호하며 예약 변경 없이 항상 5분 전 정시 도착하십니다.",
-    aiTags: ["단골 VIP", "정시 도착", "파츠 아트 선호", "젤제거 없음"],
+    aiTags: ["정시도착", "파츠아트", "원톤젤"],
     managerNotes:
       "커피는 달지 않은 아이스 아메리카노 좋아하심. 큐티클이 얇으므로 니퍼 시술 시 각별히 부드럽게 진행할 것.",
     managerTags: ["아이스아메리카노", "큐티클 얇음", "생일 11월"],
@@ -839,7 +840,7 @@ export const initialCustomers: Customer[] = [
     lastVisitDate: "2026-09-30",
     aiSummary:
       "잦은 젤 시술로 손톱 바디가 얇아져 열감과 통증에 매우 민감합니다. 타샵 젤 제거가 동반되는 경우가 많으며 베이스 젤 꼼꼼한 오버레이를 요청합니다.",
-    aiTags: ["손톱 얇음 주의", "타샵 젤제거", "열감 민감", "진정 케어"],
+    aiTags: ["손톱얇음", "타샵제거", "열감민감"],
     managerNotes:
       "드릴 오프 시 샌딩 밴드 저속 사용 필수! 쏙오프 호일 감싸서 천천히 불린 후 우드스틱으로 가볍게 밀어서 제거할 것.",
     managerTags: ["드릴 저속", "저자극 오프", "오버레이 필수"],
@@ -857,7 +858,7 @@ export const initialCustomers: Customer[] = [
     lastVisitDate: "2026-09-30",
     aiSummary:
       "인스타그램 포트폴리오를 보고 첫 방문하신 신규 고객님입니다. 예약금 입금 완료되었으며 매장 위치 및 주차 안내 링크를 확인했습니다.",
-    aiTags: ["신규 고객", "인스타 유입", "예약금 확인 완료"],
+    aiTags: ["인스타유입", "예약금확인", "자샵제거"],
     managerNotes:
       "첫 방문 고객 카드 작성 및 알러지 여부 체크리스트 문진 진행하기. 네일 컬러 차트 먼저 보여드리고 상담 시작.",
     managerTags: ["첫 방문", "상담 10분 확보"],
@@ -875,7 +876,7 @@ export const initialCustomers: Customer[] = [
     lastVisitDate: "2026-08-15",
     aiSummary:
       "당일 예약 시간 직전 2회 연속 무단 노쇼(No-Show) 발생. 체크온 예약 리마인드 및 취소 수수료 안내 문자 수신 거부 이력 있음.",
-    aiTags: ["🚨 노쇼 2회", "연락 두절", "예약 차단 대상"],
+    aiTags: ["🚨 노쇼 2회", "연락두절", "예약차단"],
     managerNotes:
       "8/15 및 9/20 두 차례 당일 10분 전 노쇼로 타 고객 예약 기회 상실. 블랙리스트 등록 완료. 체크온 접수 시 자동 반려 처리.",
     managerTags: ["당일 노쇼 상습", "전화 불통"],
@@ -895,7 +896,7 @@ export const initialCustomers: Customer[] = [
     lastVisitDate: "2026-10-08",
     aiSummary:
       "타 샵 시술 시 시아노아크릴레이트 글루 성분으로 눈가 발적 및 가려움 증상 호소 이력 있습니다. 저자극 인증 글루 사용 필수.",
-    aiTags: ["알러지 주의", "저자극 글루 필수", "패치테스트"],
+    aiTags: ["알러지주의", "저자극글루", "패치테스트"],
     managerNotes:
       "시술 전 무조건 패치 테스트 2가닥 진행 후 10분 대기. 테이핑 시 언더패치 전용 저자극 겔패치만 사용할 것.",
     managerTags: ["저자극 겔패치", "글루 유통기한 확인"],
@@ -913,7 +914,7 @@ export const initialCustomers: Customer[] = [
     lastVisitDate: "2026-10-10",
     aiSummary:
       "10월 결혼 예정 예비 신부님입니다. 웨딩 촬영 및 본식 일정에 맞춘 프리미엄 스와로브스키 파츠 세트 시술 진행 중.",
-    aiTags: ["웨딩 D-Day", "VIP 고객", "스와로브스키 풀세트"],
+    aiTags: ["웨딩D-Day", "스와로브스키", "프리미엄아트"],
     managerNotes:
       "촬영일과 본식 드레스 톤(아이보리 실크)에 어울리는 은은한 화이트 시럽 베이스 + 브이컷 스톤 추천.",
     managerTags: ["예비신부", "웨딩 할인 적용"],
@@ -931,7 +932,7 @@ export const initialCustomers: Customer[] = [
     lastVisitDate: "2026-07-22",
     aiSummary:
       "상습적인 당일 시간 변경 4회 요구 및 예약금 환불 규정 불응, 폭언성 컴플레인 이력으로 접수 제한 처리됨.",
-    aiTags: ["🚨 상습 변경", "폭언 이력", "블랙리스트 영구"],
+    aiTags: ["🚨 상습변경", "폭언이력", "블랙리스트"],
     managerNotes:
       "당일 시술 30분 전 4차례 시간 변경 요구 후 환불 불가 규정에 폭언. 원장 직권으로 블랙리스트 영구 등록.",
     managerTags: ["폭언 주의", "신규 접수 절대 거절"],
@@ -951,7 +952,7 @@ export const initialCustomers: Customer[] = [
     lastVisitDate: "2026-10-02",
     aiSummary:
       "패디큐어 및 계절 아트를 정기적으로 받는 단골 고객님입니다. 아트 디테일 상담을 좋아하시며 시술 시간 30분 여유를 두는 편입니다.",
-    aiTags: ["단골 VIP", "패디 선호", "아트 상담 +30분"],
+    aiTags: ["패디선호", "디자인지참", "스크럽서비스"],
     managerNotes:
       "인스타 디자인 미리 캡처해오시는 편. 발가락 굳은살 스크럽 서비스 함께 챙겨드릴 것.",
     managerTags: ["스크럽 서비스", "디자인 지참"],
@@ -969,7 +970,7 @@ export const initialCustomers: Customer[] = [
     lastVisitDate: "2026-09-30",
     aiSummary:
       "속눈썹 연장 자연스러운 스타일을 추구하며 너무 화려한 컬은 부담스러워하십니다. JC컬 9~10mm 조합 선호.",
-    aiTags: ["자연스러운 스타일", "JC컬 10mm", "조용한 휴식"],
+    aiTags: ["자연스러운스타일", "JC컬10mm", "조용한휴식"],
     managerNotes:
       "눈매가 길어서 눈꼬리 쪽으로 갈수록 자연스럽게 길어지는 부채꼴 디자인 추천 시 만족도 매우 높음.",
     managerTags: ["부채꼴 디자인", "조용한 분위기"],
@@ -987,7 +988,7 @@ export const initialCustomers: Customer[] = [
     lastVisitDate: "2026-09-30",
     aiSummary:
       "주중 퇴근 후 저녁 18:30~19:00 타임을 항상 선호하시는 직장인 고객님입니다. 야근으로 인해 10분 내외 유동 도착 가능성 상시 안내됨.",
-    aiTags: ["퇴근 후 방문", "시간 조율 필요", "단정 젤 선호"],
+    aiTags: ["퇴근후방문", "누드톤선호", "단정젤선호"],
     managerNotes:
       "회사 규정이 엄격하여 차분한 누드톤/시럽 그라데이션 주로 하심. 튀는 파츠는 피할 것.",
     managerTags: ["오피스 네일", "누드톤 선호"],

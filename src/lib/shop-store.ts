@@ -1046,7 +1046,7 @@ export async function recordCustomerBookingCRM(params: {
     }
 
     const aiTags = cleanReservationTagsList(
-      Array.from(new Set([...(existingCust.aiTags || []), menuName])).slice(0, 6),
+      Array.from(new Set([...(existingCust.aiTags || []), menuName])).slice(0, 3),
     );
 
     updatedCust = {
@@ -1077,7 +1077,7 @@ export async function recordCustomerBookingCRM(params: {
       totalSpent: price || 0,
       lastVisitDate: date || new Date().toISOString().slice(0, 10),
       aiSummary: `첫 방문 접수 고객. 희망 시술: ${menuName}`,
-      aiTags: cleanReservationTagsList(["신규 고객", menuName]),
+      aiTags: cleanReservationTagsList([menuName]).slice(0, 3),
       managerNotes: "",
       managerTags: [],
       isBlacklisted: false,

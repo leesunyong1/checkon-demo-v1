@@ -861,7 +861,7 @@ export default function CustomersPage() {
                       주요 특징 키워드 태그:
                     </span>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      {selectedCustomer.aiTags.map((tag, idx) => (
+                      {selectedCustomer.aiTags.slice(0, 3).map((tag, idx) => (
                         <span
                           key={idx}
                           className="inline-flex items-center gap-1 rounded-md bg-white dark:bg-zinc-800 border border-emerald-200/70 dark:border-emerald-800/60 px-2 py-0.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300 shadow-2xs"

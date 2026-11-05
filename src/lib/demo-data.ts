@@ -46,29 +46,27 @@ export function getTagCategory(tag: string): ReservationTagCategory {
     tag.includes("노쇼") ||
     tag.includes("확인") ||
     tag.includes("얇음") ||
+    tag.includes("예민") ||
     tag.includes("내성") ||
-    tag.includes("조심") ||
-    tag.includes("안내 필요")
+    tag.includes("조심")
   ) {
     return "warning";
   }
   if (
-    tag.includes("VIP") ||
-    tag.includes("단골") ||
-    tag.includes("첫") ||
-    tag.includes("신규") ||
-    tag.includes("웨딩")
-  ) {
-    return "vip";
-  }
-  if (
+    tag.includes("아트") ||
+    tag.includes("파츠") ||
     tag.includes("연장") ||
-    tag.includes("조율") ||
-    tag.includes("지연") ||
-    tag.includes("동시") ||
-    tag.includes("시간")
+    tag.includes("원톤") ||
+    tag.includes("속눈썹") ||
+    tag.includes("제거") ||
+    tag.includes("케어") ||
+    tag.includes("영양") ||
+    tag.includes("진정")
   ) {
     return "schedule";
+  }
+  if (tag.includes("VIP") || tag.includes("단골") || tag.includes("웨딩")) {
+    return "vip";
   }
   return "info";
 }
@@ -88,38 +86,80 @@ export function getTagBadgeClass(category: ReservationTagCategory): string {
 }
 
 /**
- * 캘린더직접예약, 파트너조율예약, AI예약 등 불필요한 예약 방식 표기 완전 제거
+ * 캘린더직접예약, 파트너조율예약, AI조율예약, AI예약 등 불필요한 예약 방식 표기 완전 제거
  */
 export function cleanReservationSummaryText(text?: string): string {
   if (!text) return "";
   return text
-    .replace(/\s*\(\s*(캘린더\s*(직접\s*)?예약|캘린더\s*직접|파트너\s*조율(\s*예약)?|ai\s*예약|AI\s*예약|온라인\s*예약|온라인\s*접수)\s*\)/gi, "")
-    .replace(/\s*\[\s*(캘린더\s*(직접\s*)?예약|캘린더\s*직접|파트너\s*조율(\s*예약)?|ai\s*예약|AI\s*예약|온라인\s*예약|온라인\s*접수)\s*\]/gi, "")
-    .replace(/(캘린더\s*(직접\s*)?예약|캘린더\s*직접|파트너\s*조율(\s*예약)?|ai\s*예약|AI\s*예약|온라인\s*예약|온라인\s*접수)/gi, "")
+    // Remove all booking channel/method patterns in parentheses or brackets
+    .replace(/\s*\(\s*(캘린더\s*(직접\s*)?예약|캘린더\s*직접|파트너\s*조율(\s*예약)?|ai\s*조율(\s*예약)?|AI\s*조율(\s*예약)?|ai\s*예약|AI\s*예약|온라인\s*예약|온라인\s*접수|조율\s*예약|조율예약|체크온\s*예약)\s*\)/gi, "")
+    .replace(/\s*\[\s*(캘린더\s*(직접\s*)?예약|캘린더\s*직접|파트너\s*조율(\s*예약)?|ai\s*조율(\s*예약)?|AI\s*조율(\s*예약)?|ai\s*예약|AI\s*예약|온라인\s*예약|온라인\s*접수|조율\s*예약|조율예약|체크온\s*예약)\s*\]/gi, "")
+    .replace(/(캘린더\s*(직접\s*)?예약|캘린더\s*직접|파트너\s*조율(\s*예약)?|ai\s*조율(\s*예약)?|AI\s*조율(\s*예약)?|ai\s*예약|AI\s*예약|온라인\s*예약|온라인\s*접수|조율\s*예약|조율예약)/gi, "")
+    // Remove redundant tier/visit info in summary since it is already displayed on the customer badge
+    .replace(/\s*\[\s*(신규|단골\s*VIP|단골|주의\s*고객|블랙리스트)\s*·\s*방문\s*\d+회차\s*\]/gi, "")
     .replace(/\s{2,}/g, " ")
     .trim();
 }
 
-export function cleanReservationNoteText(text?: string): string {
+/**
+ * 조율 정보 / 예약 메모에서 불필요한 군더더기(전화번호, 중복 회원등급, generic 문구)를 제거하고
+ * 관리자가 시술 준비에 필요한 핵심 특이사항(손톱상태, 제거여부, 예약금, 시간요청 등)만 추출
+ */
+export function extractCoreReservationNote(text?: string): string {
   if (!text) return "";
-  return text
+  let cleaned = text
+    // 1. Remove phone numbers
+    .replace(/(연락처|전화번호|핸드폰)?\s*:?\s*01[0-9]-?[0-9]{3,4}-?[0-9]{4}/gi, "")
+    // 2. Remove tier & visit count
+    .replace(/\[\s*(신규|단골\s*VIP|단골|주의\s*고객|블랙리스트)\s*·\s*방문\s*\d+회차\s*\]/gi, "")
+    // 3. Remove booking mechanism & partner/AI keywords
     .replace(/\s*\[\s*파트너\s*조율:\s*[^\]]+\]/gi, "")
-    .replace(/\s*\[\s*(캘린더\s*(직접\s*)?예약|캘린더\s*직접|파트너\s*조율(\s*예약)?|ai\s*예약|AI\s*예약|온라인\s*예약|온라인\s*접수)\s*\]/gi, "")
-    .replace(/\s*\(\s*(캘린더\s*(직접\s*)?예약|캘린더\s*직접|파트너\s*조율(\s*예약)?|ai\s*예약|AI\s*예약|온라인\s*예약|온라인\s*접수)\s*\)/gi, "")
-    .replace(/(캘린더\s*(직접\s*)?예약|캘린더\s*직접|파트너\s*조율(\s*예약)?|ai\s*예약|AI\s*예약|온라인\s*예약|온라인\s*접수)/gi, "")
+    .replace(/\s*\[\s*(캘린더\s*(직접\s*)?예약|캘린더\s*직접|파트너\s*조율(\s*예약)?|ai\s*조율(\s*예약)?|AI\s*조율(\s*예약)?|ai\s*예약|AI\s*예약|온라인\s*예약|온라인\s*접수|조율\s*예약|조율예약)\s*\]/gi, "")
+    .replace(/\s*\(\s*(캘린더\s*(직접\s*)?예약|캘린더\s*직접|파트너\s*조율(\s*예약)?|ai\s*조율(\s*예약)?|AI\s*조율(\s*예약)?|ai\s*예약|AI\s*예약|온라인\s*예약|온라인\s*접수|조율\s*예약|조율예약)\s*\)/gi, "")
+    .replace(/(캘린더\s*(직접\s*)?예약|캘린더\s*직접|파트너\s*조율(\s*예약)?|ai\s*조율(\s*예약)?|AI\s*조율(\s*예약)?|ai\s*예약|AI\s*예약|온라인\s*예약|온라인\s*접수|조율\s*예약|조율예약)/gi, "")
+    // 4. Remove generic fluff
+    .replace(/[^/]*님\s*\([^)]*\)\s*예약\s*조율\s*완료/gi, "")
+    .replace(/[^/]*\s*예약\s*조율\s*완료/gi, "")
+    .replace(/[^/]*\s*조율\s*완료/gi, "")
+    .replace(/메모\s*:\s*/gi, "")
     .replace(/\s{2,}/g, " ")
     .trim();
+
+  // Strip leading/trailing punctuation & dividers
+  cleaned = cleaned.replace(/^[\s/,\-:;]+|[\s/,\-:;]+$/g, "").trim();
+
+  return cleaned;
+}
+
+export function cleanReservationNoteText(text?: string): string {
+  return extractCoreReservationNote(text);
 }
 
 export function cleanReservationTagsList(tags?: string[]): string[] {
   if (!tags || !Array.isArray(tags)) return [];
-  const messyKeywords = ["캘린더", "파트너", "온라인", "직접예약", "조율예약"];
-  return tags.filter((t) => {
-    if (!t) return false;
-    const lower = t.toLowerCase().trim();
-    if (lower === "ai" || lower.includes("ai예약") || lower.includes("ai상담")) return false;
-    return !messyKeywords.some((k) => lower.includes(k));
-  });
+  const banned = [
+    "캘린더",
+    "파트너",
+    "온라인",
+    "ai",
+    "조율",
+    "예약",
+    "접수",
+    "상담",
+    "방문",
+    "회차",
+    "신규",
+    "단골",
+    "vip",
+    "체크온",
+  ];
+  return tags
+    .map((t) => (t || "").trim().replace(/^#/, ""))
+    .filter((t) => {
+      if (!t) return false;
+      const lower = t.toLowerCase();
+      return !banned.some((b) => lower.includes(b));
+    });
 }
 
 export function getReservationSummary(r: Reservation): string {
@@ -132,26 +172,115 @@ export function getReservationSummary(r: Reservation): string {
   return details.length > 0 ? `${r.menu} (${details.join(" · ")})` : r.menu;
 }
 
+/**
+ * 예약 정보에서 관리자가 한눈에 파악할 수 있는 시술 및 특이사항 핵심 키워드만 추출
+ */
 export function getReservationTags(r: Reservation): string[] {
-  const rawTags = r.tags && r.tags.length > 0 ? r.tags : [];
-  const cleaned = cleanReservationTagsList(rawTags);
-  if (cleaned.length > 0) return cleaned;
+  const keywords: string[] = [];
 
-  const autoTags: string[] = [];
-  if (r.note) {
-    if (r.note.includes("신규")) autoTags.push("신규 고객");
-    if (r.note.includes("알러지")) autoTags.push("알러지 주의");
-    if (r.note.includes("연장")) autoTags.push("시술 연장");
-    if (r.note.includes("조율")) autoTags.push("시간 조율");
-    if (r.note.includes("확인")) autoTags.push("원장 확인");
-    if (r.note.includes("노쇼")) autoTags.push("노쇼 주의");
+  // 1. 기존 태그 중 정제된 핵심 키워드가 있다면 우선 반영
+  if (r.tags && Array.isArray(r.tags)) {
+    const cleaned = cleanReservationTagsList(r.tags);
+    for (const c of cleaned) {
+      if (!keywords.includes(c)) keywords.push(c);
+    }
   }
-  if (autoTags.length === 0) {
-    if (r.menu?.includes("웨딩")) autoTags.push("웨딩 고객");
-    else if ((r.price || 0) >= 80000) autoTags.push("VIP 케어");
-    else autoTags.push("일반 예약");
+
+  // 2. 시술 / 제거 / 옵션 관련 핵심 키워드 자동 추출
+  const textToScan = `${r.menu || ""} ${r.summary || ""} ${r.soakOff || ""} ${r.note || ""}`;
+
+  if (textToScan.includes("타샵 젤제거") || textToScan.includes("타샵제거") || textToScan.includes("타샵")) {
+    if (!keywords.includes("타샵제거")) keywords.push("타샵제거");
+  } else if (
+    textToScan.includes("자샵 젤제거") ||
+    textToScan.includes("자샵제거") ||
+    textToScan.includes("자샵 쏙오프") ||
+    textToScan.includes("쏙오프")
+  ) {
+    if (!keywords.includes("자샵제거")) keywords.push("자샵제거");
   }
-  return cleanReservationTagsList(autoTags);
+
+  if (textToScan.includes("파츠 추가") || textToScan.includes("파츠추가")) {
+    if (!keywords.includes("파츠추가")) keywords.push("파츠추가");
+  } else if (textToScan.includes("파츠 제거") || textToScan.includes("파츠제거")) {
+    if (!keywords.includes("파츠제거")) keywords.push("파츠제거");
+  }
+
+  if (textToScan.includes("이달의 아트") || textToScan.includes("이달의아트")) {
+    if (!keywords.includes("이달의아트")) keywords.push("이달의아트");
+  } else if (
+    textToScan.includes("원톤") ||
+    textToScan.includes("기본 젤네일") ||
+    textToScan.includes("젤 네일") ||
+    textToScan.includes("젤네일")
+  ) {
+    if (!keywords.includes("원톤젤") && !keywords.includes("이달의아트")) keywords.push("원톤젤");
+  }
+
+  if (textToScan.includes("속눈썹 연장") || textToScan.includes("속눈썹연장")) {
+    if (!keywords.includes("속눈썹연장")) keywords.push("속눈썹연장");
+  } else if (textToScan.includes("속눈썹 리터치") || textToScan.includes("속눈썹리터치")) {
+    if (!keywords.includes("속눈썹리터치")) keywords.push("속눈썹리터치");
+  }
+
+  if (textToScan.includes("손톱 연장") || textToScan.includes("연장 시술") || textToScan.includes("손톱연장")) {
+    if (!keywords.includes("손톱연장")) keywords.push("손톱연장");
+  }
+
+  if (textToScan.includes("큐티클") || textToScan.includes("영양") || textToScan.includes("기본 케어")) {
+    if (!keywords.includes("케어영양")) keywords.push("케어영양");
+  }
+
+  // 3. 시술 시 주의사항 및 관리자 확인 필수 키워드 추출
+  if (textToScan.includes("알러지")) {
+    if (!keywords.includes("알러지주의")) keywords.push("알러지주의");
+  }
+  if (textToScan.includes("얇음") || textToScan.includes("손톱 얇") || textToScan.includes("손톱이 얇")) {
+    if (!keywords.includes("손톱얇음")) keywords.push("손톱얇음");
+  }
+  if (textToScan.includes("노쇼")) {
+    if (!keywords.includes("노쇼주의")) keywords.push("노쇼주의");
+  }
+  if (textToScan.includes("예약금")) {
+    if (!keywords.includes("예약금확인")) keywords.push("예약금확인");
+  }
+  if (textToScan.includes("퇴근")) {
+    if (!keywords.includes("퇴근후방문")) keywords.push("퇴근후방문");
+  }
+  if (textToScan.includes("JC컬")) {
+    if (!keywords.includes("JC컬")) keywords.push("JC컬");
+  }
+  if (textToScan.includes("수분") || textToScan.includes("진정")) {
+    if (!keywords.includes("피부진정")) keywords.push("피부진정");
+  }
+  if (textToScan.includes("예민")) {
+    if (!keywords.includes("예민피부주의")) keywords.push("예민피부주의");
+  }
+
+  // 불필요한 예약 방식이나 중복 정보 필터링
+  const banned = [
+    "캘린더",
+    "파트너",
+    "온라인",
+    "ai",
+    "조율",
+    "예약",
+    "접수",
+    "상담",
+    "방문",
+    "회차",
+    "신규",
+    "단골",
+    "vip",
+    "체크온",
+  ];
+
+  const filtered = keywords.filter((k) => {
+    const lower = k.toLowerCase();
+    return !banned.some((b) => lower.includes(b));
+  });
+
+  return filtered.slice(0, 3);
 }
 
 export function getReservationIsoDate(r: Reservation, defaultYear = 2026): string {
@@ -179,7 +308,7 @@ export const todayReservations: Reservation[] = [
     summary: "기본 젤네일 (제거 없음 · 90분)",
     duration: "90분",
     soakOff: "제거 없음",
-    tags: ["단골 VIP", "손톱 얇음 주의"],
+    tags: ["원톤젤", "손톱얇음"],
   },
   {
     id: "r2",
@@ -194,7 +323,7 @@ export const todayReservations: Reservation[] = [
     duration: "120분",
     soakOff: "타샵 젤제거",
     note: "타샵 파츠 제거 동반",
-    tags: ["타샵 젤제거", "파츠 제거"],
+    tags: ["타샵제거", "파츠제거", "원톤젤"],
   },
   {
     id: "r3",
@@ -209,7 +338,7 @@ export const todayReservations: Reservation[] = [
     duration: "120분",
     soakOff: "자샵 젤제거",
     note: "신규 예약금 20,000원 확인 필요",
-    tags: ["신규 고객", "원장 확인", "예약금 확인"],
+    tags: ["자샵제거", "원톤젤", "예약금확인"],
   },
   {
     id: "r4",
@@ -223,7 +352,7 @@ export const todayReservations: Reservation[] = [
     summary: "속눈썹 연장 JC컬 10mm (60분)",
     duration: "60분",
     soakOff: "제거 없음",
-    tags: ["속눈썹 연장", "JC컬"],
+    tags: ["속눈썹연장", "JC컬"],
   },
   {
     id: "r5",
@@ -234,11 +363,11 @@ export const todayReservations: Reservation[] = [
     menu: "젤 네일",
     price: 60000,
     status: "ai-coordinating",
-    summary: "원톤 젤네일 (퇴근 시간 조율 · 90분)",
+    summary: "원톤 젤네일 (90분)",
     duration: "90분",
     soakOff: "제거 없음",
-    note: "18:30 / 19:00 중 시간 조율 중",
-    tags: ["시간 조율", "퇴근 후 방문"],
+    note: "18:30 / 19:00 도착 희망 시간 확인",
+    tags: ["원톤젤", "퇴근후방문"],
   },
   {
     id: "r6",
@@ -252,7 +381,7 @@ export const todayReservations: Reservation[] = [
     summary: "수분 집중 진정 케어 (60분)",
     duration: "60분",
     soakOff: "해당 없음",
-    tags: ["수분 진정", "피부 예민 주의"],
+    tags: ["피부진정", "예민피부주의"],
   },
 ];
 
@@ -269,7 +398,7 @@ export const upcomingReservations: Reservation[] = [
     summary: "젤 네일 + 컬러 테스트 (90분)",
     duration: "90분",
     soakOff: "제거 없음",
-    tags: ["단골 VIP", "컬러 테스트"],
+    tags: ["원톤젤", "컬러테스트"],
   },
   {
     id: "r8",
@@ -283,7 +412,7 @@ export const upcomingReservations: Reservation[] = [
     summary: "자샵 쏙오프 젤제거 (30분)",
     duration: "30분",
     soakOff: "자샵 젤제거",
-    tags: ["자샵 쏙오프"],
+    tags: ["자샵제거"],
   },
   {
     id: "r9",
@@ -298,7 +427,7 @@ export const upcomingReservations: Reservation[] = [
     duration: "40분",
     soakOff: "해당 없음",
     note: "가능한 시간이 없어 안내 후 종료",
-    tags: ["일정 마감 안내"],
+    tags: ["속눈썹리터치"],
   },
   {
     id: "r10",
@@ -312,7 +441,7 @@ export const upcomingReservations: Reservation[] = [
     summary: "큐티클 케어 + 단백질 영양 (45분)",
     duration: "45분",
     soakOff: "제거 없음",
-    tags: ["영양 케어", "큐티클 케어"],
+    tags: ["케어영양"],
   },
   {
     id: "r11",

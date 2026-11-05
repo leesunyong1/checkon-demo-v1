@@ -27,6 +27,7 @@ import {
   statusLabel,
   getReservationIsoDate,
   getReservationSummary,
+  extractCoreReservationNote,
   cleanReservationNoteText,
   getReservationTags,
   getTagCategory,
@@ -598,9 +599,9 @@ export function ReservationCalendar({
                                   ))}
                                 </div>
                               )}
-                              {r.note && (
+                              {extractCoreReservationNote(r.note) && (
                                 <p className="text-[0.625rem] text-amber-600 dark:text-amber-400 font-medium">
-                                  📌 {cleanReservationNoteText(r.note)}
+                                  📌 {extractCoreReservationNote(r.note)}
                                 </p>
                               )}
                             </div>
@@ -768,12 +769,12 @@ export function ReservationCalendar({
                     )}
 
                     {/* Read-only reservation coordination notice if exists */}
-                    {r.note && (
+                    {extractCoreReservationNote(r.note) && (
                       <div className="mt-2.5 rounded-lg border border-amber-200/80 dark:border-amber-800/50 bg-amber-50/70 dark:bg-amber-950/30 p-2 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-1.5">
                         <AlertCircle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                         <span className="text-[0.6875rem] font-medium leading-relaxed">
-                          <strong className="font-bold">조율 정보: </strong>
-                          {cleanReservationNoteText(r.note)}
+                          <strong className="font-bold">{isReview ? "확인 필요 사항:" : "고객 요청 / 특이사항:"} </strong>
+                          {extractCoreReservationNote(r.note)}
                         </span>
                       </div>
                     )}

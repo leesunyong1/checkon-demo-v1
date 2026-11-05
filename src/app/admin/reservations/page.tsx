@@ -23,6 +23,7 @@ import {
   upcomingReservations,
   getReservationTags,
   getReservationSummary,
+  extractCoreReservationNote,
   cleanReservationNoteText,
   getTagCategory,
   getTagBadgeClass,
@@ -348,15 +349,19 @@ export default function Reservations() {
                             <span>고객 카드</span>
                           </Link>
 
-                          {/* Clean Hashtags as subtle text chips */}
-                          {tags.slice(0, 3).map((t, idx) => (
-                            <span
-                              key={idx}
-                              className="text-[0.6875rem] font-medium text-zinc-600 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800/80 px-2 py-0.5 rounded-md border border-zinc-200/50 dark:border-zinc-700/50"
-                            >
-                              #{t}
-                            </span>
-                          ))}
+                          {/* Clean Core Hashtags as crisp badges */}
+                          {tags.slice(0, 3).map((t, idx) => {
+                            const category = getTagCategory(t);
+                            const badgeClass = getTagBadgeClass(category);
+                            return (
+                              <span
+                                key={idx}
+                                className={`text-[0.6875rem] font-semibold px-2 py-0.5 rounded-md border ${badgeClass}`}
+                              >
+                                #{t}
+                              </span>
+                            );
+                          })}
                         </div>
 
                         {/* Treatment summary */}
@@ -402,8 +407,8 @@ export default function Reservations() {
                     </div>
                   </div>
 
-                  {/* Bottom Callout Note (조율/확인 메모) */}
-                  {r.note && (
+                  {/* Bottom Callout Note (특이사항 / 전달사항 메모 - 핵심만 추출) */}
+                  {extractCoreReservationNote(r.note) && (
                     <div
                       className={`mt-3 flex items-start gap-2.5 rounded-xl p-2.5 sm:p-3 text-xs border ${
                         isReview
@@ -416,9 +421,9 @@ export default function Reservations() {
                       />
                       <div className="min-w-0 flex-1 leading-relaxed">
                         <strong className="font-bold mr-1.5">
-                          {isReview ? "대표님 확인 필요 메모:" : "조율 메모:"}
+                          {isReview ? "확인 필요 사항:" : "고객 요청 / 특이사항:"}
                         </strong>
-                        <span>{cleanReservationNoteText(r.note)}</span>
+                        <span>{extractCoreReservationNote(r.note)}</span>
                       </div>
                     </div>
                   )}

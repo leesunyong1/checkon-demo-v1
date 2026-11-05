@@ -40,7 +40,7 @@ import {
   type CustomerConversation,
   DEFAULT_MENU_ITEMS,
 } from "@/lib/shop-store";
-import type { Reservation, Customer } from "@/lib/demo-data";
+import { type Reservation, type Customer, getReservationTags } from "@/lib/demo-data";
 import { ChatMessage, sendBookingChatMessage } from "@/lib/gemini-booking-service";
 import type { BookingSummaryData } from "@/lib/virtual-shop-data";
 
@@ -747,16 +747,23 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
       menu: finalMenuName,
       price: finalPrice,
       status: "coordinated" as const,
-      summary: `${finalMenuName} · ${finalDuration}분 [${tierLabel} · 방문 ${visitCount}회차]`,
+      summary: `${finalMenuName}${finalDuration ? ` · ${finalDuration}분` : ""}`,
       duration: `${finalDuration}분`,
       soakOff:
         summary.addons && summary.addons.length > 0 ? summary.addons.join(", ") : "해당 없음",
-      note: `[${tierLabel} · 방문 ${visitCount}회차] 연락처: ${finalPhone}${customerMemo ? ` / 메모: ${customerMemo.trim()}` : ""}${summary.notes ? ` / ${summary.notes}` : ""}`,
-      tags: [
-        `${tierLabel}`,
-        `방문 ${visitCount}회차`,
-        ...(summary.addons && summary.addons.length > 0 ? summary.addons : []),
-      ],
+      note: (customerMemo ? customerMemo.trim() : "") || (summary.notes && !summary.notes.includes("조율 완료") ? summary.notes.trim() : ""),
+      tags: getReservationTags({
+        id: "",
+        time: finalTime,
+        date: finalDate,
+        customer: finalCustomer,
+        menu: finalMenuName,
+        price: finalPrice,
+        status: "coordinated",
+        soakOff: summary.addons?.join(", "),
+        note: customerMemo || summary.notes,
+        summary: `${finalMenuName} · ${finalDuration}분`,
+      }),
       shopSlug: shop.slug,
     };
 
@@ -1048,9 +1055,9 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                 }`}
               >
                 <Sparkles className="h-4 w-4 text-emerald-600 dark:text-emerald-400 animate-pulse" />
-                <span>실시간 파트너 조율 예약</span>
+                <span>실시간 간편 예약</span>
                 <span className="text-[0.625rem] bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 font-extrabold px-1.5 py-0.5 rounded-full">
-                  전담 파트너
+                  1:1 대화
                 </span>
               </button>
 

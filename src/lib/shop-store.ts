@@ -5,6 +5,7 @@ import {
   cleanReservationSummaryText,
   cleanReservationNoteText,
   cleanReservationTagsList,
+  getReservationTags,
   type Reservation,
   type Customer,
   type CustomerTier,
@@ -614,7 +615,10 @@ export function getCustomerBookings<T = Reservation>(): T[] {
       if (originalNote !== cleanNote) itemChanged = true;
 
       const originalTags = (item as Record<string, unknown>).tags as string[] | undefined;
-      const cleanTags = cleanReservationTagsList(originalTags);
+      let cleanTags = cleanReservationTagsList(originalTags);
+      if (cleanTags.length === 0) {
+        cleanTags = getReservationTags(item as Reservation);
+      }
       if (JSON.stringify(originalTags) !== JSON.stringify(cleanTags)) itemChanged = true;
 
       if (itemChanged) {

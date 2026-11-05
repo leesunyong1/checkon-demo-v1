@@ -622,6 +622,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
       date: finalDate.includes("10-01") ? "10.01" : "09.30",
       isoDate: finalDate.includes("10-01") ? "2026-10-01" : "2026-09-30",
       customer: finalCustomer,
+      customerPhone: finalPhone,
       menu: finalMenuName,
       price: finalPrice,
       status: "coordinated" as const,

@@ -189,6 +189,7 @@ export async function insertReservationToSupabase(
       id: res.id,
       shop_slug: shopSlug,
       customer: res.customer,
+      customer_phone: (res as any).customerPhone || (res as any).phone || null,
       date: res.date,
       time: res.time,
       iso_date: res.isoDate || null,

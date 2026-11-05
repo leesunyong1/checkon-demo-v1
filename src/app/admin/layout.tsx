@@ -25,6 +25,8 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { AdminFloatingWidget } from "@/components/admin/AdminFloatingWidget";
 import { useAuth } from "@/lib/auth-store";
 import { useShopProfile, getShopBookingUrl } from "@/lib/shop-store";
+import { subscribeRealtimeReservations, subscribeRealtimeCustomers } from "@/lib/supabase-db";
+import { playNotificationSound } from "@/lib/notification-sound";
 
 interface AdminNavItem {
   href: string;
@@ -45,10 +47,75 @@ const navItems: AdminNavItem[] = [
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [unreadBookingsCount, setUnreadBookingsCount] = useState(0);
   const { user, loading, logout, isMaster } = useAuth();
   const { shop } = useShopProfile(user?.uid);
   const router = useRouter();
   const pathname = usePathname();
+
+  // Clear unread count when visiting reservations page
+  useEffect(() => {
+    if (pathname?.startsWith("/admin/reservations")) {
+      setUnreadBookingsCount(0);
+      if (typeof document !== "undefined") {
+        document.title = "체크온 관리자";
+      }
+    }
+  }, [pathname]);
+
+  // Global Realtime Booking & Customer Notification Hub
+  useEffect(() => {
+    if (!user || !shop?.slug) return;
+
+    // 1. New reservation realtime broadcast
+    const unsubReservations = subscribeRealtimeReservations({
+      shopSlug: shop.slug,
+      onInsert: (newRes) => {
+        playNotificationSound();
+        setUnreadBookingsCount((prev) => prev + 1);
+
+        // Update document title for background tabs
+        if (typeof document !== "undefined") {
+          document.title = `(1) 🔔 새 예약 접수! | 체크온`;
+        }
+
+        // Show global toast if not on reservations page
+        if (!pathname?.startsWith("/admin/reservations")) {
+          toast.success(`🔔 새 예약 접수: ${newRes.customer} 님`, {
+            description: `${newRes.date} ${newRes.time} · ${newRes.menu} (${Number(newRes.price || 0).toLocaleString()}원)`,
+            action: {
+              label: "예약 장부 확인",
+              onClick: () => router.push("/admin/reservations"),
+            },
+            duration: 8000,
+          });
+        }
+      },
+    });
+
+    // 2. New customer realtime broadcast
+    const unsubCustomers = subscribeRealtimeCustomers({
+      shopSlug: shop.slug,
+      onUpsert: (cust) => {
+        // Show global toast if not already on customers page
+        if (!pathname?.startsWith("/admin/customers")) {
+          toast.info(`👤 고객 CRM 실시간 연동: ${cust.name} 님 (${cust.visitCount}회차)`, {
+            description: `연락처: ${cust.phone} · 시술: ${cust.recentMenus?.[0] || "예약 접수"}`,
+            action: {
+              label: "회원 관리 보기",
+              onClick: () => router.push("/admin/customers"),
+            },
+            duration: 6000,
+          });
+        }
+      },
+    });
+
+    return () => {
+      unsubReservations();
+      unsubCustomers();
+    };
+  }, [user, shop?.slug, router, pathname]);
 
   const currentNavItems: AdminNavItem[] = [
     ...navItems,
@@ -255,7 +322,11 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                   />
                   <span>{item.label}</span>
                 </div>
-                {isMasterItem && !isActive ? (
+                {item.href === "/admin/reservations" && unreadBookingsCount > 0 ? (
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-500 px-1.5 text-[0.625rem] font-bold text-white shadow-xs animate-bounce">
+                    +{unreadBookingsCount}
+                  </span>
+                ) : isMasterItem && !isActive ? (
                   <span className="text-[0.625rem] bg-amber-400/20 text-amber-300 px-1.5 py-0.5 rounded font-bold border border-amber-400/30">
                     MASTER
                   </span>

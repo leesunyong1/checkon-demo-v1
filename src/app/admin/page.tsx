@@ -30,6 +30,7 @@ import {
   getCustomerBookings,
   RESERVATIONS_EVENT,
 } from "@/lib/shop-store";
+import { fetchReservationsFromSupabase, subscribeRealtimeReservations } from "@/lib/supabase-db";
 import {
   todayReservations,
   conversations,
@@ -144,11 +145,41 @@ export default function Overview() {
     sync();
     window.addEventListener(RESERVATIONS_EVENT, sync);
     window.addEventListener("storage", sync);
+
+    // Supabase 원격 DB에서 최신 예약 목록 조회
+    if (isRegistered && shop.slug) {
+      fetchReservationsFromSupabase(shop.slug).then((remoteList) => {
+        if (remoteList.length > 0) {
+          setTodayList((prev) => {
+            const map = new Map<string, Reservation>();
+            prev.forEach((r) => map.set(r.id, r));
+            remoteList.forEach((r) => map.set(r.id, r));
+            return Array.from(map.values());
+          });
+        }
+      });
+    }
+
+    // 대시보드 실시간 예약 변경 구독 (고객 신규 예약 즉시 카운트 반영)
+    const unsubscribeRealtime = subscribeRealtimeReservations({
+      shopSlug: isRegistered ? shop.slug : undefined,
+      onInsert: (newRes) => {
+        setTodayList((prev) => [newRes, ...prev.filter((r) => r.id !== newRes.id)]);
+      },
+      onUpdate: (updatedRes) => {
+        setTodayList((prev) => prev.map((r) => (r.id === updatedRes.id ? updatedRes : r)));
+      },
+      onDelete: (deletedId) => {
+        setTodayList((prev) => prev.filter((r) => r.id !== deletedId));
+      },
+    });
+
     return () => {
       window.removeEventListener(RESERVATIONS_EVENT, sync);
       window.removeEventListener("storage", sync);
+      unsubscribeRealtime();
     };
-  }, [isRegistered]);
+  }, [isRegistered, shop.slug]);
 
   const greeting = getDynamicGreeting(shop.name, isRegistered);
 

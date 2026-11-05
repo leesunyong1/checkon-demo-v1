@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/StatusPill";
 import { conversations as dummyConversations, conversationStages } from "@/lib/demo-data";
@@ -10,6 +10,7 @@ import {
   getCustomerConversations,
   saveCustomerConversation,
   updateCustomerConversationStatus,
+  deleteCustomerConversation,
   CONVERSATIONS_EVENT,
   type CustomerConversation,
   getShopBookingUrl,
@@ -27,6 +28,9 @@ import {
   ExternalLink,
   User,
   Tag,
+  Search,
+  Trash2,
+  X,
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -39,6 +43,7 @@ export default function Conversations() {
 
   const [customerConvs, setCustomerConvs] = useState<CustomerConversation[]>([]);
   const [activeId, setActiveId] = useState<string>("");
+  const [searchQuery, setSearchQuery] = useState("");
   const [showDemoPreview, setShowDemoPreview] = useState(false);
   const [replyText, setReplyText] = useState("");
   const [linkCopied, setLinkCopied] = useState(false);
@@ -89,6 +94,9 @@ export default function Conversations() {
         });
         toast.info(`💬 고객 실시간 대화 수신: ${conv.customer} 님`);
       },
+      onDelete: (deletedId) => {
+        setCustomerConvs((prev) => prev.filter((c) => c.id !== deletedId));
+      },
     });
 
     return () => {
@@ -105,13 +113,65 @@ export default function Conversations() {
     setTimeout(() => setLinkCopied(false), 2000);
   };
 
+  // Delete conversation handler
+  const handleDeleteConversation = (id: string, name?: string) => {
+    if (!id) return;
+    const confirmed = window.confirm(
+      `'${name || "고객"}' 님과의 대화 내역을 정말 삭제하시겠습니까?\n삭제된 대화는 복구할 수 없습니다.`,
+    );
+    if (!confirmed) return;
+
+    deleteCustomerConversation(id);
+    setCustomerConvs((prev) => prev.filter((c) => c.id !== id));
+    if (activeId === id) {
+      const remaining = customerConvs.filter((c) => c.id !== id);
+      setActiveId(remaining.length > 0 ? remaining[0].id : "");
+    }
+    toast.success("고객 대화가 삭제되었습니다.");
+  };
+
+  // Search filtering
+  const filteredCustomerConvs = useMemo(() => {
+    if (!searchQuery.trim()) return customerConvs;
+    const q = searchQuery.trim().toLowerCase();
+    const queryDigits = q.replace(/[^0-9]/g, "");
+
+    return customerConvs.filter((c) => {
+      const nameMatch = c.customer?.toLowerCase().includes(q);
+      const phoneDigits = (c.customerPhone || "").replace(/[^0-9]/g, "");
+      const phoneMatch = queryDigits ? phoneDigits.includes(queryDigits) : false;
+      const lastMsgMatch = c.lastMessage?.toLowerCase().includes(q);
+      const anyMsgMatch = c.messages?.some((m) => m.content?.toLowerCase().includes(q));
+      const menuMatch = c.summary?.menuName?.toLowerCase().includes(q);
+      return nameMatch || phoneMatch || lastMsgMatch || anyMsgMatch || menuMatch;
+    });
+  }, [customerConvs, searchQuery]);
+
+  const filteredDummyConvs = useMemo(() => {
+    if (!searchQuery.trim()) return dummyConversations;
+    const q = searchQuery.trim().toLowerCase();
+
+    return dummyConversations.filter((c) => {
+      const nameMatch = c.customer?.toLowerCase().includes(q);
+      const previewMatch = c.preview?.toLowerCase().includes(q);
+      const anyMsgMatch = c.messages?.some((m) => m.text?.toLowerCase().includes(q));
+      return nameMatch || previewMatch || anyMsgMatch;
+    });
+  }, [searchQuery]);
+
   // Decide conversations list based on registered status and availability
   const hasRealConvs = isRegistered && customerConvs.length > 0;
   const isUsingReal = hasRealConvs && !showDemoPreview;
 
   // Selected conversation
-  const activeCustom = customerConvs.find((c) => c.id === activeId) ?? customerConvs[0];
-  const activeDummy = dummyConversations.find((c) => c.id === activeId) ?? dummyConversations[0];
+  const activeCustom =
+    customerConvs.find((c) => c.id === activeId) ??
+    filteredCustomerConvs[0] ??
+    customerConvs[0];
+  const activeDummy =
+    dummyConversations.find((c) => c.id === activeId) ??
+    filteredDummyConvs[0] ??
+    dummyConversations[0];
 
   // Send admin reply
   const handleSendReply = (e: React.FormEvent) => {
@@ -253,7 +313,7 @@ export default function Conversations() {
 
       <div className="grid min-w-0 gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
         {/* Left: Conversation List */}
-        <div className="rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden shadow-2xs">
+        <div className="rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden shadow-2xs flex flex-col">
           <div className="border-b border-[#E5E7EB] dark:border-zinc-800 px-5 py-3.5 bg-zinc-50/50 dark:bg-zinc-950/40 flex items-center justify-between">
             <span className="text-xs font-bold text-[#374151] dark:text-zinc-300">
               {isUsingReal ? `접수된 대화 (${customerConvs.length})` : "예시 대화 목록"}
@@ -263,10 +323,63 @@ export default function Conversations() {
             </span>
           </div>
 
-          <ul className="divide-y divide-[#F3F4F6] dark:divide-zinc-800 max-h-[600px] overflow-y-auto">
-            {isUsingReal
-              ? customerConvs.map((c) => (
-                  <li key={c.id}>
+          {/* Search Input Box */}
+          <div className="p-3 border-b border-[#E5E7EB] dark:border-zinc-800 bg-zinc-50/30 dark:bg-zinc-950/40">
+            <div className="relative flex items-center">
+              <Search className="absolute left-3 h-3.5 w-3.5 text-zinc-400 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="고객명, 연락처, 대화 내용 검색..."
+                className="w-full h-9 pl-8.5 pr-8 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800/80 text-xs text-foreground placeholder:text-zinc-400 focus:outline-none focus:border-emerald-500 transition-colors"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="absolute right-2.5 p-0.5 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-700 text-zinc-400 hover:text-zinc-600 transition-colors cursor-pointer"
+                  title="검색어 지우기"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+            {searchQuery && (
+              <div className="flex items-center justify-between text-[0.6875rem] text-zinc-500 pt-1.5 px-1">
+                <span>
+                  검색 결과: <strong>{(isUsingReal ? filteredCustomerConvs : filteredDummyConvs).length}건</strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+                >
+                  초기화
+                </button>
+              </div>
+            )}
+          </div>
+
+          <ul className="divide-y divide-[#F3F4F6] dark:divide-zinc-800 max-h-[600px] overflow-y-auto flex-1">
+            {isUsingReal ? (
+              filteredCustomerConvs.length === 0 ? (
+                <li className="p-8 text-center text-xs text-zinc-400 space-y-2">
+                  <Search className="h-6 w-6 mx-auto text-zinc-300 dark:text-zinc-600" />
+                  <p className="font-semibold text-zinc-600 dark:text-zinc-300">
+                    &apos;{searchQuery}&apos; 검색 결과가 없습니다
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="text-emerald-600 dark:text-emerald-400 font-bold hover:underline cursor-pointer"
+                  >
+                    전체 대화 보기
+                  </button>
+                </li>
+              ) : (
+                filteredCustomerConvs.map((c) => (
+                  <li key={c.id} className="group relative">
                     <button
                       type="button"
                       onClick={() => setActiveId(c.id)}
@@ -281,9 +394,22 @@ export default function Conversations() {
                           <User className="h-3.5 w-3.5 text-emerald-600" />
                           {c.customer}
                         </span>
-                        <span className="text-[0.6875rem] text-[#9CA3AF] dark:text-zinc-500 font-mono">
-                          {c.timestamp}
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[0.6875rem] text-[#9CA3AF] dark:text-zinc-500 font-mono">
+                            {c.timestamp}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeleteConversation(c.id, c.customer);
+                            }}
+                            className="opacity-0 group-hover:opacity-100 p-1 rounded-md text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-all cursor-pointer"
+                            title="이 대화 삭제"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
                       </div>
                       <p className="mt-1.5 truncate text-xs text-[#4B5563] dark:text-zinc-300 font-medium">
                         {c.lastMessage}
@@ -299,34 +425,51 @@ export default function Conversations() {
                     </button>
                   </li>
                 ))
-              : dummyConversations.map((c) => (
-                  <li key={c.id}>
-                    <button
-                      type="button"
-                      onClick={() => setActiveId(c.id)}
-                      className={`block w-full p-4 text-left transition-colors cursor-pointer ${
-                        c.id === (activeDummy?.id || activeId)
-                          ? "bg-zinc-50 dark:bg-zinc-800/70 border-l-3 border-[#10B981]"
-                          : "hover:bg-zinc-50/50 dark:hover:bg-zinc-800/40"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="text-sm font-bold text-[#111111] dark:text-zinc-100">
-                          {c.customer}
-                        </span>
-                        <span className="text-xs text-[#9CA3AF] dark:text-zinc-500 tabular-nums">
-                          {c.updatedAt}
-                        </span>
-                      </div>
-                      <p className="mt-1.5 truncate text-xs text-[#4B5563] dark:text-zinc-400">
-                        {c.preview}
-                      </p>
-                      <div className="mt-2.5">
-                        <StatusPill status={c.status} />
-                      </div>
-                    </button>
-                  </li>
-                ))}
+              )
+            ) : filteredDummyConvs.length === 0 ? (
+              <li className="p-8 text-center text-xs text-zinc-400 space-y-2">
+                <Search className="h-6 w-6 mx-auto text-zinc-300 dark:text-zinc-600" />
+                <p className="font-semibold text-zinc-600 dark:text-zinc-300">
+                  &apos;{searchQuery}&apos; 검색 결과가 없습니다
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="text-emerald-600 dark:text-emerald-400 font-bold hover:underline cursor-pointer"
+                >
+                  전체 대화 보기
+                </button>
+              </li>
+            ) : (
+              filteredDummyConvs.map((c) => (
+                <li key={c.id}>
+                  <button
+                    type="button"
+                    onClick={() => setActiveId(c.id)}
+                    className={`block w-full p-4 text-left transition-colors cursor-pointer ${
+                      c.id === (activeDummy?.id || activeId)
+                        ? "bg-zinc-50 dark:bg-zinc-800/70 border-l-3 border-[#10B981]"
+                        : "hover:bg-zinc-50/50 dark:hover:bg-zinc-800/40"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-sm font-bold text-[#111111] dark:text-zinc-100">
+                        {c.customer}
+                      </span>
+                      <span className="text-xs text-[#9CA3AF] dark:text-zinc-500 tabular-nums">
+                        {c.updatedAt}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 truncate text-xs text-[#4B5563] dark:text-zinc-400">
+                      {c.preview}
+                    </p>
+                    <div className="mt-2.5">
+                      <StatusPill status={c.status} />
+                    </div>
+                  </button>
+                </li>
+              ))
+            )}
           </ul>
         </div>
 
@@ -364,7 +507,7 @@ export default function Conversations() {
                     }
                   />
                   {isUsingReal && activeCustom && (
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1.5">
                       {activeCustom.status !== "done" && (
                         <button
                           type="button"
@@ -374,6 +517,15 @@ export default function Conversations() {
                           완료 처리 ✓
                         </button>
                       )}
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteConversation(activeCustom.id, activeCustom.customer)}
+                        className="inline-flex items-center gap-1 text-[0.6875rem] font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 px-2.5 py-1 rounded-lg hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors cursor-pointer"
+                        title="이 고객과의 대화 내역 영구 삭제"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        <span>대화 삭제</span>
+                      </button>
                     </div>
                   )}
                 </div>

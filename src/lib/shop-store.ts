@@ -6,6 +6,7 @@ import {
   insertReservationToSupabase,
   updateReservationInSupabase,
   upsertConversationToSupabase,
+  deleteConversationFromSupabase,
   upsertShopToSupabase,
   fetchShopBySlugFromSupabase,
   fetchShopByOwnerFromSupabase,
@@ -689,6 +690,25 @@ export function updateCustomerConversationStatus(
     }
   } catch (e) {
     console.error("Failed to update conversation status", e);
+  }
+}
+
+/**
+ * 고객 대화 삭제 (로컬스토리지 및 Supabase DB 동시 반영)
+ */
+export function deleteCustomerConversation(id: string) {
+  if (typeof window === "undefined" || !id) return;
+  try {
+    const raw = localStorage.getItem(CONVERSATIONS_KEY);
+    const list: CustomerConversation[] = raw ? JSON.parse(raw) : [];
+    const filtered = list.filter((c) => c.id !== id);
+    localStorage.setItem(CONVERSATIONS_KEY, JSON.stringify(filtered));
+    window.dispatchEvent(new Event(CONVERSATIONS_EVENT));
+
+    // Asynchronously delete from Supabase DB
+    deleteConversationFromSupabase(id).catch(() => {});
+  } catch (e) {
+    console.error("Failed to delete customer conversation", e);
   }
 }
 

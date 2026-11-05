@@ -23,6 +23,9 @@ export type Reservation = {
   date: string;
   isoDate?: string;
   customer: string;
+  customerPhone?: string;
+  customerTier?: CustomerTier;
+  customerVisitCount?: number;
   menu: string;
   price: number;
   status: ReservationStatus;

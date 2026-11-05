@@ -677,12 +677,41 @@ export function ReservationCalendar({
                   >
                     {/* Time, Customer Name & Status */}
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <span className="inline-flex items-center gap-1 text-xs font-bold tabular-nums text-foreground">
                           <Clock className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                           {r.time}
                         </span>
                         <span className="text-sm font-bold text-foreground">{r.customer}</span>
+                        <span
+                          className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.2 text-[0.625rem] font-bold border ${
+                            (r.customerTier || "new") === "vip"
+                              ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800"
+                              : (r.customerTier || "new") === "regular"
+                                ? "bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800"
+                                : (r.customerTier || "new") === "warning"
+                                  ? "bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800"
+                                  : (r.customerTier || "new") === "blacklisted"
+                                    ? "bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-800"
+                                    : "bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800"
+                          }`}
+                        >
+                          {(r.customerTier || "new") === "vip"
+                            ? "VIP"
+                            : (r.customerTier || "new") === "regular"
+                              ? "단골"
+                              : (r.customerTier || "new") === "warning"
+                                ? "주의"
+                                : (r.customerTier || "new") === "blacklisted"
+                                  ? "블랙"
+                                  : "신규"}
+                          <span>· {r.customerVisitCount || 1}회</span>
+                        </span>
+                        {r.customerPhone && (
+                          <span className="text-[0.6875rem] font-mono text-zinc-400">
+                            {r.customerPhone}
+                          </span>
+                        )}
                       </div>
                       <StatusPill status={r.status} />
                     </div>

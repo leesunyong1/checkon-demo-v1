@@ -107,8 +107,20 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
       // 4. Show global toast if not on reservations page
       if (!pathnameRef.current?.startsWith("/admin/reservations")) {
-        toast.success(`🔔 새 예약 접수: ${newRes.customer} 님`, {
-          description: `${newRes.date} ${newRes.time} · ${newRes.menu} (${Number(newRes.price || 0).toLocaleString()}원)`,
+        const tierBadge =
+          newRes.customerTier === "vip"
+            ? "[⭐ VIP]"
+            : newRes.customerTier === "regular"
+              ? "[단골]"
+              : newRes.customerTier === "warning"
+                ? "[⚠️ 주의]"
+                : newRes.customerTier === "blacklisted"
+                  ? "[🚨 블랙]"
+                  : "[신규]";
+        const visitLabel = `방문 ${newRes.customerVisitCount || 1}회차`;
+
+        toast.success(`🔔 새 예약 접수: ${newRes.customer} 님 ${tierBadge}`, {
+          description: `${visitLabel} · ${newRes.date} ${newRes.time} · ${newRes.menu} (${Number(newRes.price || 0).toLocaleString()}원)`,
           action: {
             label: "예약 장부 확인",
             onClick: () => router.push("/admin/reservations"),

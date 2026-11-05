@@ -40,7 +40,7 @@ import {
   type CustomerConversation,
   DEFAULT_MENU_ITEMS,
 } from "@/lib/shop-store";
-import type { Reservation } from "@/lib/demo-data";
+import type { Reservation, Customer } from "@/lib/demo-data";
 import { ChatMessage, sendBookingChatMessage } from "@/lib/gemini-booking-service";
 import type { BookingSummaryData } from "@/lib/virtual-shop-data";
 
@@ -596,7 +596,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
   };
 
   // Submit Final Reservation
-  const handleConfirmReservation = (e: React.FormEvent) => {
+  const handleConfirmReservation = async (e: React.FormEvent) => {
     e.preventDefault();
     const finalCustomer = (customerName || summary.customerName || "").trim();
     const finalPhone = (customerPhone || summary.customerPhone || "").trim();
@@ -616,6 +616,34 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
     const finalTime = selectedTime || summary.time || "14:00";
     const finalDate = selectedDate || summary.date || "2026-09-30 (화)";
 
+    // 1. CRM 회원 관리 연동: 기존 회원이면 누적 방문 횟수 및 단골/VIP 등급 승급, 신규 회원이면 자동 신규 등록
+    let crmCust: Customer | null = null;
+    try {
+      crmCust = await recordCustomerBookingCRM({
+        shopSlug: shop.slug,
+        name: finalCustomer,
+        phone: finalPhone,
+        menuName: finalMenuName,
+        price: finalPrice,
+        date: finalDate.includes("10-01") ? "2026-10-01" : "2026-09-30",
+      });
+    } catch (err) {
+      console.warn("Failed to auto-record customer CRM:", err);
+    }
+
+    const tier = crmCust?.tier || "new";
+    const visitCount = crmCust?.visitCount || 1;
+    const tierLabel =
+      tier === "vip"
+        ? "단골 VIP"
+        : tier === "regular"
+          ? "단골"
+          : tier === "warning"
+            ? "주의 고객"
+            : tier === "blacklisted"
+              ? "블랙리스트"
+              : "신규";
+
     const newRes = {
       id: `res-${Date.now()}`,
       time: finalTime,
@@ -623,15 +651,23 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
       isoDate: finalDate.includes("10-01") ? "2026-10-01" : "2026-09-30",
       customer: finalCustomer,
       customerPhone: finalPhone,
+      customerTier: tier,
+      customerVisitCount: visitCount,
       menu: finalMenuName,
       price: finalPrice,
       status: "coordinated" as const,
-      summary: `${finalMenuName} · ${finalDuration}분 (${bookingMode === "calendar" ? "캘린더 직접 예약" : "파트너 조율 예약"})`,
+      summary: `${finalMenuName} · ${finalDuration}분 (${bookingMode === "calendar" ? "캘린더 직접 예약" : "파트너 조율 예약"}) [${tierLabel} · 방문 ${visitCount}회차]`,
       duration: `${finalDuration}분`,
       soakOff:
         summary.addons && summary.addons.length > 0 ? summary.addons.join(", ") : "해당 없음",
-      note: `고객 연락처: ${finalPhone} ${customerMemo ? `/ 메모: ${customerMemo.trim()}` : ""} ${summary.notes ? `[파트너 조율: ${summary.notes}]` : ""}`,
-      tags: ["고객예약", bookingMode === "calendar" ? "캘린더예약" : "파트너조율", "온라인접수"],
+      note: `[${tierLabel} · 방문 ${visitCount}회차] 고객 연락처: ${finalPhone} ${customerMemo ? `/ 메모: ${customerMemo.trim()}` : ""} ${summary.notes ? `[파트너 조율: ${summary.notes}]` : ""}`,
+      tags: [
+        "고객예약",
+        `${tierLabel}`,
+        `방문${visitCount}회차`,
+        bookingMode === "calendar" ? "캘린더예약" : "파트너조율",
+        "온라인접수",
+      ],
       shopSlug: shop.slug,
     };
 
@@ -671,22 +707,6 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
         notes: `연락처: ${finalPhone} ${customerMemo ? `/ 메모: ${customerMemo}` : ""}`,
       },
     });
-
-    // Save to customer CRM automatically
-    recordCustomerBookingCRM({
-      shopSlug: shop.slug,
-      name: finalCustomer,
-      phone: finalPhone,
-      menuName: finalMenuName,
-      price: finalPrice,
-      date: newRes.isoDate || newRes.date,
-    })
-      .then((crmCust) => {
-        console.log("Customer booking CRM synced successfully:", crmCust.name, crmCust.phone);
-      })
-      .catch((err) => {
-        console.warn("Failed to auto-record customer CRM:", err);
-      });
 
     setConfirmedReservation(newRes);
     setBookingConfirmed(true);

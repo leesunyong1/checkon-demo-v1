@@ -141,12 +141,44 @@ export async function upsertShopToSupabase(shop: ShopProfile, ownerUid?: string)
  */
 
 export function mapRowToReservation(row: Record<string, unknown>): Reservation {
+  const tags = Array.isArray(row["tags"]) ? (row["tags"] as string[]) : [];
+  const note = row["note"] ? String(row["note"]) : "";
+  const summary = row["summary"] ? String(row["summary"]) : "";
+
+  // Extract customer tier from tags, note, or summary
+  let customerTier: CustomerTier = "new";
+  if (tags.some((t) => t.includes("VIP")) || note.includes("VIP") || summary.includes("VIP")) {
+    customerTier = "vip";
+  } else if (
+    tags.some((t) => t.includes("단골") || t.includes("regular")) ||
+    note.includes("단골") ||
+    summary.includes("단골")
+  ) {
+    customerTier = "regular";
+  } else if (tags.some((t) => t.includes("주의")) || note.includes("주의")) {
+    customerTier = "warning";
+  } else if (tags.some((t) => t.includes("블랙리스트")) || note.includes("블랙리스트")) {
+    customerTier = "blacklisted";
+  } else {
+    customerTier = "new";
+  }
+
+  // Extract visit count if available (e.g. "방문2회차", "방문 1회차")
+  let customerVisitCount = 1;
+  const visitMatch = (tags.join(" ") + " " + note + " " + summary).match(/방문\s*(\d+)회/);
+  if (visitMatch && visitMatch[1]) {
+    customerVisitCount = Number(visitMatch[1]);
+  }
+
   return {
     id: String(row["id"]),
     time: String(row["time"]),
     date: String(row["date"]),
     isoDate: row["iso_date"] ? String(row["iso_date"]) : undefined,
     customer: String(row["customer"]),
+    customerPhone: row["customer_phone"] ? String(row["customer_phone"]) : undefined,
+    customerTier,
+    customerVisitCount,
     menu: String(row["menu"]),
     price: Number(row["price"]) || 0,
     status: (row["status"] as ReservationStatus) || "owner-review",
@@ -154,7 +186,8 @@ export function mapRowToReservation(row: Record<string, unknown>): Reservation {
     duration: row["duration"] ? String(row["duration"]) : undefined,
     soakOff: row["soak_off"] ? String(row["soak_off"]) : undefined,
     note: row["note"] ? String(row["note"]) : undefined,
-    tags: Array.isArray(row["tags"]) ? (row["tags"] as string[]) : [],
+    tags,
+    shopSlug: row["shop_slug"] ? String(row["shop_slug"]) : undefined,
   };
 }
 
@@ -382,12 +415,29 @@ export async function upsertConversationToSupabase(conv: CustomerConversation): 
   }
 }
 
+export async function deleteConversationFromSupabase(id: string): Promise<boolean> {
+  if (!isSupabaseConfigured || !id) return false;
+  try {
+    const client = supabase as any;
+    const { error } = await client.from("conversations").delete().eq("id", id);
+    if (error) {
+      console.warn("Supabase deleteConversation notice:", error.message);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.warn("Failed to delete conversation from Supabase:", err);
+    return false;
+  }
+}
+
 /**
  * 실시간 대화 변경 구독 (고객-원장님 채팅 실시간 웹소켓)
  */
 export function subscribeRealtimeConversations(params: {
   shopSlug?: string;
   onUpsert: (conv: CustomerConversation) => void;
+  onDelete?: (id: string) => void;
 }): () => void {
   if (!isSupabaseConfigured) return () => {};
 
@@ -407,6 +457,9 @@ export function subscribeRealtimeConversations(params: {
           const rowSlug = String(row["shop_slug"] || "");
           if (!isSlugMatch(params.shopSlug, rowSlug)) return;
           params.onUpsert(mapRowToConversation(row));
+        } else if (payload.eventType === "DELETE" && params.onDelete) {
+          const old = payload.old as { id?: string };
+          if (old?.id) params.onDelete(old.id);
         }
       },
     )

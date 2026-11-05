@@ -574,6 +574,41 @@ export default function Overview() {
                           <span className="text-base font-extrabold text-foreground">
                             {r.customer} 님
                           </span>
+
+                          {/* Customer CRM Tier & Visit Count Badge */}
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[0.6875rem] font-bold border ${
+                              (r.customerTier || "new") === "vip"
+                                ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800"
+                                : (r.customerTier || "new") === "regular"
+                                  ? "bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800"
+                                  : (r.customerTier || "new") === "warning"
+                                    ? "bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800"
+                                    : (r.customerTier || "new") === "blacklisted"
+                                      ? "bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-800"
+                                      : "bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800"
+                            }`}
+                          >
+                            {(r.customerTier || "new") === "vip"
+                              ? "⭐ 단골 VIP"
+                              : (r.customerTier || "new") === "regular"
+                                ? "단골"
+                                : (r.customerTier || "new") === "warning"
+                                  ? "⚠️ 주의 고객"
+                                  : (r.customerTier || "new") === "blacklisted"
+                                    ? "🚨 블랙리스트"
+                                    : "신규 (NEW)"}
+                            <span className="opacity-75 font-normal">
+                              · 방문 {r.customerVisitCount || 1}회차
+                            </span>
+                          </span>
+
+                          {r.customerPhone && (
+                            <span className="text-xs font-mono text-zinc-500 dark:text-zinc-400 bg-zinc-50 dark:bg-zinc-800 px-1.5 py-0.5 rounded border border-zinc-200/60 dark:border-zinc-700/60">
+                              {r.customerPhone}
+                            </span>
+                          )}
+
                           <Link
                             href={`/admin/customers?search=${encodeURIComponent(r.customer)}`}
                             className="inline-flex items-center gap-1 text-[0.6875rem] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors"

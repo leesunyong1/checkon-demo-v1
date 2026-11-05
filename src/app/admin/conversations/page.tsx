@@ -500,10 +500,17 @@ function ConversationsContent() {
               ) : (
                 filteredCustomerConvs.map((c) => (
                   <li key={c.id} className="group relative">
-                    <button
-                      type="button"
+                    <div
+                      role="button"
+                      tabIndex={0}
                       onClick={() => setActiveId(c.id)}
-                      className={`block w-full p-4 text-left transition-colors cursor-pointer ${
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setActiveId(c.id);
+                        }
+                      }}
+                      className={`block w-full p-4 text-left transition-colors cursor-pointer select-none ${
                         c.id === (activeCustom?.id || activeId)
                           ? "bg-zinc-50 dark:bg-zinc-800/70 border-l-3 border-[#10B981]"
                           : "hover:bg-zinc-50/50 dark:hover:bg-zinc-800/40"
@@ -542,7 +549,7 @@ function ConversationsContent() {
                           </span>
                         )}
                       </div>
-                    </button>
+                    </div>
                   </li>
                 ))
               )

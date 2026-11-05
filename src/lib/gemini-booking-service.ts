@@ -32,6 +32,10 @@ export interface SendChatInput {
     closedDays?: string[];
     bufferTimeEnabled?: boolean;
     bufferTimeMinutes?: number;
+    hasEvent?: boolean;
+    eventBadge?: string;
+    eventTitle?: string;
+    eventDescription?: string;
     depositSettings?: {
       enabled: boolean;
       amount: string;
@@ -88,6 +92,11 @@ export function buildSystemPrompt(shopInfo?: SendChatInput["shopInfo"]): string 
     ? `- 노쇼 방지 예약금: ${shopInfo.depositSettings.amount}원 (대상: ${shopInfo.depositSettings.target || "신규 고객"})\n- 입금 계좌: ${shopInfo.depositSettings.account}\n- 안내 및 환불 규정: ${shopInfo.depositSettings.message || "예약 24시간 전 취소 시 100% 환불"}`
     : "별도 사전 예약금 없이 현장 결제로 진행됩니다.";
 
+  const hasEvent = shopInfo?.hasEvent !== false && Boolean(shopInfo?.eventTitle);
+  const eventStr = hasEvent
+    ? `- 혜택 분류: [${shopInfo?.eventBadge || "이달의 스페셜 혜택"}]\n- 이벤트 제목: ${shopInfo?.eventTitle}\n- 혜택 상세 및 적용 조건: ${shopInfo?.eventDescription || "체크온 예약 고객 대상 즉시 적용"}\n- 안내 및 적용 지침: 고객이 이벤트, 프로모션, 할인, 혜택을 묻거나 예약을 진행할 때, 위 공식 이벤트 내용을 정확히 안내하고 해당 혜택을 예약에 자동 적용해 드리겠다고 확답하세요. 매장에서 이벤트 내용이 변경되면 본 지침에 실시간으로 반영되므로 항상 위 최신 이벤트 내용만을 기준으로 응대하세요.`
+    : `- 현재 매장에서 별도로 진행 중인 공식 특별 할인 이벤트는 없습니다. 기본 공식 메뉴판의 투명한 정찰제 가격으로 친절히 안내하세요.`;
+
   return `당신은 '체크온(CheckOn)'의 예약 전담 파트너입니다. 고객 응대 시 'AI'라는 단어 대신 '체크온' 또는 '예약 전담 파트너'라고 소개하며, 친절하고 프로페셔널한 매장 파트너로서 응대하세요.
 현재 고객을 응대하고 있는 매장은 [${shopName}]입니다.
 
@@ -98,6 +107,9 @@ export function buildSystemPrompt(shopInfo?: SendChatInput["shopInfo"]): string 
 - 휴게/소독 시간 (예약 불가): ${shopBreakTime}
 - 정기 휴무: ${shopClosed}
 - 매장 안내: ${virtualShopInfo.notice}
+
+[매장 공식 실시간 이벤트 및 프로모션 안내 (변동 시 실시간 자동 반영)]
+${eventStr}
 
 [노쇼 방지 예약금 및 결제 안내]
 ${depositStr}
@@ -269,15 +281,24 @@ export function getDeterministicBookingFallback(
     };
   }
 
-  // 1-1. 이벤트, 할인, 프로모션 문의 (체크온이 매장 정보를 토대로 전담 응대)
+  // 1-1. 이벤트, 할인, 프로모션 문의 (매장 실시간 이벤트 변동 로직 완벽 반영)
   if (q.includes("이벤트") || q.includes("할인") || q.includes("혜택") || q.includes("프로모션")) {
+    const hasShopEvent = shopInfo?.hasEvent !== false && Boolean(shopInfo?.eventTitle);
+    const eventBadge = shopInfo?.eventBadge || "이달의 스페셜 혜택";
+    const eventTitle = shopInfo?.eventTitle || "✨ 첫 방문 10,000원 즉시 할인 & 영양 오일 증정";
+    const eventDesc =
+      shopInfo?.eventDescription ||
+      "체크온 링크로 첫 예약 시 전 시술 10,000원 즉시 할인과 함께 프리미엄 영양 오일을 무료로 증정해 드립니다.";
+
     return {
       success: true,
-      message: `현재 [${shopName}]에서는 네이버 영수증 리뷰 작성 시 5,000원 즉시 할인 및 첫 방문 고객 젤 영양 케어 무료 서비스 이벤트를 진행 중입니다 ✨\n\n현재 예약 가능한 실시간 시간대입니다:\n• 오늘: ${todaySlots.join(", ")}\n• 내일: ${tomorrowSlots.join(", ")}\n\n원하시는 시술과 시간대를 선택해 주시면 혜택을 함께 적용해 드릴게요!`,
+      message: hasShopEvent
+        ? `현재 [${shopName}]에서 진행 중인 [${eventBadge}] 안내입니다 🎁\n\n**${eventTitle}**\n${eventDesc}\n\n현재 예약 가능한 실시간 시간대입니다:\n• 오늘: ${todaySlots.join(", ")}\n• 내일: ${tomorrowSlots.join(", ")}\n\n원하시는 시술과 시간대를 선택해 주시면 위 이벤트 혜택을 즉시 적용하여 예약을 도와드릴게요!`
+        : `현재 [${shopName}]에서는 별도의 특별 할인 이벤트가 진행되지 않고 있으며, 최고급 정품 제품과 꼼꼼한 1:1 전담 시술로 정직한 정찰제 가격표대로 운영되고 있습니다 😊\n\n현재 예약 가능한 실시간 시간대입니다:\n• 오늘: ${todaySlots.join(", ")}\n• 내일: ${tomorrowSlots.join(", ")}\n\n원하시는 시술과 시간대를 선택해 주시면 정성을 다해 준비해 드릴게요!`,
       summary: {
         ...currentSummary,
         isComplete: false,
-        notes: "이벤트/할인 혜택 안내 완료, 시간 선택 대기",
+        notes: hasShopEvent ? `이벤트 혜택 안내 (${eventTitle})` : "정찰제 공식 가격 안내",
       },
     };
   }

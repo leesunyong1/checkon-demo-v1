@@ -270,24 +270,36 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
     scrollToChatBottom();
   }, [messages.length, isLoading, scrollToChatBottom]);
 
-  // Sync initial greeting message when shop name or available slots are loaded/updated
+  // Sync initial greeting message when shop name, events or available slots are loaded/updated
   useEffect(() => {
     if (shop?.name) {
       const todayList = todayAvailableSlots.join(", ");
       const tomorrowList = tomorrowAvailableSlots.join(", ");
+      const eventNotice =
+        shop.hasEvent !== false && shop.eventTitle
+          ? `\n\n🎁 [${shop.eventBadge || "이달의 혜택"}] ${shop.eventTitle} 진행 중!`
+          : "";
+
       setMessages((prev) => {
         if (prev.length === 1 && (prev[0].id === "partner-init" || prev[0].id === "ai-init")) {
           return [
             {
               ...prev[0],
-              content: `안녕하세요! '${shop.name}' 예약 전담 파트너 체크온입니다 😊\n\n현재 예약 가능한 실시간 시간대입니다:\n• 오늘(9/30 화): ${todayList}\n• 내일(10/1 수): ${tomorrowList}\n\n원하시는 시술 메뉴와 시간대를 선택해 주시면 체크온이 빠르게 예약을 도와드리겠습니다 ✨`,
+              content: `안녕하세요! '${shop.name}' 예약 전담 파트너 체크온입니다 😊\n\n현재 예약 가능한 실시간 시간대입니다:\n• 오늘(9/30 화): ${todayList}\n• 내일(10/1 수): ${tomorrowList}${eventNotice}\n\n원하시는 시술 메뉴와 시간대를 선택해 주시면 체크온이 빠르게 예약을 도와드리겠습니다 ✨`,
             },
           ];
         }
         return prev;
       });
     }
-  }, [shop?.name, todayAvailableSlots, tomorrowAvailableSlots]);
+  }, [
+    shop?.name,
+    shop?.hasEvent,
+    shop?.eventBadge,
+    shop?.eventTitle,
+    todayAvailableSlots,
+    tomorrowAvailableSlots,
+  ]);
 
   // Sync menu when shop profile loads
   useEffect(() => {
@@ -539,6 +551,10 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
             closedDays: shop.closedDays,
             bufferTimeEnabled: shop.bufferTimeEnabled,
             bufferTimeMinutes: shop.bufferTimeMinutes,
+            hasEvent: shop.hasEvent,
+            eventBadge: shop.eventBadge,
+            eventTitle: shop.eventTitle,
+            eventDescription: shop.eventDescription,
             depositSettings: {
               enabled: depositSettings.enabled,
               amount: depositSettings.amount,
@@ -711,11 +727,15 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
   const handleResetChat = () => {
     const todayList = todayAvailableSlots.join(", ");
     const tomorrowList = tomorrowAvailableSlots.join(", ");
+    const eventNotice =
+      shop.hasEvent !== false && shop.eventTitle
+        ? `\n\n🎁 [${shop.eventBadge || "이달의 혜택"}] ${shop.eventTitle} 진행 중!`
+        : "";
     setMessages([
       {
         id: `partner-init-${Date.now()}`,
         role: "assistant",
-        content: `안녕하세요! '${shop.name}' 예약 전담 파트너 체크온입니다 😊\n\n현재 예약 가능한 실시간 시간대입니다:\n• 오늘(9/30 화): ${todayList}\n• 내일(10/1 수): ${tomorrowList}\n\n원하시는 시술 메뉴와 시간대를 선택해 주시면 빠르게 예약을 도와드리겠습니다 ✨`,
+        content: `안녕하세요! '${shop.name}' 예약 전담 파트너 체크온입니다 😊\n\n현재 예약 가능한 실시간 시간대입니다:\n• 오늘(9/30 화): ${todayList}\n• 내일(10/1 수): ${tomorrowList}${eventNotice}\n\n원하시는 시술 메뉴와 시간대를 선택해 주시면 빠르게 예약을 도와드리겠습니다 ✨`,
         timestamp: "방금 전",
       },
     ]);

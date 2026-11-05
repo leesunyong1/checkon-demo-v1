@@ -98,17 +98,15 @@ export const virtualAddonOptions: AddonOption[] = [
   },
 ];
 
-// 가상 이미 예약된 스케줄 (오늘 / 내일)
+// 가상 이미 예약된 스케줄 (오늘 / 내일) - 현실적인 1인샵 예약 현황
 export const virtualBookedSlots = {
   today: [
-    { start: "11:00", end: "12:00", customer: "김*진", menu: "기본 젤네일" },
-    { start: "14:00", end: "15:30", customer: "박*연", menu: "이달의 아트" },
-    { start: "16:30", end: "17:30", customer: "이*은", menu: "기본 젤네일" },
+    { start: "11:00", end: "12:30", customer: "김*진", menu: "이달의 아트" },
+    { start: "14:30", end: "15:30", customer: "박*연", menu: "기본 젤네일" },
   ],
   tomorrow: [
-    { start: "10:00", end: "11:30", customer: "최*아", menu: "이달의 아트" },
-    { start: "14:30", end: "16:00", customer: "정*원", menu: "프렌치 젤" },
-    { start: "17:00", end: "18:30", customer: "한*미", menu: "젤네일+제거" },
+    { start: "11:00", end: "12:30", customer: "최*아", menu: "기본 젤네일" },
+    { start: "15:00", end: "16:30", customer: "한*미", menu: "이달의 아트" },
   ],
 };
 
@@ -177,7 +175,12 @@ export function getAvailableSlotsForDay(
   }
 
   const booked =
-    day.includes("내일") || day.includes("tomorrow")
+    day.includes("내일") ||
+    day.includes("tomorrow") ||
+    day.includes("10-01") ||
+    day.includes("10.01") ||
+    day.includes("10/01") ||
+    day.includes("10/1")
       ? virtualBookedSlots.tomorrow
       : virtualBookedSlots.today;
 
@@ -208,5 +211,32 @@ export function getAvailableSlotsForDay(
       }
     }
     return true;
+  });
+}
+
+export type AvailableChatSlot = {
+  time: string;
+  label: string;
+};
+
+/**
+ * 대화창 및 상단 체크 팝업에서 터치 가능한 실시간 예약 가능 슬롯 목록 반환 (100% 검증 슬롯)
+ */
+export function getAvailableChatSlots(
+  day: "today" | "tomorrow" | string,
+  options?: {
+    bufferMinutes?: number;
+    closedDays?: string[];
+  },
+): AvailableChatSlot[] {
+  const slots = getAvailableSlotsForDay(day, options);
+  return slots.map((time, idx, arr) => {
+    let label = "가능";
+    const h = parseInt(time.split(":")[0], 10);
+    if (idx === arr.length - 1) label = "마지막";
+    else if (h < 12) label = "오전";
+    else if (time === "14:00" || time === "16:00") label = "추천";
+    else if (h >= 17) label = "인기";
+    return { time, label };
   });
 }

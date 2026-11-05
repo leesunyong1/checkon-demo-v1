@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -45,7 +45,11 @@ import {
 } from "@/lib/shop-store";
 import { type Reservation, type Customer, getReservationTags } from "@/lib/demo-data";
 import { ChatMessage, sendBookingChatMessage } from "@/lib/gemini-booking-service";
-import type { BookingSummaryData } from "@/lib/virtual-shop-data";
+import {
+  type BookingSummaryData,
+  getAvailableSlotsForDay,
+  allBusinessSlots,
+} from "@/lib/virtual-shop-data";
 
 interface ShopCustomerPageClientProps {
   slug: string;
@@ -89,39 +93,40 @@ const AVAILABLE_DATES = [
   { dateStr: "2026-10-06 (월)", shortDate: "10.06", day: "06", dow: "월", available: true },
 ];
 
-const TIME_SLOTS = [
-  { time: "10:30", period: "오전", status: "available" as const },
-  { time: "11:30", period: "오전", status: "available" as const },
-  { time: "13:00", period: "오후", status: "break" as const, label: "휴게/소독" },
-  { time: "14:00", period: "오후", status: "available" as const, label: "추천" },
-  { time: "15:00", period: "오후", status: "booked" as const, label: "마감" },
-  { time: "16:30", period: "오후", status: "available" as const },
-  { time: "17:30", period: "오후", status: "booked" as const, label: "마감" },
-  { time: "18:30", period: "오후", status: "available" as const, label: "마지막" },
-];
-
-const CHAT_TODAY_SLOTS = [
-  { time: "14:00", label: "추천" },
-  { time: "16:30", label: "여유" },
-  { time: "17:30", label: "인기" },
-  { time: "18:00", label: "가능" },
-  { time: "18:30", label: "마지막" },
-];
-
-const CHAT_TOMORROW_SLOTS = [
-  { time: "11:00", label: "오전" },
-  { time: "11:30", label: "오전" },
-  { time: "14:00", label: "추천" },
-  { time: "15:30", label: "여유" },
-  { time: "16:30", label: "가능" },
-  { time: "17:30", label: "인기" },
-];
-
 export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientProps) {
   const { shop, mounted } = useShopBySlug(slug);
 
   // Chat interactive date tab state
   const [chatActiveDateTab, setChatActiveDateTab] = useState<"today" | "tomorrow">("today");
+
+  // 실시간 실제 예약 가능 슬롯 동적 계산 (100% 확정 가능 슬롯만 노출)
+  const todayAvailableSlots = useMemo(() => {
+    return getAvailableSlotsForDay("today", {
+      bufferMinutes: shop.bufferTimeEnabled === false ? 0 : (shop.bufferTimeMinutes ?? 15),
+      closedDays: shop.closedDays || ["일"],
+    });
+  }, [shop.bufferTimeEnabled, shop.bufferTimeMinutes, shop.closedDays]);
+
+  const tomorrowAvailableSlots = useMemo(() => {
+    return getAvailableSlotsForDay("tomorrow", {
+      bufferMinutes: shop.bufferTimeEnabled === false ? 0 : (shop.bufferTimeMinutes ?? 15),
+      closedDays: shop.closedDays || ["일"],
+    });
+  }, [shop.bufferTimeEnabled, shop.bufferTimeMinutes, shop.closedDays]);
+
+  // 대화창 상단 스마트 체크 바용 슬롯 (오직 실제 예약 가능한 슬롯만 버튼으로 생성)
+  const activeChatSlots = useMemo(() => {
+    const slots = chatActiveDateTab === "today" ? todayAvailableSlots : tomorrowAvailableSlots;
+    return slots.map((time, idx, arr) => {
+      let label = "가능";
+      const h = parseInt(time.split(":")[0], 10);
+      if (idx === arr.length - 1) label = "마지막";
+      else if (h < 12) label = "오전";
+      else if (time === "14:00" || time === "16:00") label = "추천";
+      else if (h >= 17) label = "인기";
+      return { time, label };
+    });
+  }, [chatActiveDateTab, todayAvailableSlots, tomorrowAvailableSlots]);
 
   // Selected treatment menu
   const menuList: ShopMenuItem[] =
@@ -190,12 +195,43 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
     }
   }, [shop.depositSettings]);
 
+  // 캘린더 직접 예약 탭용 슬롯 (영업 전체 슬롯 중 가능/마감/휴게 명확히 동기화)
+  const calendarSlots = useMemo(() => {
+    const isTomorrow =
+      selectedDate.includes("10-01") ||
+      selectedDate.includes("10.01") ||
+      selectedDate.includes("10/1") ||
+      selectedDate.includes("내일");
+    const availableSet = new Set(isTomorrow ? tomorrowAvailableSlots : todayAvailableSlots);
+    return allBusinessSlots.map((time) => {
+      const isBreak = time.startsWith("13:");
+      const isAvail = availableSet.has(time);
+      const h = parseInt(time.split(":")[0], 10);
+      const period = h < 12 ? "오전" : "오후";
+      const status: "available" | "booked" | "break" = isBreak
+        ? "break"
+        : isAvail
+          ? "available"
+          : "booked";
+      const label = isBreak
+        ? "휴게/소독"
+        : isAvail
+          ? time === "14:00"
+            ? "추천"
+            : time === "18:30"
+              ? "마지막"
+              : "가능"
+          : "마감";
+      return { time, period, status, label };
+    });
+  }, [selectedDate, todayAvailableSlots, tomorrowAvailableSlots]);
+
   // 1:1 파트너 조율 상담 상태 및 메시지 내역
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: "partner-init",
       role: "assistant",
-      content: `안녕하세요! '${shop.name}' 예약 전담 파트너입니다 😊\n\n원하시는 시술과 날짜를 편하게 선택해 주세요. 아래 가능 시간대 버튼을 클릭하시면 실시간으로 일정이 즉시 동기화됩니다!`,
+      content: `안녕하세요! '${shop.name}' 예약 전담 파트너 체크온입니다 😊\n\n현재 예약 가능한 실시간 시간대입니다:\n• 오늘(9/30 화): ${todayAvailableSlots.join(", ")}\n• 내일(10/1 수): ${tomorrowAvailableSlots.join(", ")}\n\n원하시는 시술 메뉴와 편하신 시간대를 선택해 주시면 빠르게 예약을 도와드리겠습니다 ✨`,
       timestamp: "방금 전",
     },
   ]);
@@ -204,12 +240,12 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
     customerName: "",
     menuName: selectedMenu?.name || "기본 시술",
     addons: [],
-    date: "오늘 (09.30)",
-    time: "14:00",
+    date: "오늘 9/30 (화)",
+    time: todayAvailableSlots[0] || "14:00",
     durationMinutes: selectedMenu?.durationMinutes || 60,
     totalPrice: selectedMenu?.price || 50000,
     isComplete: false,
-    notes: "파트너와 대화하며 예약 조건을 조율해 보세요.",
+    notes: "체크온과 대화하며 예약 조건을 조율해 보세요.",
   });
 
   const [inputText, setInputText] = useState("");
@@ -234,22 +270,24 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
     scrollToChatBottom();
   }, [messages.length, isLoading, scrollToChatBottom]);
 
-  // Sync initial greeting message when shop name is loaded/updated
+  // Sync initial greeting message when shop name or available slots are loaded/updated
   useEffect(() => {
     if (shop?.name) {
+      const todayList = todayAvailableSlots.join(", ");
+      const tomorrowList = tomorrowAvailableSlots.join(", ");
       setMessages((prev) => {
         if (prev.length === 1 && (prev[0].id === "partner-init" || prev[0].id === "ai-init")) {
           return [
             {
               ...prev[0],
-              content: `안녕하세요! '${shop.name}' 예약 전담 파트너입니다 😊\n\n원하시는 시술과 날짜를 편하게 선택해 주세요. 아래 가능 시간대 버튼을 클릭하시면 실시간으로 일정이 즉시 동기화됩니다!`,
+              content: `안녕하세요! '${shop.name}' 예약 전담 파트너 체크온입니다 😊\n\n현재 예약 가능한 실시간 시간대입니다:\n• 오늘(9/30 화): ${todayList}\n• 내일(10/1 수): ${tomorrowList}\n\n원하시는 시술 메뉴와 시간대를 선택해 주시면 체크온이 빠르게 예약을 도와드리겠습니다 ✨`,
             },
           ];
         }
         return prev;
       });
     }
-  }, [shop?.name]);
+  }, [shop?.name, todayAvailableSlots, tomorrowAvailableSlots]);
 
   // Sync menu when shop profile loads
   useEffect(() => {
@@ -671,11 +709,13 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
 
   // Reset chat coordination
   const handleResetChat = () => {
+    const todayList = todayAvailableSlots.join(", ");
+    const tomorrowList = tomorrowAvailableSlots.join(", ");
     setMessages([
       {
         id: `partner-init-${Date.now()}`,
         role: "assistant",
-        content: `안녕하세요! '${shop.name}' 예약 전담 파트너입니다 😊\n\n원하시는 시술과 날짜를 편하게 선택해 주세요. 아래 가능 시간대 버튼을 클릭하시면 실시간으로 일정이 조율됩니다!`,
+        content: `안녕하세요! '${shop.name}' 예약 전담 파트너 체크온입니다 😊\n\n현재 예약 가능한 실시간 시간대입니다:\n• 오늘(9/30 화): ${todayList}\n• 내일(10/1 수): ${tomorrowList}\n\n원하시는 시술 메뉴와 시간대를 선택해 주시면 빠르게 예약을 도와드리겠습니다 ✨`,
         timestamp: "방금 전",
       },
     ]);
@@ -1215,7 +1255,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                       </div>
 
                       <div className="grid grid-cols-4 gap-2">
-                        {TIME_SLOTS.map((slot) => {
+                        {calendarSlots.map((slot) => {
                           const isSelected =
                             selectedTime === slot.time && slot.status === "available";
                           const isBooked = slot.status === "booked";
@@ -1734,7 +1774,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
 
                         {/* Clickable Time Buttons Grid */}
                         <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-2 pt-0.5">
-                          {(chatActiveDateTab === "today" ? CHAT_TODAY_SLOTS : CHAT_TOMORROW_SLOTS).map((slot) => {
+                          {activeChatSlots.map((slot) => {
                             const isCurrentDate =
                               chatActiveDateTab === "today"
                                 ? selectedDate.includes("09-30") || selectedDate.includes("오늘")

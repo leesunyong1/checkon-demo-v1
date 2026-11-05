@@ -101,6 +101,8 @@ export async function POST(req: Request) {
               time: parsed.time ?? data.currentSummary?.time,
               durationMinutes: parsed.durationMinutes ?? data.currentSummary?.durationMinutes,
               totalPrice: parsed.totalPrice ?? data.currentSummary?.totalPrice,
+              status: parsed.status ?? (parsed.needsOwnerReview ? "owner-review" : data.currentSummary?.status),
+              needsOwnerReview: Boolean(parsed.needsOwnerReview),
               isComplete: Boolean(parsed.isComplete),
               notes: parsed.notes ?? data.currentSummary?.notes,
             };

@@ -143,6 +143,8 @@ export type BookingSummaryData = {
   totalPrice?: number | undefined;
   isComplete: boolean;
   notes?: string | undefined;
+  status?: "done" | "ai-coordinating" | "owner-review" | undefined;
+  needsOwnerReview?: boolean | undefined;
 };
 
 /**

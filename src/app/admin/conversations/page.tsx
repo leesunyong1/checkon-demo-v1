@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { Suspense, useState, useEffect, useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/StatusPill";
 import { conversations as dummyConversations, conversationStages } from "@/lib/demo-data";
@@ -31,22 +32,39 @@ import {
   Search,
   Trash2,
   X,
+  AlertCircle,
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { fetchConversationsFromSupabase, subscribeRealtimeConversations } from "@/lib/supabase-db";
 
-export default function Conversations() {
+function ConversationsContent() {
   const { user } = useAuth();
   const { shop } = useShopProfile(user?.uid);
   const isRegistered = !!shop.isRegistered;
+  const searchParams = useSearchParams();
+  const filterParam = searchParams.get("filter") as
+    | "all"
+    | "owner-review"
+    | "ai-coordinating"
+    | "done"
+    | null;
 
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | "owner-review" | "ai-coordinating" | "done"
+  >(filterParam || "all");
   const [customerConvs, setCustomerConvs] = useState<CustomerConversation[]>([]);
   const [activeId, setActiveId] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState("");
   const [showDemoPreview, setShowDemoPreview] = useState(false);
   const [replyText, setReplyText] = useState("");
   const [linkCopied, setLinkCopied] = useState(false);
+
+  useEffect(() => {
+    if (filterParam) {
+      setStatusFilter(filterParam);
+    }
+  }, [filterParam]);
 
   // Sync real customer conversations: 로컬스토리지 우선 로딩 + Supabase DB & Realtime 실시간 동기화
   useEffect(() => {
@@ -92,7 +110,11 @@ export default function Conversations() {
           }
           return [conv, ...prev];
         });
-        toast.info(`💬 고객 실시간 대화 수신: ${conv.customer} 님`);
+        if (conv.status === "owner-review") {
+          toast.warning(`⚠️ [대표님 확인 필요] ${conv.customer} 님의 직접 문의 수신!`);
+        } else {
+          toast.info(`💬 고객 실시간 대화 수신: ${conv.customer} 님`);
+        }
       },
       onDelete: (deletedId) => {
         setCustomerConvs((prev) => prev.filter((c) => c.id !== deletedId));
@@ -130,13 +152,38 @@ export default function Conversations() {
     toast.success("고객 대화가 삭제되었습니다.");
   };
 
-  // Search filtering
+  // Decide conversations list based on registered status and availability
+  const hasRealConvs = isRegistered && customerConvs.length > 0;
+  const isUsingReal = hasRealConvs && !showDemoPreview;
+
+  // Status counts
+  const allCount = isUsingReal ? customerConvs.length : dummyConversations.length;
+  const ownerReviewCount = isUsingReal
+    ? customerConvs.filter((c) => c.status === "owner-review").length
+    : dummyConversations.filter((c) => c.status === "owner-review").length;
+  const coordinatingCount = isUsingReal
+    ? customerConvs.filter((c) => c.status === "ai-coordinating").length
+    : dummyConversations.filter((c) => c.status === "ai-coordinating").length;
+  const doneCount = isUsingReal
+    ? customerConvs.filter((c) => c.status === "done").length
+    : dummyConversations.filter((c) => c.status === "done" || c.status === "coordinated").length;
+
+  // Search & Status filtering
   const filteredCustomerConvs = useMemo(() => {
-    if (!searchQuery.trim()) return customerConvs;
+    let list = customerConvs;
+    if (statusFilter === "owner-review") {
+      list = list.filter((c) => c.status === "owner-review");
+    } else if (statusFilter === "ai-coordinating") {
+      list = list.filter((c) => c.status === "ai-coordinating");
+    } else if (statusFilter === "done") {
+      list = list.filter((c) => c.status === "done");
+    }
+
+    if (!searchQuery.trim()) return list;
     const q = searchQuery.trim().toLowerCase();
     const queryDigits = q.replace(/[^0-9]/g, "");
 
-    return customerConvs.filter((c) => {
+    return list.filter((c) => {
       const nameMatch = c.customer?.toLowerCase().includes(q);
       const phoneDigits = (c.customerPhone || "").replace(/[^0-9]/g, "");
       const phoneMatch = queryDigits ? phoneDigits.includes(queryDigits) : false;
@@ -145,23 +192,28 @@ export default function Conversations() {
       const menuMatch = c.summary?.menuName?.toLowerCase().includes(q);
       return nameMatch || phoneMatch || lastMsgMatch || anyMsgMatch || menuMatch;
     });
-  }, [customerConvs, searchQuery]);
+  }, [customerConvs, statusFilter, searchQuery]);
 
   const filteredDummyConvs = useMemo(() => {
-    if (!searchQuery.trim()) return dummyConversations;
+    let list = dummyConversations;
+    if (statusFilter === "owner-review") {
+      list = list.filter((c) => c.status === "owner-review");
+    } else if (statusFilter === "ai-coordinating") {
+      list = list.filter((c) => c.status === "ai-coordinating");
+    } else if (statusFilter === "done") {
+      list = list.filter((c) => c.status === "done" || c.status === "coordinated");
+    }
+
+    if (!searchQuery.trim()) return list;
     const q = searchQuery.trim().toLowerCase();
 
-    return dummyConversations.filter((c) => {
+    return list.filter((c) => {
       const nameMatch = c.customer?.toLowerCase().includes(q);
       const previewMatch = c.preview?.toLowerCase().includes(q);
       const anyMsgMatch = c.messages?.some((m) => m.text?.toLowerCase().includes(q));
       return nameMatch || previewMatch || anyMsgMatch;
     });
-  }, [searchQuery]);
-
-  // Decide conversations list based on registered status and availability
-  const hasRealConvs = isRegistered && customerConvs.length > 0;
-  const isUsingReal = hasRealConvs && !showDemoPreview;
+  }, [statusFilter, searchQuery]);
 
   // Selected conversation
   const activeCustom =
@@ -321,6 +373,74 @@ export default function Conversations() {
             <span className="text-[0.6875rem] text-emerald-600 dark:text-emerald-400 font-semibold">
               실시간 자동 동기화 ✓
             </span>
+          </div>
+
+          {/* Status Filter Tabs */}
+          <div className="p-2 border-b border-[#E5E7EB] dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/30 flex items-center gap-1 overflow-x-auto no-scrollbar">
+            <button
+              type="button"
+              onClick={() => setStatusFilter("all")}
+              className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all shrink-0 cursor-pointer ${
+                statusFilter === "all"
+                  ? "bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white shadow-2xs"
+                  : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+              }`}
+            >
+              전체 ({allCount})
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setStatusFilter("owner-review")}
+              className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all shrink-0 cursor-pointer flex items-center gap-1 ${
+                statusFilter === "owner-review"
+                  ? "bg-amber-500 text-white shadow-2xs font-extrabold"
+                  : ownerReviewCount > 0
+                    ? "text-amber-700 dark:text-amber-300 bg-amber-100/70 dark:bg-amber-950/50 hover:bg-amber-200/80"
+                    : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+              }`}
+            >
+              <AlertCircle className="h-3 w-3" />
+              <span>확인필요</span>
+              <span
+                className={`px-1.5 py-0.2 rounded-full text-[10px] ${
+                  statusFilter === "owner-review"
+                    ? "bg-amber-600 text-white"
+                    : "bg-amber-200 dark:bg-amber-900 text-amber-800 dark:text-amber-200"
+                }`}
+              >
+                {ownerReviewCount}
+              </span>
+              {ownerReviewCount > 0 && statusFilter !== "owner-review" && (
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setStatusFilter("ai-coordinating")}
+              className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all shrink-0 cursor-pointer flex items-center gap-1 ${
+                statusFilter === "ai-coordinating"
+                  ? "bg-blue-600 text-white shadow-2xs font-extrabold"
+                  : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+              }`}
+            >
+              <span>조율중</span>
+              <span className="text-[10px] opacity-70">({coordinatingCount})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setStatusFilter("done")}
+              className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all shrink-0 cursor-pointer flex items-center gap-1 ${
+                statusFilter === "done"
+                  ? "bg-emerald-600 text-white shadow-2xs font-extrabold"
+                  : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+              }`}
+            >
+              <span>조율완료</span>
+              <span className="text-[10px] opacity-70">({doneCount})</span>
+            </button>
           </div>
 
           {/* Search Input Box */}
@@ -559,6 +679,39 @@ export default function Conversations() {
                   </div>
                 </div>
               )}
+              {/* Owner Review Alert Callout Banner */}
+              {isUsingReal && activeCustom?.status === "owner-review" && (
+                <div className="mx-5 sm:mx-6 mt-3.5 p-3.5 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50/90 dark:bg-amber-950/40 text-amber-950 dark:text-amber-100 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+                  <div className="flex items-start gap-2.5">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-amber-500 text-white shadow-xs">
+                      <AlertCircle className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <strong className="text-xs font-bold text-amber-900 dark:text-amber-200">
+                          ⚠️ 대표님 직접 확인 필요 건
+                        </strong>
+                        <span className="text-[10px] bg-amber-200/80 dark:bg-amber-900/80 text-amber-800 dark:text-amber-200 px-1.5 py-0.2 rounded font-bold">
+                          답변 대기
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-amber-800 dark:text-amber-300 mt-0.5">
+                        고객이 이벤트 또는 개인 문의사항을 남겨 원장님의 확인을 대기 중입니다. 아래 입력창에서 답변을 작성해 주세요.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+                    <button
+                      type="button"
+                      onClick={() => handleUpdateStatus(activeCustom.id, "done")}
+                      className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xs transition-all cursor-pointer flex items-center gap-1 active:scale-95"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <span>확인 완료 처리</span>
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Messages Stream */}
@@ -647,5 +800,19 @@ export default function Conversations() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function Conversations() {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-8 text-center text-xs text-zinc-400">
+          고객 대화 목록을 불러오는 중...
+        </div>
+      }
+    >
+      <ConversationsContent />
+    </Suspense>
   );
 }

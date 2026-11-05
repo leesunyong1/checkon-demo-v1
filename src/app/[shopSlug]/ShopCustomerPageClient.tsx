@@ -560,6 +560,19 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
         // Sync conversation with admin conversations store
         const effectiveName = response.summary?.customerName || customerName || "온라인 문의 고객";
         const effectivePhone = response.summary?.customerPhone || customerPhone || "";
+        const isOwnerReview =
+          response.summary?.status === "owner-review" || Boolean(response.summary?.needsOwnerReview);
+        const convStatus = response.summary?.isComplete
+          ? "done"
+          : isOwnerReview
+            ? "owner-review"
+            : "ai-coordinating";
+        const convStatusLabel = response.summary?.isComplete
+          ? "조율완료"
+          : isOwnerReview
+            ? "확인필요"
+            : "조율중";
+
         saveCustomerConversation({
           id: conversationId,
           customer: effectiveName,
@@ -568,8 +581,8 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
           lastMessage: response.message.slice(0, 100),
           timestamp: new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }),
           date: new Date().toISOString().slice(0, 10),
-          status: response.summary?.isComplete ? "done" : "ai-coordinating",
-          statusLabel: response.summary?.isComplete ? "조율완료" : "파트너 조율중",
+          status: convStatus,
+          statusLabel: convStatusLabel,
           messages: [...newHistory, assistantMessage],
           summary: response.summary
             ? {
@@ -734,17 +747,15 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
       menu: finalMenuName,
       price: finalPrice,
       status: "coordinated" as const,
-      summary: `${finalMenuName} · ${finalDuration}분 (${bookingMode === "calendar" ? "캘린더 직접 예약" : "파트너 조율 예약"}) [${tierLabel} · 방문 ${visitCount}회차]`,
+      summary: `${finalMenuName} · ${finalDuration}분 [${tierLabel} · 방문 ${visitCount}회차]`,
       duration: `${finalDuration}분`,
       soakOff:
         summary.addons && summary.addons.length > 0 ? summary.addons.join(", ") : "해당 없음",
-      note: `[${tierLabel} · 방문 ${visitCount}회차] 고객 연락처: ${finalPhone} ${customerMemo ? `/ 메모: ${customerMemo.trim()}` : ""} ${summary.notes ? `[파트너 조율: ${summary.notes}]` : ""}`,
+      note: `[${tierLabel} · 방문 ${visitCount}회차] 연락처: ${finalPhone}${customerMemo ? ` / 메모: ${customerMemo.trim()}` : ""}${summary.notes ? ` / ${summary.notes}` : ""}`,
       tags: [
-        "고객예약",
         `${tierLabel}`,
-        `방문${visitCount}회차`,
-        bookingMode === "calendar" ? "캘린더예약" : "파트너조율",
-        "온라인접수",
+        `방문 ${visitCount}회차`,
+        ...(summary.addons && summary.addons.length > 0 ? summary.addons : []),
       ],
       shopSlug: shop.slug,
     };
@@ -1772,6 +1783,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                     ? [
                         "🎉 이대로 예약 확정할게요",
                         "다른 시간대로 변경할게요",
+                        "🙋 원장님께 직접 문의",
                         "타샵 쏙오프 추가해주세요",
                       ]
                     : (summary.time || selectedTime) && !(customerPhone || summary.customerPhone)
@@ -1779,14 +1791,14 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                           "김민지 010-1234-5678",
                           "이지은 010-9876-5432",
                           "오늘 18:00으로 바꿀게요",
-                          "내일 14:00으로 바꿀게요",
+                          "🙋 원장님께 직접 문의",
                         ]
                       : [
                           "오늘 17:30으로 예약",
-                          "오늘 18:00으로 예약",
                           "내일 14:00으로 예약",
+                          "🙋 원장님께 직접 문의",
+                          "이벤트/할인 문의",
                           "타샵 젤 제거(쏙오프) 얼마예요?",
-                          "시술 시간 얼마나 걸려요?",
                         ]
                   ).map((chip) => (
                     <button

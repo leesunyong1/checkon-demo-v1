@@ -24,8 +24,18 @@ import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { AdminFloatingWidget } from "@/components/admin/AdminFloatingWidget";
 import { useAuth } from "@/lib/auth-store";
-import { useShopProfile, getShopBookingUrl, getCustomerBookings } from "@/lib/shop-store";
-import { subscribeRealtimeReservations, subscribeRealtimeCustomers } from "@/lib/supabase-db";
+import {
+  useShopProfile,
+  getShopBookingUrl,
+  getCustomerBookings,
+  getCustomerConversations,
+  CONVERSATIONS_EVENT,
+} from "@/lib/shop-store";
+import {
+  subscribeRealtimeReservations,
+  subscribeRealtimeCustomers,
+  subscribeRealtimeConversations,
+} from "@/lib/supabase-db";
 import { playNotificationSound, initAudioUnlock } from "@/lib/notification-sound";
 import type { Reservation } from "@/lib/demo-data";
 
@@ -49,11 +59,28 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [unreadBookingsCount, setUnreadBookingsCount] = useState(0);
+  const [unreadReviewsCount, setUnreadReviewsCount] = useState(0);
   const { user, loading, logout, isMaster } = useAuth();
   const { shop } = useShopProfile(user?.uid);
   const router = useRouter();
   const pathname = usePathname();
   const pathnameRef = useRef(pathname);
+
+  // Sync owner review inquiries count for sidebar badge
+  useEffect(() => {
+    const syncReviews = () => {
+      const convs = getCustomerConversations(shop.slug);
+      const pending = convs.filter((c) => c.status === "owner-review").length;
+      setUnreadReviewsCount(pending);
+    };
+    syncReviews();
+    window.addEventListener(CONVERSATIONS_EVENT, syncReviews);
+    window.addEventListener("storage", syncReviews);
+    return () => {
+      window.removeEventListener(CONVERSATIONS_EVENT, syncReviews);
+      window.removeEventListener("storage", syncReviews);
+    };
+  }, [shop.slug]);
 
   useEffect(() => {
     pathnameRef.current = pathname;
@@ -156,7 +183,28 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       },
     });
 
-    // 3. Local cross-tab storage listener (Instant 0ms detection if tested in another tab of same browser)
+    // 3. New conversation inquiry broadcast (Supabase WebSocket)
+    const unsubConversations = subscribeRealtimeConversations({
+      shopSlug: shop?.slug,
+      onUpsert: (conv) => {
+        if (conv.status === "owner-review") {
+          playNotificationSound();
+          setUnreadReviewsCount((prev) => prev + 1);
+          if (!pathnameRef.current?.startsWith("/admin/conversations")) {
+            toast.warning(`⚠️ [대표님 확인 필요] ${conv.customer} 님의 직접 문의!`, {
+              description: conv.lastMessage,
+              action: {
+                label: "문의 확인",
+                onClick: () => router.push("/admin/conversations?filter=owner-review"),
+              },
+              duration: 8000,
+            });
+          }
+        }
+      },
+    });
+
+    // 4. Local cross-tab storage listener (Instant 0ms detection if tested in another tab of same browser)
     const handleStorage = (e: StorageEvent) => {
       if (e.key === "checkon_customer_reservations" && e.newValue) {
         try {
@@ -190,6 +238,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     return () => {
       unsubReservations();
       unsubCustomers();
+      unsubConversations();
       window.removeEventListener("storage", handleStorage);
       window.removeEventListener("checkon_reservations_updated", handleCustomEvent);
     };
@@ -403,6 +452,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 {item.href === "/admin/reservations" && unreadBookingsCount > 0 ? (
                   <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-500 px-1.5 text-[0.625rem] font-bold text-white shadow-xs animate-bounce">
                     +{unreadBookingsCount}
+                  </span>
+                ) : item.href === "/admin/conversations" && unreadReviewsCount > 0 ? (
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1.5 text-[0.625rem] font-bold text-white shadow-xs animate-pulse">
+                    ⚠️ {unreadReviewsCount}
                   </span>
                 ) : isMasterItem && !isActive ? (
                   <span className="text-[0.625rem] bg-amber-400/20 text-amber-300 px-1.5 py-0.5 rounded font-bold border border-amber-400/30">

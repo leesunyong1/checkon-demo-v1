@@ -28,7 +28,10 @@ import {
   useShopProfile,
   getShopBookingUrl,
   getCustomerBookings,
+  getCustomerConversations,
   RESERVATIONS_EVENT,
+  CONVERSATIONS_EVENT,
+  type CustomerConversation,
 } from "@/lib/shop-store";
 import { fetchReservationsFromSupabase, subscribeRealtimeReservations } from "@/lib/supabase-db";
 import {
@@ -128,11 +131,12 @@ export default function Overview() {
   const isRegistered = !!shop.isRegistered;
 
   const [todayList, setTodayList] = useState<Reservation[]>([]);
+  const [customerConvs, setCustomerConvs] = useState<CustomerConversation[]>([]);
   const [scheduleFilter, setScheduleFilter] = useState<"all" | "memo" | "owner-review">("all");
   const [confirmed, setConfirmed] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
 
-  // Sync today's reservations: 매장 등록 시 실제 고객 예약만 연동, 미등록 시 이해를 돕기 위한 예시 데이터 표시
+  // Sync today's reservations & customer conversations
   useEffect(() => {
     const sync = () => {
       const customerList = getCustomerBookings();
@@ -141,9 +145,12 @@ export default function Overview() {
       } else {
         setTodayList(todayReservations);
       }
+      const convList = getCustomerConversations(shop.slug);
+      setCustomerConvs(convList);
     };
     sync();
     window.addEventListener(RESERVATIONS_EVENT, sync);
+    window.addEventListener(CONVERSATIONS_EVENT, sync);
     window.addEventListener("storage", sync);
 
     // Supabase 원격 DB에서 최신 예약 목록 조회
@@ -176,6 +183,7 @@ export default function Overview() {
 
     return () => {
       window.removeEventListener(RESERVATIONS_EVENT, sync);
+      window.removeEventListener(CONVERSATIONS_EVENT, sync);
       window.removeEventListener("storage", sync);
       unsubscribeRealtime();
     };
@@ -195,8 +203,14 @@ export default function Overview() {
   const completedCount = todayList.filter(
     (r) => r.status === "done" || r.status === "coordinated",
   ).length;
-  const coordinating = todayList.filter((r) => r.status === "ai-coordinating").length;
-  const needsOwner = todayList.filter((r) => r.status === "owner-review").length;
+
+  const coordinatingConvs = customerConvs.filter((c) => c.status === "ai-coordinating").length;
+  const reviewConvs = customerConvs.filter((c) => c.status === "owner-review").length;
+
+  const coordinating =
+    todayList.filter((r) => r.status === "ai-coordinating").length + coordinatingConvs;
+  const needsOwner =
+    todayList.filter((r) => r.status === "owner-review").length + reviewConvs;
   const memoCount = todayList.filter((r) => !!r.note).length;
 
   const handleApproveToday = (r: Reservation) => {
@@ -404,8 +418,8 @@ export default function Overview() {
 
         {/* Card 2: 진행 중 */}
         <Link
-          href="/admin/conversations"
-          className="group relative overflow-hidden rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] p-5 sm:p-6 shadow-2xs transition-all hover:border-blue-500/50 hover:shadow-md"
+          href="/admin/conversations?filter=ai-coordinating"
+          className="group relative overflow-hidden rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] p-5 sm:p-6 shadow-2xs transition-all hover:border-blue-500/50 hover:shadow-md cursor-pointer"
         >
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 dark:bg-blue-950/40 px-2.5 py-0.5 text-xs font-semibold text-blue-700 dark:text-blue-400 ring-1 ring-blue-600/20">
@@ -425,12 +439,18 @@ export default function Overview() {
         </Link>
 
         {/* Card 3: 확인 필요 */}
-        <div className="relative overflow-hidden rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] p-5 sm:p-6 shadow-2xs transition-all hover:border-amber-500/50 hover:shadow-md">
+        <Link
+          href="/admin/conversations?filter=owner-review"
+          className="group relative overflow-hidden rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] p-5 sm:p-6 shadow-2xs transition-all hover:border-amber-500/50 hover:shadow-md cursor-pointer"
+        >
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-950/40 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-400 ring-1 ring-amber-600/20">
               <AlertCircle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" /> 확인 필요
             </span>
-            {needsOwner > 0 && <span className="h-2 w-2 rounded-full bg-amber-500 animate-pulse" />}
+            <div className="flex items-center gap-1">
+              {needsOwner > 0 && <span className="h-2 w-2 rounded-full bg-amber-500 animate-pulse" />}
+              <ChevronRight className="h-4 w-4 text-[#9CA3AF] transition-transform group-hover:translate-x-1" />
+            </div>
           </div>
           <div className="mt-4">
             <p className="text-3xl sm:text-4xl font-bold tracking-tight text-[#111111] dark:text-white tabular-nums">
@@ -441,7 +461,7 @@ export default function Overview() {
               <span className="font-medium text-amber-600 dark:text-amber-400">바로 확인 →</span>
             </p>
           </div>
-        </div>
+        </Link>
       </div>
 
       {/* 1. Today's Full Schedule Table - Positioned at top for immediate visibility */}
@@ -877,53 +897,96 @@ export default function Overview() {
               <div className="py-12 text-center text-xs text-zinc-500">
                 <CheckCircle2 className="h-8 w-8 mx-auto mb-2 text-emerald-500" />
                 <p className="font-semibold text-zinc-800 dark:text-zinc-200">
-                  확인 대기 중인 예약이 없습니다
+                  확인 대기 중인 문의나 예약이 없습니다
                 </p>
                 <p className="mt-1 text-zinc-400">모든 일정이 원활히 조율되고 있습니다.</p>
               </div>
             ) : (
-              <div className="mt-4 rounded-xl border border-amber-200/70 dark:border-amber-800/60 bg-white dark:bg-[#121215] p-4.5 space-y-3 shadow-2xs">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="flex h-7 w-7 items-center justify-center rounded-full bg-zinc-900 dark:bg-white text-xs font-bold text-white dark:text-zinc-900">
-                      {isRegistered && todayList.find((r) => r.status === "owner-review")
-                        ? todayList.find((r) => r.status === "owner-review")!.customer.slice(0, 1)
-                        : "박"}
+              <div className="space-y-3 mt-4">
+                {/* 1. Customer Direct Inquiry Review Box (if any) */}
+                {reviewConvs > 0 && customerConvs.find((c) => c.status === "owner-review") && (
+                  <div className="rounded-xl border border-amber-300 dark:border-amber-800/80 bg-white dark:bg-[#121215] p-4.5 space-y-3 shadow-2xs">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className="flex h-7 w-7 items-center justify-center rounded-full bg-amber-500 text-xs font-bold text-white">
+                          {customerConvs.find((c) => c.status === "owner-review")!.customer.slice(0, 1)}
+                        </div>
+                        <span className="text-sm font-bold text-[#111111] dark:text-white">
+                          {customerConvs.find((c) => c.status === "owner-review")!.customer} 고객님
+                        </span>
+                      </div>
+                      <span className="text-xs text-amber-700 dark:text-amber-400 font-bold bg-amber-100 dark:bg-amber-950/80 px-2 py-0.5 rounded-md">
+                        고객 직접 문의
+                      </span>
                     </div>
-                    <span className="text-sm font-bold text-[#111111] dark:text-white">
-                      {isRegistered && todayList.find((r) => r.status === "owner-review")
-                        ? `${todayList.find((r) => r.status === "owner-review")!.customer} 고객님`
-                        : "박서연 고객님"}
-                    </span>
+
+                    <div className="space-y-1.5 text-xs text-[#4B5563] dark:text-zinc-300">
+                      <p className="bg-amber-50/80 dark:bg-amber-950/40 p-2.5 rounded-lg border border-amber-200/80 dark:border-amber-800/60 leading-relaxed font-medium text-amber-950 dark:text-amber-100">
+                        &quot;{customerConvs.find((c) => c.status === "owner-review")!.lastMessage}&quot;
+                      </p>
+                      {customerConvs.find((c) => c.status === "owner-review")!.customerPhone && (
+                        <p className="text-[11px] text-zinc-500">
+                          연락처: <span className="font-mono font-bold text-zinc-800 dark:text-zinc-200">{customerConvs.find((c) => c.status === "owner-review")!.customerPhone}</span>
+                        </p>
+                      )}
+                    </div>
+
+                    <Link
+                      href="/admin/conversations?filter=owner-review"
+                      className="w-full py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer"
+                    >
+                      <MessageSquare className="h-3.5 w-3.5" />
+                      <span>문의 대화 확인 및 직접 답변하기 →</span>
+                    </Link>
                   </div>
-                  <span className="text-xs text-amber-700 dark:text-amber-400 font-semibold bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded-md">
-                    시간 겹침 확인
-                  </span>
-                </div>
+                )}
 
-                <div className="space-y-1.5 text-xs text-[#4B5563] dark:text-zinc-300">
-                  <p>
-                    <strong className="text-[#111111] dark:text-white">요청 시술:</strong>{" "}
-                    {isRegistered && todayList.find((r) => r.status === "owner-review")
-                      ? todayList.find((r) => r.status === "owner-review")!.menu
-                      : "이달의 아트 + 파츠 추가 (약 120분)"}
-                  </p>
-                  <p>
-                    <strong className="text-[#111111] dark:text-white">희망 일시:</strong>{" "}
-                    {isRegistered && todayList.find((r) => r.status === "owner-review")
-                      ? `오늘 ${todayList.find((r) => r.status === "owner-review")!.time}`
-                      : "오늘 17:00"}
-                  </p>
-                  <p className="text-[#DC2626] dark:text-red-400 font-medium bg-red-50 dark:bg-red-950/40 p-2 rounded-lg border border-red-100 dark:border-red-900/40">
-                    {isRegistered && todayList.find((r) => r.status === "owner-review")
-                      ? todayList.find((r) => r.status === "owner-review")!.note || "일정 조율 필요"
-                      : "기존 18:00 예약과 30분 겹칠 가능성이 있어 자동 확정하지 않고 대표님 확인으로 분류했습니다."}
-                  </p>
-                </div>
+                {/* 2. Reservation Review Box (if any or demo) */}
+                {(!isRegistered || todayList.some((r) => r.status === "owner-review")) && (
+                  <div className="rounded-xl border border-amber-200/70 dark:border-amber-800/60 bg-white dark:bg-[#121215] p-4.5 space-y-3 shadow-2xs">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className="flex h-7 w-7 items-center justify-center rounded-full bg-zinc-900 dark:bg-white text-xs font-bold text-white dark:text-zinc-900">
+                          {isRegistered && todayList.find((r) => r.status === "owner-review")
+                            ? todayList.find((r) => r.status === "owner-review")!.customer.slice(0, 1)
+                            : "박"}
+                        </div>
+                        <span className="text-sm font-bold text-[#111111] dark:text-white">
+                          {isRegistered && todayList.find((r) => r.status === "owner-review")
+                            ? `${todayList.find((r) => r.status === "owner-review")!.customer} 고객님`
+                            : "박서연 고객님"}
+                        </span>
+                      </div>
+                      <span className="text-xs text-amber-700 dark:text-amber-400 font-semibold bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded-md">
+                        시간 겹침 확인
+                      </span>
+                    </div>
 
-                {confirmed && (
-                  <div className="rounded-lg bg-emerald-50 dark:bg-emerald-950/50 p-2.5 text-center text-xs font-semibold text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                    ✓ 17:00 예약이 승인되어 고객에게 안내 메시지가 전송되었습니다.
+                    <div className="space-y-1.5 text-xs text-[#4B5563] dark:text-zinc-300">
+                      <p>
+                        <strong className="text-[#111111] dark:text-white">요청 시술:</strong>{" "}
+                        {isRegistered && todayList.find((r) => r.status === "owner-review")
+                          ? todayList.find((r) => r.status === "owner-review")!.menu
+                          : "이달의 아트 + 파츠 추가 (약 120분)"}
+                      </p>
+                      <p>
+                        <strong className="text-[#111111] dark:text-white">희망 일시:</strong>{" "}
+                        {isRegistered && todayList.find((r) => r.status === "owner-review")
+                          ? `오늘 ${todayList.find((r) => r.status === "owner-review")!.time}`
+                          : "오늘 17:00"}
+                      </p>
+                      <p className="text-[#DC2626] dark:text-red-400 font-medium bg-red-50 dark:bg-red-950/40 p-2 rounded-lg border border-red-100 dark:border-red-900/40">
+                        {isRegistered && todayList.find((r) => r.status === "owner-review")
+                          ? todayList.find((r) => r.status === "owner-review")!.note || "일정 조율 필요"
+                          : "기존 18:00 예약과 30분 겹칠 가능성이 있어 자동 확정하지 않고 대표님 확인으로 분류했습니다."}
+                      </p>
+                    </div>
+
+                    {confirmed && (
+                      <div className="rounded-lg bg-emerald-50 dark:bg-emerald-950/50 p-2.5 text-center text-xs font-semibold text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                        ✓ 17:00 예약이 승인되어 고객에게 안내 메시지가 전송되었습니다.
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -941,10 +1004,10 @@ export default function Overview() {
                   예약 확정하기
                 </Button>
                 <Link
-                  href="/admin/conversations"
+                  href="/admin/conversations?filter=owner-review"
                   className="flex h-11 items-center justify-center rounded-full border border-[#E5E7EB] dark:border-zinc-700 bg-white dark:bg-zinc-800 px-6 text-sm font-medium text-[#111111] dark:text-zinc-100 transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-zinc-100 dark:hover:bg-zinc-700 shadow-2xs hover:shadow-sm"
                 >
-                  대화 내용 보기
+                  확인 필요 문의 보기
                 </Link>
               </>
             ) : (

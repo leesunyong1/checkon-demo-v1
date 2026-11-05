@@ -134,6 +134,11 @@ ${addonListStr}
   "감사합니다 [고객명]님! 말씀해 주신 예약 정보가 모두 정리되었습니다 ✨ 마지막으로 아래 [최종 예약 확인 카드]의 일시와 시술 정보를 확인하시고 [예약 확정하기] 버튼을 누르시면 원장님 캘린더에 바로 등록됩니다."라고 안내하세요.
 - 이 최종 단계에서만 JSON 블록의 "isComplete"를 true로 설정하세요. (그러면 고객 화면 마지막에 직관적인 최종 확인 카드가 자동으로 표시됩니다.)
 
+[대표님 직접 확인 및 특별 문의 대응]:
+- 고객이 이벤트, 할인 혜택, 협찬/체험단, 원장님(대표님) 직접 상담/통화, 환불, 특수 디자인이나 알러지 등 대표님의 직접 확인이 필요한 질문을 하는 경우:
+  1) "원장님(대표님)께 직접 확인이 필요한 문의사항으로 접수되었습니다 ✨ 원장님께서 확인 후 빠르게 답변을 드릴 수 있도록 알림을 전달해 드렸습니다. 답변 안내를 위해 고객님의 성함과 연락처를 편하게 남겨주세요!" 형태로 정중히 안내하세요.
+  2) JSON 요약 블록에 "status": "owner-review", "needsOwnerReview": true 로 출력하세요.
+
 [중요 원칙]:
 - 고객에게 미리부터 '우측 카드'나 빈 폼을 언급하지 마세요.
 - 대화를 통해 순서대로(날짜/시간 안내 -> 성함/연락처 수집 -> 마지막 예약 확인 카드) 자연스럽게 진행하세요.
@@ -149,6 +154,8 @@ ${addonListStr}
   "time": "조율된 시작 시간 (예: 18:00) 또는 null",
   "durationMinutes": 총 소요시간 숫자(분) 또는 null,
   "totalPrice": 총 금액 숫자(원) 또는 null,
+  "status": "ai-coordinating" 또는 "owner-review" 또는 "done",
+  "needsOwnerReview": true/false (원장님 직접 확인 필요한 경우 true),
   "isComplete": true/false (메뉴, 날짜, 시간, 연락처가 모두 확정 조율되었으면 true, 진행 중이면 false),
   "notes": "조율 핵심 요약 한줄"
 }
@@ -209,6 +216,47 @@ export function getDeterministicBookingFallback(
         durationMinutes: currentSummary?.durationMinutes || defaultDuration,
         isComplete: true,
         notes: `${displayName}님 (${extractedPhone}) 예약 조율 완료`,
+      },
+    };
+  }
+
+  // 1-0. 이벤트, 할인, 원장님 직접 상담/문의, 특수 문의 감지 (대표님 확인 필요 활성화)
+  if (
+    q.includes("이벤트") ||
+    q.includes("할인") ||
+    q.includes("원장님") ||
+    q.includes("대표님") ||
+    q.includes("직접 문의") ||
+    q.includes("직접 통화") ||
+    q.includes("직접 물어") ||
+    q.includes("직접 상담") ||
+    q.includes("개인 문의") ||
+    q.includes("특수") ||
+    q.includes("협찬") ||
+    q.includes("체험단") ||
+    q.includes("모델") ||
+    q.includes("환불") ||
+    q.includes("알러지") ||
+    q.includes("알레르기") ||
+    q.includes("임산부")
+  ) {
+    const hasContact = Boolean(extractedPhone || currentSummary?.customerPhone);
+    const contactText = extractedPhone || currentSummary?.customerPhone;
+    const nameText = extractedName || currentSummary?.customerName;
+
+    return {
+      success: true,
+      message: hasContact
+        ? `원장님(대표님)께 직접 확인 및 상담이 필요한 문의사항으로 접수되었습니다 ✨\n\n남겨주신 연락처(${contactText})로 원장님께서 직접 확인 후 빠르게 답변을 드릴 수 있도록 실시간 알림을 전달해 드렸습니다. 추가로 남기실 말씀이 있다면 편하게 적어주세요!`
+        : `원장님(대표님)께 직접 확인 및 상담이 필요한 문의사항으로 접수되었습니다 ✨\n\n원장님께서 확인하신 후 대화창 또는 문자로 빠르게 답변을 드릴 수 있도록 알림을 전달해 드렸습니다. 정확한 안내를 위해 고객님의 **성함과 연락처(휴대폰 번호)**를 편하게 남겨주세요!`,
+      summary: {
+        ...currentSummary,
+        status: "owner-review",
+        needsOwnerReview: true,
+        customerName: nameText || currentSummary?.customerName,
+        customerPhone: contactText || currentSummary?.customerPhone,
+        isComplete: false,
+        notes: "고객 직접 문의 (대표님 확인 필요 접수됨)",
       },
     };
   }

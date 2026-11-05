@@ -97,8 +97,28 @@ const TIME_SLOTS = [
   { time: "18:30", period: "오후", status: "available" as const, label: "마지막" },
 ];
 
+const CHAT_TODAY_SLOTS = [
+  { time: "14:00", label: "추천" },
+  { time: "16:30", label: "여유" },
+  { time: "17:30", label: "인기" },
+  { time: "18:00", label: "가능" },
+  { time: "18:30", label: "마지막" },
+];
+
+const CHAT_TOMORROW_SLOTS = [
+  { time: "11:00", label: "오전" },
+  { time: "11:30", label: "오전" },
+  { time: "14:00", label: "추천" },
+  { time: "15:30", label: "여유" },
+  { time: "16:30", label: "가능" },
+  { time: "17:30", label: "인기" },
+];
+
 export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientProps) {
   const { shop, mounted } = useShopBySlug(slug);
+
+  // Chat interactive date tab state
+  const [chatActiveDateTab, setChatActiveDateTab] = useState<"today" | "tomorrow">("today");
 
   // Selected treatment menu
   const menuList: ShopMenuItem[] =
@@ -172,7 +192,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
     {
       id: "partner-init",
       role: "assistant",
-      content: `안녕하세요! '${shop.name}' 24시간 실시간 예약 전담 파트너입니다.\n\n원하시는 시술과 희망하시는 날짜·시간대를 편하게 말씀해 주시면, 매장 예약 가능 슬롯을 실시간으로 확인하여 일정을 조율해 드립니다.\n(예: "오늘 저녁 예약 가능한가요?", "제거도 추가하면 얼마예요?")`,
+      content: `안녕하세요! '${shop.name}' 예약 전담 파트너입니다 😊\n\n원하시는 시술과 날짜를 편하게 선택해 주세요. 아래 가능 시간대 버튼을 클릭하시면 실시간으로 일정이 즉시 동기화됩니다!`,
       timestamp: "방금 전",
     },
   ]);
@@ -219,7 +239,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
           return [
             {
               ...prev[0],
-              content: `안녕하세요! '${shop.name}' 24시간 실시간 예약 전담 파트너입니다.\n\n원하시는 시술과 희망하시는 날짜·시간대를 편하게 말씀해 주시면, 매장 예약 가능 슬롯을 실시간으로 확인하여 일정을 조율해 드립니다.\n(예: "오늘 저녁 예약 가능한가요?", "제거도 추가하면 얼마예요?")`,
+              content: `안녕하세요! '${shop.name}' 예약 전담 파트너입니다 😊\n\n원하시는 시술과 날짜를 편하게 선택해 주세요. 아래 가능 시간대 버튼을 클릭하시면 실시간으로 일정이 즉시 동기화됩니다!`,
             },
           ];
         }
@@ -391,22 +411,8 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
     }
   }, [selectedTime]);
 
-  // Handle menu item click and sync with AI summary
-  const handleSelectMenu = (item: ShopMenuItem) => {
-    setSelectedMenu(item);
-    setSummary((prev) => ({
-      ...prev,
-      menuName: item.name,
-      totalPrice: item.price + (prev.addons?.length ? prev.addons.length * 15000 : 0),
-      durationMinutes: item.durationMinutes,
-      notes: `'${item.name}' 시술이 선택되었습니다.`,
-    }));
-    toast.success(`'${item.name}' 시술이 선택되었습니다.`);
-    setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 100);
-  };
-
   // Handle customer message send with real API integration
-  const handleSendMessage = async (textToSend?: string) => {
+  const handleSendMessage = async (textToSend?: string, overrideSummary?: Partial<BookingSummaryData>) => {
     const text = (textToSend ?? inputText).trim();
     if (!text || isLoading) return;
 
@@ -465,8 +471,9 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
           })),
           currentSummary: {
             ...summary,
-            customerName: nextCustomerName || summary.customerName,
-            customerPhone: nextCustomerPhone || summary.customerPhone,
+            ...overrideSummary,
+            customerName: nextCustomerName || overrideSummary?.customerName || summary.customerName,
+            customerPhone: nextCustomerPhone || overrideSummary?.customerPhone || summary.customerPhone,
           },
           shopInfo: {
             name: shop.name,
@@ -588,13 +595,56 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
     }
   };
 
+  // Clickable time slot selection directly inside AI chat
+  const handleSelectTimeSlotInChat = (slotTime: string) => {
+    const dateLabel = chatActiveDateTab === "today" ? "오늘" : "내일";
+    const fullDate = chatActiveDateTab === "today" ? "2026-09-30 (화)" : "2026-10-01 (수)";
+    setSelectedDate(fullDate);
+    setSelectedTime(slotTime);
+    setSummary((prev) => ({
+      ...prev,
+      date: fullDate,
+      time: slotTime,
+    }));
+    toast.success(`${dateLabel} ${slotTime} 선택됨`);
+    handleSendMessage(`${dateLabel} ${slotTime}으로 예약할게요`, {
+      date: fullDate,
+      time: slotTime,
+    });
+  };
+
+  // Handle menu item click and immediately sync with AI consultation
+  const handleSelectMenu = (item: ShopMenuItem) => {
+    setSelectedMenu(item);
+    setBookingMode("ai");
+    const updatedSummaryPart = {
+      menuName: item.name,
+      totalPrice: item.price + (summary.addons?.length ? summary.addons.length * 15000 : 0),
+      durationMinutes: item.durationMinutes,
+      notes: `'${item.name}' 시술이 선택되었습니다.`,
+    };
+    setSummary((prev) => ({
+      ...prev,
+      ...updatedSummaryPart,
+    }));
+    toast.success(`'${item.name}' 시술이 선택되었습니다.`);
+
+    // Automatically send message so the AI partner immediately recognizes the menu selection
+    handleSendMessage(`'${item.name}'(${item.price.toLocaleString()}원) 시술로 예약하고 싶어요`, updatedSummaryPart);
+
+    // Smoothly scroll up to the AI chat interface
+    setTimeout(() => {
+      chatContainerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 150);
+  };
+
   // Reset chat coordination
   const handleResetChat = () => {
     setMessages([
       {
         id: `partner-init-${Date.now()}`,
         role: "assistant",
-        content: `안녕하세요! '${shop.name}' 24시간 실시간 예약 전담 파트너입니다.\n\n원하시는 시술과 희망하시는 날짜·시간대를 편하게 말씀해 주시면, 매장 예약 가능 슬롯을 실시간으로 확인하여 일정을 조율해 드립니다.`,
+        content: `안녕하세요! '${shop.name}' 예약 전담 파트너입니다 😊\n\n원하시는 시술과 날짜를 편하게 선택해 주세요. 아래 가능 시간대 버튼을 클릭하시면 실시간으로 일정이 조율됩니다!`,
         timestamp: "방금 전",
       },
     ]);
@@ -1478,7 +1528,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                 {/* 3. Chat Message Scroll Area */}
                 <div
                   ref={chatContainerRef}
-                  className="flex-1 overflow-y-auto py-2 space-y-4 pr-1 text-xs min-h-[260px] max-h-[460px]"
+                  className="flex-1 overflow-y-auto py-2 space-y-4 pr-1 text-xs min-h-[280px] max-h-[520px]"
                 >
                   {messages.map((msg) => (
                     <div
@@ -1520,6 +1570,98 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-bounce [animation-delay:0.4s]" />
                         <span className="text-[0.6875rem] ml-1 text-zinc-600 dark:text-zinc-300">
                           매장 일정 확인 및 조건 조율 중...
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* ================= INTERACTIVE TIME SLOT SELECTOR BUTTONS ================= */}
+                  {!confirmedReservation && (
+                    <div className="mt-3 rounded-2xl border border-emerald-500/25 bg-gradient-to-b from-white to-emerald-50/25 dark:from-zinc-800/90 dark:to-zinc-900/90 p-3 sm:p-3.5 space-y-2.5 shadow-xs">
+                      {/* Section Title & Date Tab Selector */}
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <div className="flex items-center gap-1.5">
+                          <span className="flex h-5 w-5 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                            <Clock className="h-3.5 w-3.5" />
+                          </span>
+                          <span className="text-xs font-bold text-zinc-900 dark:text-zinc-100">
+                            예약 가능 시간대 직접 클릭
+                          </span>
+                        </div>
+
+                        {/* Date Tabs (오늘 / 내일) */}
+                        <div className="flex items-center gap-1 bg-zinc-100 dark:bg-zinc-800 p-0.5 rounded-xl border border-zinc-200/60 dark:border-zinc-700/60">
+                          <button
+                            type="button"
+                            onClick={() => setChatActiveDateTab("today")}
+                            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                              chatActiveDateTab === "today"
+                                ? "bg-emerald-600 text-white shadow-2xs"
+                                : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
+                            }`}
+                          >
+                            오늘 9/30 (화)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setChatActiveDateTab("tomorrow")}
+                            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                              chatActiveDateTab === "tomorrow"
+                                ? "bg-emerald-600 text-white shadow-2xs"
+                                : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
+                            }`}
+                          >
+                            내일 10/1 (수)
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Clickable Time Buttons Grid */}
+                      <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-5 gap-1.5 sm:gap-2">
+                        {(chatActiveDateTab === "today" ? CHAT_TODAY_SLOTS : CHAT_TOMORROW_SLOTS).map((slot) => {
+                          const isCurrentDate =
+                            chatActiveDateTab === "today"
+                              ? selectedDate.includes("09-30") || selectedDate.includes("오늘")
+                              : selectedDate.includes("10-01") || selectedDate.includes("내일");
+                          const isSelected =
+                            isCurrentDate && (selectedTime === slot.time || summary.time === slot.time);
+
+                          return (
+                            <button
+                              key={slot.time}
+                              type="button"
+                              disabled={isLoading}
+                              onClick={() => handleSelectTimeSlotInChat(slot.time)}
+                              className={`py-2 px-1.5 rounded-xl border text-center transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-0.5 active:scale-95 ${
+                                isSelected
+                                  ? "bg-emerald-600 text-white border-emerald-600 shadow-sm ring-2 ring-emerald-500/30 font-bold scale-[1.02]"
+                                  : "bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border-zinc-200 dark:border-zinc-700 hover:border-emerald-500 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/30"
+                              }`}
+                            >
+                              <span className="text-xs sm:text-sm font-bold tracking-tight">{slot.time}</span>
+                              <span
+                                className={`text-[9px] font-bold px-1.5 py-0.2 rounded-full ${
+                                  isSelected
+                                    ? "bg-emerald-700 text-white"
+                                    : "bg-zinc-100 dark:bg-zinc-700 text-emerald-700 dark:text-emerald-400"
+                                }`}
+                              >
+                                {slot.label}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <div className="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400 px-1 pt-0.5">
+                        <span className="flex items-center gap-1">
+                          <span>선택된 일정:</span>
+                          <strong className="text-emerald-700 dark:text-emerald-400 font-bold">
+                            {selectedDate || summary.date} {selectedTime || summary.time}
+                          </strong>
+                        </span>
+                        <span className="text-[10px] text-zinc-400">
+                          (터치 시 체크온 대화에 즉시 동기화)
                         </span>
                       </div>
                     </div>
@@ -1640,11 +1782,11 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                           "내일 14:00으로 바꿀게요",
                         ]
                       : [
-                          "오늘 예약 가능한 시간 보여줘",
-                          "내일 예약 가능한 시간 보여줘",
-                          "오늘 17:30 선택",
-                          "오늘 18:00 선택",
+                          "오늘 17:30으로 예약",
+                          "오늘 18:00으로 예약",
+                          "내일 14:00으로 예약",
                           "타샵 젤 제거(쏙오프) 얼마예요?",
+                          "시술 시간 얼마나 걸려요?",
                         ]
                   ).map((chip) => (
                     <button

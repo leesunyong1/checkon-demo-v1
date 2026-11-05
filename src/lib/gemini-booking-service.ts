@@ -119,9 +119,9 @@ ${addonListStr}
 체크온 파트너는 매장의 친절한 예약 전담 매니저로서, 대화 흐름에 따라 단계별로 자연스럽게 예약을 진행하고 마지막에 최종 확인을 돕습니다:
 
 1단계 [원하는 날짜와 시간 보여주기]:
-- 고객이 예약 가능 여부, 날짜, 시간을 물어보면 매장의 실제 예약 가능 슬롯을 친절하고 직관적으로 보여주세요.
-  (예: "오늘 저녁은 17:30, 18:00에 가능하며, 내일은 11:00, 14:00, 15:30에 예약 가능합니다. 편하신 시간을 골라주세요!")
-- 시술 메뉴나 가격 문의 시에도 공식 가격표에 따라 안내하고 가능한 시간대를 함께 제안하세요.
+- 고객이 예약 가능 여부, 날짜, 시간을 물어보거나 시술 메뉴를 선택하면 매장의 실제 예약 가능 슬롯을 친절히 안내하고 아래 [가능 시간대 버튼]을 클릭하도록 안내하세요.
+  (예: "오늘 저녁은 17:30, 18:00에 가능하며, 내일은 11:00, 14:00, 15:30에 가능합니다. 아래 시간대 버튼을 터치해 주세요!")
+- 하단 시술 메뉴 상세창에서 특정 메뉴를 클릭해 문의가 들어온 경우, 해당 시술의 가격과 소요 시간을 확인해 주고 바로 시간대 버튼을 클릭하도록 안내하세요.
 - 일정이 정해지기 전에는 미리 성함이나 연락처를 요구하지 마세요.
 
 2단계 [성함 및 연락처 확인 요청]:
@@ -213,6 +213,28 @@ export function getDeterministicBookingFallback(
     };
   }
 
+  // 1-1. 시술 메뉴 클릭/선택 연동 (하단 시술메뉴 가격 상세창에서 클릭 시 바로 AI 연동)
+  const matchedMenuFromClick = shopInfo?.menuItems?.find(
+    (m) => q.includes(m.name.toLowerCase()) || m.name.toLowerCase().includes(q)
+  );
+  if (
+    matchedMenuFromClick &&
+    (q.includes("예약") || q.includes("시술") || q.includes("선택") || q.includes("할게요") || q.includes("원해요"))
+  ) {
+    return {
+      success: true,
+      message: `'${matchedMenuFromClick.name}'(${matchedMenuFromClick.price.toLocaleString()}원 / 약 ${matchedMenuFromClick.durationMinutes}분 소요) 시술을 선택하셨습니다 ✨\n\n원하시는 날짜와 시간대를 아래 [가능 시간대 버튼]에서 바로 클릭해 주세요!`,
+      summary: {
+        ...currentSummary,
+        menuName: matchedMenuFromClick.name,
+        totalPrice: matchedMenuFromClick.price,
+        durationMinutes: matchedMenuFromClick.durationMinutes,
+        isComplete: false,
+        notes: `'${matchedMenuFromClick.name}' 시술 선택됨, 희망 시간 클릭 대기`,
+      },
+    };
+  }
+
   // 2. 제거(쏙오프) 문의
   if (q.includes("제거") || q.includes("쏙오프") || q.includes("오프")) {
     const baseMenu = currentSummary?.menuName || defaultMenuName;
@@ -220,7 +242,7 @@ export function getDeterministicBookingFallback(
     const baseDuration = currentSummary?.durationMinutes || defaultDuration;
     return {
       success: true,
-      message: `네! 타샵 쏙오프(제거)는 15,000원이 추가되며 약 30분의 시술 시간이 더 소요됩니다.\n\n${baseMenu} 시술과 함께 진행 시 총 ${(basePrice + 15000).toLocaleString()}원(약 ${baseDuration + 30}분 소요)입니다. 오늘 저녁 17:30 또는 18:00 중 편하신 시간대로 예약 도와드릴까요?`,
+      message: `네! 타샵 쏙오프(제거)는 15,000원이 추가되며 약 30분의 시술 시간이 더 소요됩니다.\n\n${baseMenu} 시술과 함께 진행 시 총 ${(basePrice + 15000).toLocaleString()}원(약 ${baseDuration + 30}분 소요)입니다. 아래 [가능 시간대 버튼]에서 편하신 시간을 바로 클릭해 주세요!`,
       summary: {
         ...currentSummary,
         menuName: baseMenu,
@@ -291,7 +313,7 @@ export function getDeterministicBookingFallback(
     const hoursNotice = shopInfo?.hours || "10:00 ~ 20:00";
     return {
       success: true,
-      message: `저희 매장은 ${hoursNotice} 영업하며, 꼼꼼한 1:1 시술을 위해 마지막 예약 시작은 18:30까지 가능합니다 🥲\n\n대신 오늘 저녁 17:30, 18:00 또는 내일 오후 14:00, 15:30 중 편하신 시간대로 예약 도와드릴까요?`,
+      message: `저희 매장은 ${hoursNotice} 영업하며, 꼼꼼한 1:1 시술을 위해 마지막 예약 시작은 18:30까지 가능합니다 🥲\n\n대신 오늘 저녁 17:30, 18:00 또는 내일 타임 중 편하신 시간을 아래 [가능 시간대 버튼]에서 바로 클릭해 주세요!`,
       summary: {
         ...currentSummary,
         isComplete: false,
@@ -304,7 +326,7 @@ export function getDeterministicBookingFallback(
   if (q.includes("내일")) {
     return {
       success: true,
-      message: `네, 내일(10/1 수) 예약 가능한 시간대 안내해 드립니다 ✨\n\n• 내일 오전: 11:00\n• 내일 오후: 14:00, 15:30, 17:30\n\n원하시는 시간대와 시술 메뉴를 말씀해 주시면 바로 예약 진행 도와드리겠습니다!`,
+      message: `네, 내일(10/1 수) 예약 가능한 시간대입니다 ✨\n\n아래 날짜 탭에서 **[내일 10/1 (수)]**을 선택하시고 원하시는 시간대 버튼을 바로 클릭해 주세요!`,
       summary: {
         ...currentSummary,
         date: "내일",
@@ -321,7 +343,7 @@ export function getDeterministicBookingFallback(
 
     return {
       success: true,
-      message: `선택하신 '${matchedMenu.name}'의 시술 가격은 ${matchedMenu.price.toLocaleString()}원이며 약 ${matchedMenu.durationMinutes}분이 소요됩니다.\n\n오늘 바로 시술 원하시면 17:30 타임에 예약이 가능합니다. 예약해 드릴까요?`,
+      message: `선택하신 '${matchedMenu.name}'의 시술 가격은 ${matchedMenu.price.toLocaleString()}원이며 약 ${matchedMenu.durationMinutes}분이 소요됩니다 ✨\n\n시술을 원하시면 아래 [가능 시간대 버튼]에서 편하신 시간을 바로 클릭해 주세요!`,
       summary: {
         ...currentSummary,
         menuName: matchedMenu.name,
@@ -380,7 +402,7 @@ export function getDeterministicBookingFallback(
   // 1단계 기본: 예약 가능 날짜와 시간 친절히 보여주기
   return {
     success: true,
-    message: `[${shopName}] 실시간 예약 가능한 일정 안내해 드립니다 ✨\n\n• 오늘(9/30 화): 17:30, 18:00\n• 내일(10/1 수): 11:00, 14:00, 15:30, 17:30\n\n원하시는 날짜와 시간, 또는 시술 메뉴를 편하게 말씀해 주시면 일정을 조율해 드립니다!`,
+    message: `[${shopName}] 실시간 예약 가능한 일정입니다 ✨\n\n원하시는 날짜와 시간대를 아래 [가능 시간대 버튼]에서 직접 클릭해 주세요! 일정이 실시간으로 동기화됩니다.`,
     summary: {
       ...currentSummary,
       menuName: currentSummary?.menuName || defaultMenuName,

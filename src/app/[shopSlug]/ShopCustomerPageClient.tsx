@@ -428,6 +428,30 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
       }),
     };
 
+    // Client-side instant extraction of phone & name if typed
+    let nextCustomerName = customerName;
+    let nextCustomerPhone = customerPhone;
+    const phoneMatch = text.match(/01[016789]-?\d{3,4}-?\d{4}/);
+    if (phoneMatch) {
+      const raw = phoneMatch[0].replace(/-/g, "");
+      const formatted = `${raw.slice(0, 3)}-${raw.slice(3, 7)}-${raw.slice(7)}`;
+      nextCustomerPhone = formatted;
+      setCustomerPhone(formatted);
+
+      const textWithoutPhone = text
+        .replace(phoneMatch[0], "")
+        .replace(/(제|이름은|성함은|연락처는|이고|이며|입니다|예요|요|네)/g, " ")
+        .trim();
+      const nameMatch = textWithoutPhone.match(/[가-힣]{2,4}/);
+      if (
+        nameMatch &&
+        !["오늘", "내일", "저녁", "오후", "오전", "예약", "시술", "네일", "시간"].includes(nameMatch[0])
+      ) {
+        nextCustomerName = nameMatch[0];
+        setCustomerName(nameMatch[0]);
+      }
+    }
+
     const newHistory = [...messages, userMessage];
     setMessages(newHistory);
     setIsLoading(true);
@@ -439,7 +463,11 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
             role: m.role,
             content: m.content,
           })),
-          currentSummary: summary,
+          currentSummary: {
+            ...summary,
+            customerName: nextCustomerName || summary.customerName,
+            customerPhone: nextCustomerPhone || summary.customerPhone,
+          },
           shopInfo: {
             name: shop.name,
             category: shop.category,
@@ -1424,35 +1452,28 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                   </div>
                 </div>
 
-                {/* 2. Top Live Coordinated Status Ribbon */}
-                <div className="mb-3 rounded-2xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/80 dark:border-zinc-700/80 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <div className="flex items-center gap-2 text-zinc-700 dark:text-zinc-200 font-medium">
-                    <span className="inline-flex items-center gap-1 font-bold text-emerald-700 dark:text-emerald-400">
-                      <Sparkles className="h-3.5 w-3.5" />
-                      <span>{summary.menuName || selectedMenu.name}</span>
+                {/* 2. Top Live Status Ribbon */}
+                {(summary.isComplete || ((customerPhone || summary.customerPhone) && (selectedTime || summary.time))) ? (
+                  <div className="mb-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 px-4 py-2.5 flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300 font-bold">
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                      <span>조율 완료: {summary.menuName || selectedMenu.name} · {selectedDate || summary.date} {selectedTime || summary.time} · {(summary.totalPrice || selectedMenu.price).toLocaleString()}원</span>
+                    </div>
+                    <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
+                      대화창 하단 카드에서 확정
                     </span>
-                    <span className="text-zinc-300 dark:text-zinc-600">|</span>
-                    <span className="text-zinc-800 dark:text-zinc-200 font-semibold">
-                      {selectedDate} {selectedTime}
-                    </span>
-                    <span className="text-zinc-300 dark:text-zinc-600">|</span>
-                    <span className="font-extrabold text-emerald-600 dark:text-emerald-400">
-                      {(summary.totalPrice || selectedMenu.price).toLocaleString()}원
-                    </span>
-                    {summary.addons && summary.addons.length > 0 && (
-                      <>
-                        <span className="text-zinc-300 dark:text-zinc-600">|</span>
-                        <span className="text-zinc-500 text-[11px]">
-                          + {summary.addons.join(", ")}
-                        </span>
-                      </>
-                    )}
                   </div>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 text-[10px] font-bold">
-                    <CheckCircle2 className="h-3 w-3" />
-                    <span>실시간 대화창 연동 중</span>
-                  </span>
-                </div>
+                ) : (
+                  <div className="mb-3 rounded-2xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/80 dark:border-zinc-700/80 px-4 py-2 flex items-center justify-between text-xs text-zinc-600 dark:text-zinc-400">
+                    <div className="flex items-center gap-2">
+                      <span className="inline-block h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                      <span>원하시는 날짜와 시술을 편하게 말씀해 주세요. 실시간 빈 시간대를 안내해 드립니다.</span>
+                    </div>
+                    <span className="hidden sm:inline text-[11px] font-medium text-zinc-400">
+                      실시간 1:1 조율
+                    </span>
+                  </div>
+                )}
 
                 {/* 3. Chat Message Scroll Area */}
                 <div
@@ -1504,137 +1525,95 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                     </div>
                   )}
 
-                  {/* ================= INLINE REALTIME AUTO-BOOKING CONFIRMATION CARD ================= */}
-                  <div className="mt-2 rounded-2xl border-2 border-emerald-500/30 bg-gradient-to-b from-emerald-50/60 to-white dark:from-emerald-950/25 dark:to-zinc-900 p-4 sm:p-5 shadow-sm space-y-4">
-                    {/* Card Header */}
-                    <div className="flex items-center justify-between border-b border-emerald-200/50 dark:border-emerald-900/50 pb-3">
-                      <div className="flex items-center gap-2">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-xs">
-                          <CheckCircle2 className="h-4 w-4" />
-                        </span>
-                        <div>
-                          <h4 className="text-xs sm:text-sm font-bold text-zinc-900 dark:text-white flex items-center gap-1.5">
-                            <span>대화창 원클릭 실시간 자동예약 확인</span>
-                            <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                          </h4>
-                          <p className="text-[10px] text-zinc-500 dark:text-zinc-400">
-                            상담 내용이 즉시 반영되며, 아래 버튼으로 원장님 캘린더에 바로 등록됩니다.
-                          </p>
-                        </div>
-                      </div>
-
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 dark:bg-emerald-900/50 px-2.5 py-1 text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
-                        {summary.isComplete ? "🎉 조율 완료" : "실시간 조율 연동"}
-                      </span>
-                    </div>
-
-                    {/* Coordinated Info Grid */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-                      <div className="bg-white/80 dark:bg-zinc-800/80 p-2.5 rounded-xl border border-zinc-200/70 dark:border-zinc-700/70">
-                        <span className="text-[10px] text-zinc-400 font-medium block">예약 매장</span>
-                        <span className="font-bold text-zinc-900 dark:text-zinc-100 truncate block mt-0.5">
-                          {shop.name}
-                        </span>
-                      </div>
-                      <div className="bg-white/80 dark:bg-zinc-800/80 p-2.5 rounded-xl border border-zinc-200/70 dark:border-zinc-700/70">
-                        <span className="text-[10px] text-zinc-400 font-medium block">선택 시술</span>
-                        <span className="font-bold text-emerald-700 dark:text-emerald-400 truncate block mt-0.5">
-                          {summary.menuName || selectedMenu.name}
-                        </span>
-                      </div>
-                      <div className="bg-white/80 dark:bg-zinc-800/80 p-2.5 rounded-xl border border-zinc-200/70 dark:border-zinc-700/70">
-                        <span className="text-[10px] text-zinc-400 font-medium block">예약 일시</span>
-                        <span className="font-bold text-emerald-700 dark:text-emerald-400 truncate block mt-0.5">
-                          {selectedDate} {selectedTime}
-                        </span>
-                      </div>
-                      <div className="bg-white/80 dark:bg-zinc-800/80 p-2.5 rounded-xl border border-zinc-200/70 dark:border-zinc-700/70">
-                        <span className="text-[10px] text-zinc-400 font-medium block">예상 결제액</span>
-                        <span className="font-extrabold text-zinc-900 dark:text-white truncate block mt-0.5">
-                          {(summary.totalPrice || selectedMenu.price).toLocaleString()}원
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Addons & Notes (if any) */}
-                    {(summary.addons?.length || customerMemo || summary.notes) && (
-                      <div className="space-y-1.5 text-xs">
-                        {summary.addons && summary.addons.length > 0 && (
-                          <div className="flex items-center gap-2 bg-emerald-100/50 dark:bg-emerald-950/40 px-3 py-1.5 rounded-lg text-emerald-800 dark:text-emerald-300">
-                            <span className="font-bold text-[11px]">추가 옵션:</span>
-                            <span className="font-medium text-[11px]">{summary.addons.join(", ")}</span>
-                          </div>
-                        )}
-                        {(customerMemo || summary.notes) && (
-                          <div className="bg-zinc-100/80 dark:bg-zinc-800/80 px-3 py-1.5 rounded-lg text-zinc-700 dark:text-zinc-300 text-[11px]">
-                            <span className="font-bold">전달 메모:</span> {customerMemo || summary.notes}
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Inline Customer Input (Name & Phone) */}
-                    <div className="space-y-2 pt-1 border-t border-emerald-200/40 dark:border-emerald-900/40">
-                      <div className="flex items-center justify-between">
-                        <label className="text-xs font-bold text-zinc-800 dark:text-zinc-200 flex items-center gap-1">
-                          <span>예약자 정보</span>
-                          <span className="text-[10px] font-normal text-zinc-500">
-                            (대화로 말씀하셔도 자동 반영되며, 직접 입력하셔도 됩니다)
+                  {/* ================= FINAL RESERVATION CONFIRMATION CARD (SHOWN ONLY AT THE VERY END) ================= */}
+                  {(summary.isComplete || (Boolean(customerPhone || summary.customerPhone) && Boolean(selectedTime || summary.time))) && (
+                    <div className="mt-3 rounded-2xl border-2 border-emerald-500/40 bg-gradient-to-b from-emerald-50/80 to-white dark:from-emerald-950/30 dark:to-zinc-900 p-4 sm:p-5 shadow-md space-y-3.5 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                      {/* Card Header */}
+                      <div className="flex items-center justify-between border-b border-emerald-200/60 dark:border-emerald-900/60 pb-2.5">
+                        <div className="flex items-center gap-2">
+                          <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-xs">
+                            <CheckCircle2 className="h-4 w-4" />
                           </span>
-                        </label>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <div className="relative">
-                          <input
-                            type="text"
-                            value={customerName}
-                            onChange={(e) => {
-                              setCustomerName(e.target.value);
-                              setSummary((prev) => ({ ...prev, customerName: e.target.value }));
-                            }}
-                            placeholder="예약자 성함 (예: 김민지)"
-                            className="w-full h-10 px-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-xs font-semibold text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:border-emerald-500"
-                          />
+                          <div>
+                            <h4 className="text-xs sm:text-sm font-bold text-zinc-900 dark:text-white flex items-center gap-1.5">
+                              <span>✨ 최종 예약 내용 확인</span>
+                              <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                            </h4>
+                            <p className="text-[10px] text-zinc-500 dark:text-zinc-400">
+                              조율된 내용을 확인하신 후 아래 버튼을 누르시면 예약이 최종 완료됩니다.
+                            </p>
+                          </div>
                         </div>
-                        <div className="relative">
-                          <input
-                            type="tel"
-                            value={customerPhone}
-                            onChange={(e) => {
-                              setCustomerPhone(e.target.value);
-                              setSummary((prev) => ({ ...prev, customerPhone: e.target.value }));
-                            }}
-                            placeholder="휴대폰 연락처 (예: 010-1234-5678)"
-                            className="w-full h-10 px-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-xs font-semibold text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:border-emerald-500"
-                          />
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 dark:bg-emerald-900/50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
+                          {confirmedReservation ? "✓ 접수 완료" : "조율 완료"}
+                        </span>
+                      </div>
+
+                      {/* Details Grid */}
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+                        <div className="bg-white/90 dark:bg-zinc-800/90 p-2.5 rounded-xl border border-zinc-200/70 dark:border-zinc-700/70">
+                          <span className="text-[10px] text-zinc-400 font-medium block">예약 매장</span>
+                          <span className="font-bold text-zinc-900 dark:text-zinc-100 truncate block mt-0.5">{shop.name}</span>
+                        </div>
+                        <div className="bg-white/90 dark:bg-zinc-800/90 p-2.5 rounded-xl border border-zinc-200/70 dark:border-zinc-700/70">
+                          <span className="text-[10px] text-zinc-400 font-medium block">시술 메뉴</span>
+                          <span className="font-bold text-emerald-700 dark:text-emerald-400 truncate block mt-0.5">
+                            {summary.menuName || selectedMenu.name}
+                            {summary.addons?.length ? ` (+${summary.addons.join(", ")})` : ""}
+                          </span>
+                        </div>
+                        <div className="bg-white/90 dark:bg-zinc-800/90 p-2.5 rounded-xl border border-zinc-200/70 dark:border-zinc-700/70">
+                          <span className="text-[10px] text-zinc-400 font-medium block">예약 일시</span>
+                          <span className="font-bold text-emerald-700 dark:text-emerald-400 truncate block mt-0.5">
+                            {selectedDate || summary.date} {selectedTime || summary.time}
+                          </span>
+                        </div>
+                        <div className="bg-white/90 dark:bg-zinc-800/90 p-2.5 rounded-xl border border-zinc-200/70 dark:border-zinc-700/70">
+                          <span className="text-[10px] text-zinc-400 font-medium block">소요 시간</span>
+                          <span className="font-semibold text-zinc-800 dark:text-zinc-200 block mt-0.5">
+                            약 {summary.durationMinutes || selectedMenu.durationMinutes}분
+                          </span>
+                        </div>
+                        <div className="bg-white/90 dark:bg-zinc-800/90 p-2.5 rounded-xl border border-zinc-200/70 dark:border-zinc-700/70">
+                          <span className="text-[10px] text-zinc-400 font-medium block">예약 고객</span>
+                          <span className="font-bold text-zinc-900 dark:text-zinc-100 truncate block mt-0.5">
+                            {customerName || summary.customerName || "예약 고객"} 님 ({customerPhone || summary.customerPhone})
+                          </span>
+                        </div>
+                        <div className="bg-white/90 dark:bg-zinc-800/90 p-2.5 rounded-xl border border-zinc-200/70 dark:border-zinc-700/70">
+                          <span className="text-[10px] text-zinc-400 font-medium block">결제 예상액</span>
+                          <span className="font-extrabold text-emerald-700 dark:text-emerald-400 truncate block mt-0.5">
+                            {(summary.totalPrice || selectedMenu.price).toLocaleString()}원
+                          </span>
                         </div>
                       </div>
+
+                      {/* Deposit Notice Callout if enabled */}
+                      {depositSettings.enabled && (
+                        <div className="p-2.5 rounded-xl border border-emerald-200/60 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 text-[11px] text-zinc-600 dark:text-zinc-400">
+                          <span>예약금 안내: <strong>{depositSettings.amount}원</strong> ({depositSettings.account})</span>
+                        </div>
+                      )}
+
+                      {/* Confirm CTA Button */}
+                      <button
+                        type="button"
+                        disabled={isLoading || Boolean(confirmedReservation)}
+                        onClick={() => handleConfirmReservation()}
+                        className="w-full h-12 rounded-2xl text-white text-xs sm:text-sm font-bold shadow-md shadow-emerald-600/25 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
+                      >
+                        <CheckCircle2 className="h-5 w-5" />
+                        <span>
+                          {confirmedReservation
+                            ? "✓ 예약 접수가 완료되었습니다 (원장님 확인 중)"
+                            : "🎉 이대로 최종 예약 확정하기"}
+                        </span>
+                      </button>
+                      <p className="text-[10px] text-center text-zinc-500 dark:text-zinc-400">
+                        ⚡ 클릭 즉시 매장 원장님 캘린더에 실시간 자동 등록되며 예약 확정 알림톡이 전송됩니다.
+                      </p>
                     </div>
-
-                    {/* Deposit Notice Callout */}
-                    {depositSettings.enabled && (
-                      <div className="p-3 rounded-xl border border-emerald-200/60 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 text-[11px] space-y-0.5 text-zinc-600 dark:text-zinc-400">
-                        <div className="flex items-center gap-1 font-bold text-emerald-800 dark:text-emerald-300">
-                          <CreditCard className="h-3 w-3" />
-                          <span>노쇼 방지 예약금 안내</span>
-                        </div>
-                        <p>금액: <strong>{depositSettings.amount}원</strong> | 입금계좌: <strong>{depositSettings.account}</strong></p>
-                      </div>
-                    )}
-
-                    {/* Instant Auto-Booking CTA Button */}
-                    <button
-                      type="button"
-                      onClick={() => handleConfirmReservation()}
-                      className="w-full h-12 rounded-2xl text-white text-xs sm:text-sm font-bold shadow-md shadow-emerald-600/25 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-2"
-                    >
-                      <CheckCircle2 className="h-5 w-5" />
-                      <span>🎉 이 일정으로 즉시 자동예약 확정하기</span>
-                    </button>
-                    <p className="text-[10px] text-center text-zinc-500 dark:text-zinc-400">
-                      ⚡ 클릭 즉시 매장 원장님 캘린더에 실시간 자동 등록되며 예약 확정 알림톡이 전송됩니다.
-                    </p>
-                  </div>
+                  )}
                 </div>
 
                 {/* 4. Error Message */}
@@ -1645,20 +1624,40 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                   </div>
                 )}
 
-                {/* 5. Quick Prompt Chips */}
+                {/* 5. Dynamic Quick Prompt Chips */}
                 <div className="py-2 border-t border-zinc-100 dark:border-zinc-800 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                  {[
-                    `오늘 저녁 ${selectedMenu.name} 가능한가요?`,
-                    "타샵 젤 제거(쏙오프)도 추가하면 얼마예요?",
-                    "7시는 안 되고 8시 이후로 가능한가요?",
-                    "그럼 내일 오후 시간대로 바꿀게요.",
-                    "소요 시간은 얼마나 걸리나요?",
-                  ].map((chip) => (
+                  {(summary.isComplete || ((customerPhone || summary.customerPhone) && (selectedTime || summary.time))
+                    ? [
+                        "🎉 이대로 예약 확정할게요",
+                        "다른 시간대로 변경할게요",
+                        "타샵 쏙오프 추가해주세요",
+                      ]
+                    : (summary.time || selectedTime) && !(customerPhone || summary.customerPhone)
+                      ? [
+                          "김민지 010-1234-5678",
+                          "이지은 010-9876-5432",
+                          "오늘 18:00으로 바꿀게요",
+                          "내일 14:00으로 바꿀게요",
+                        ]
+                      : [
+                          "오늘 예약 가능한 시간 보여줘",
+                          "내일 예약 가능한 시간 보여줘",
+                          "오늘 17:30 선택",
+                          "오늘 18:00 선택",
+                          "타샵 젤 제거(쏙오프) 얼마예요?",
+                        ]
+                  ).map((chip) => (
                     <button
                       key={chip}
                       type="button"
                       disabled={isLoading}
-                      onClick={() => handleSendMessage(chip)}
+                      onClick={() => {
+                        if (chip === "🎉 이대로 예약 확정할게요") {
+                          handleConfirmReservation();
+                        } else {
+                          handleSendMessage(chip);
+                        }
+                      }}
                       className="shrink-0 rounded-full bg-zinc-100 dark:bg-zinc-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 hover:text-emerald-700 dark:hover:text-emerald-400 border border-transparent hover:border-emerald-200 dark:hover:border-emerald-800 text-[0.6875rem] font-medium text-zinc-700 dark:text-zinc-300 px-3 py-1 transition-all cursor-pointer disabled:opacity-50"
                     >
                       {chip}
@@ -1701,7 +1700,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                   {isTypingDetected && (
                     <div className="flex items-center gap-1.5 text-[0.6875rem] text-emerald-600 dark:text-emerald-400 font-semibold px-1 animate-pulse">
                       <Sparkles className="h-3 w-3" />
-                      <span>⚡ 입력 중인 조건이 대화창 자동예약 카드에 실시간 반영 중입니다.</span>
+                      <span>⚡ 대화 내용에 맞춰 예약 가능 일정을 확인하고 있습니다...</span>
                     </div>
                   )}
                 </form>

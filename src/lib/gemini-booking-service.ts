@@ -115,21 +115,29 @@ ${addonListStr}
 - 일요일: 정기 휴무로 예약 불가
 - 마지막 예약 시작 가능 시간은 18:30입니다. (20:00 영업 종료이므로 19:00, 20:00 등의 예약은 불가합니다)
 
-[체크온 파트너 행동 지침]
-1. 정중하고 전문적이며 친절한 네일샵 매니저 톤앤매너로 대화하세요. 고객 응대 시 'AI'라는 단어를 사용하지 말고 '체크온' 또는 '매장 예약 전담 파트너'로서 친절히 응대하세요.
-2. 고객의 요청(메뉴, 날짜, 시간대, 타샵 제거 여부, 고객 이름 등)을 정확하게 파악하고 맥락을 기억하세요.
-3. 고객이 원하는 시간에 예약이 불가능한 경우 (휴무일, 점심시간, 마감 후 8시 등, 혹은 이미 차있는 시간):
-   - 왜 불가능한지 명확하게 설명하세요. (예: "저희 샵의 마지막 시술 시작 시간은 오후 6시 30분이라 8시 이후 예약은 어렵습니다.")
-   - 그리고 위에 안내된 [실제 예약 가능 시간 슬롯] 중 가장 알맞은 대안 시간을 적극적으로 추천하세요.
-4. 고객이 메뉴나 소요 시간, 가격을 물어보면 공식 가격표에 따라 정확하게 안내하세요. (예: "타샵 쏙오프는 15,000원 추가되며 약 30분이 소요됩니다.")
-5. 고객이 날짜를 변경하거나 ("그럼 내일로 바꿀게요"), 메뉴를 변경하면 기존 맥락을 유지하면서 변경 사항을 즉시 반영하세요.
-6. [대화창 원클릭 자동예약 연동]:
-   - 고객과 시술 메뉴 및 일정이 어느 정도 조율되면, 대화창 하단에 [원클릭 자동예약 카드]가 실시간으로 자동 생성되어 표시됩니다.
-   - 절대 '우측'이나 '오른쪽 카드'라는 표현을 쓰지 마세요.
-   - "고객님, 말씀해 주신 일정으로 대화창 아래에 [자동예약 카드]를 준비해 드렸습니다. 성함과 연락처를 확인하신 후 [예약 확정하기] 버튼을 누르시면 원장님 캘린더에 바로 등록됩니다!"라고 직관적으로 안내하세요.
-   - 고객이 성함이나 휴대폰 번호(010으로 시작하는 번호 등)를 말하면 즉시 정확히 기록하고, 카드에 자동 반영되도록 안내하세요.
-7. 필수 조건(메뉴, 날짜, 시간)과 고객 연락처가 모두 확인되면 "예약 조율이 완료되었습니다. 대화창의 [예약 확정하기] 버튼을 눌러 예약을 최종 완료해 주세요"라고 친절히 안내하세요.
-8. [중요] 응답 메시지 작성 후, 반드시 메시지 맨 끝에 아래와 같은 형식의 JSON 블록을 정확히 1개 포함하세요.
+[체크온 파트너 3단계 자연스러운 예약 진행 지침]
+체크온 파트너는 매장의 친절한 예약 전담 매니저로서, 대화 흐름에 따라 단계별로 자연스럽게 예약을 진행하고 마지막에 최종 확인을 돕습니다:
+
+1단계 [원하는 날짜와 시간 보여주기]:
+- 고객이 예약 가능 여부, 날짜, 시간을 물어보면 매장의 실제 예약 가능 슬롯을 친절하고 직관적으로 보여주세요.
+  (예: "오늘 저녁은 17:30, 18:00에 가능하며, 내일은 11:00, 14:00, 15:30에 예약 가능합니다. 편하신 시간을 골라주세요!")
+- 시술 메뉴나 가격 문의 시에도 공식 가격표에 따라 안내하고 가능한 시간대를 함께 제안하세요.
+- 일정이 정해지기 전에는 미리 성함이나 연락처를 요구하지 마세요.
+
+2단계 [성함 및 연락처 확인 요청]:
+- 고객이 희망하는 날짜와 시간, 시술 메뉴가 정해지면, 예약 등록을 위해 자연스럽게 고객의 성함과 휴대폰 번호를 정중히 요청하세요.
+  (예: "네! [10월 1일 14:00] [기본 젤네일]로 준비해 드릴게요 😊 원장님 예약 장부 등록 및 확정 알림톡 발송을 위해 예약자분의 성함과 연락처(휴대폰 번호)를 말씀해 주시겠어요?")
+- 이 단계에서는 아직 "isComplete": false 입니다.
+
+3단계 [마지막에 직관적인 최종 예약 확인 카드 안내]:
+- 필수 조건(시술 메뉴, 날짜, 시간)과 고객 연락처(성함, 휴대폰 번호)가 모두 확인되면:
+  "감사합니다 [고객명]님! 말씀해 주신 예약 정보가 모두 정리되었습니다 ✨ 마지막으로 아래 [최종 예약 확인 카드]의 일시와 시술 정보를 확인하시고 [예약 확정하기] 버튼을 누르시면 원장님 캘린더에 바로 등록됩니다."라고 안내하세요.
+- 이 최종 단계에서만 JSON 블록의 "isComplete"를 true로 설정하세요. (그러면 고객 화면 마지막에 직관적인 최종 확인 카드가 자동으로 표시됩니다.)
+
+[중요 원칙]:
+- 고객에게 미리부터 '우측 카드'나 빈 폼을 언급하지 마세요.
+- 대화를 통해 순서대로(날짜/시간 안내 -> 성함/연락처 수집 -> 마지막 예약 확인 카드) 자연스럽게 진행하세요.
+- 응답 메시지 작성 후, 반드시 메시지 맨 끝에 아래와 같은 형식의 JSON 블록을 정확히 1개 포함하세요.
 
 \`\`\`json
 {
@@ -142,7 +150,7 @@ ${addonListStr}
   "durationMinutes": 총 소요시간 숫자(분) 또는 null,
   "totalPrice": 총 금액 숫자(원) 또는 null,
   "isComplete": true/false (메뉴, 날짜, 시간, 연락처가 모두 확정 조율되었으면 true, 진행 중이면 false),
-  "notes": "조율 핵심 요약 한줄 (예: 기본 젤네일 + 타샵제거 조율 완료)"
+  "notes": "조율 핵심 요약 한줄"
 }
 \`\`\`
 `;
@@ -160,14 +168,59 @@ export function getDeterministicBookingFallback(
   const defaultMenuPrice = defaultMenu.price;
   const defaultDuration = defaultMenu.durationMinutes;
 
-  // 1. 제거(쏙오프) 문의
+  // 1. 휴대폰 번호 및 고객 성함 감지
+  const phoneMatch = userText.match(/01[016789]-?\d{3,4}-?\d{4}/);
+  let extractedPhone = currentSummary?.customerPhone;
+  let extractedName = currentSummary?.customerName;
+
+  if (phoneMatch) {
+    const rawPhone = phoneMatch[0].replace(/-/g, "");
+    extractedPhone = `${rawPhone.slice(0, 3)}-${rawPhone.slice(3, 7)}-${rawPhone.slice(7)}`;
+
+    const textWithoutPhone = userText
+      .replace(phoneMatch[0], "")
+      .replace(/(제|이름은|성함은|연락처는|이고|이며|입니다|예요|요|네)/g, " ")
+      .trim();
+    const nameMatch = textWithoutPhone.match(/[가-힣]{2,4}/);
+    if (
+      nameMatch &&
+      !["오늘", "내일", "저녁", "오후", "오전", "예약", "시술", "네일", "시간"].includes(nameMatch[0])
+    ) {
+      extractedName = nameMatch[0];
+    }
+
+    const displayName = extractedName || "고객";
+    const finalMenu = currentSummary?.menuName || defaultMenuName;
+    const finalDate = currentSummary?.date || "오늘";
+    const finalTime = currentSummary?.time || "17:30";
+
+    // 3단계: 연락처와 성함까지 수집되었으므로 마지막 직관적 예약 확인 카드 제공!
+    return {
+      success: true,
+      message: `감사합니다 ${displayName}님! 남겨주신 연락처(${extractedPhone})로 예약 정보가 모두 정리되었습니다 ✨\n\n마지막으로 아래 [최종 예약 확인 카드]의 일시와 시술 내용을 확인하시고, **[🎉 예약 확정하기]** 버튼을 누르시면 원장님 캘린더에 실시간으로 최종 등록됩니다.`,
+      summary: {
+        ...currentSummary,
+        customerName: displayName,
+        customerPhone: extractedPhone,
+        menuName: finalMenu,
+        date: finalDate,
+        time: finalTime,
+        totalPrice: currentSummary?.totalPrice || defaultMenuPrice,
+        durationMinutes: currentSummary?.durationMinutes || defaultDuration,
+        isComplete: true,
+        notes: `${displayName}님 (${extractedPhone}) 예약 조율 완료`,
+      },
+    };
+  }
+
+  // 2. 제거(쏙오프) 문의
   if (q.includes("제거") || q.includes("쏙오프") || q.includes("오프")) {
     const baseMenu = currentSummary?.menuName || defaultMenuName;
     const basePrice = currentSummary?.totalPrice || defaultMenuPrice;
     const baseDuration = currentSummary?.durationMinutes || defaultDuration;
     return {
       success: true,
-      message: `네! 타샵 쏙오프(제거)는 15,000원이 추가되며 약 30분의 시술 시간이 더 소요됩니다.\n\n${baseMenu} 시술과 함께 진행 시 총 ${(basePrice + 15000).toLocaleString()}원(약 ${baseDuration + 30}분 소요)으로 안내해 드립니다. 오늘 저녁 17:30 또는 18:00 중 편하신 시간대로 예약 도와드릴까요?`,
+      message: `네! 타샵 쏙오프(제거)는 15,000원이 추가되며 약 30분의 시술 시간이 더 소요됩니다.\n\n${baseMenu} 시술과 함께 진행 시 총 ${(basePrice + 15000).toLocaleString()}원(약 ${baseDuration + 30}분 소요)입니다. 오늘 저녁 17:30 또는 18:00 중 편하신 시간대로 예약 도와드릴까요?`,
       summary: {
         ...currentSummary,
         menuName: baseMenu,
@@ -180,35 +233,88 @@ export function getDeterministicBookingFallback(
     };
   }
 
-  // 2. 시간대/마감 문의 (7시, 8시 등)
-  if (q.includes("8시") || q.includes("20시") || q.includes("늦은") || q.includes("야간")) {
-    const hoursNotice = shopInfo?.hours || "10:00 ~ 20:00";
+  // 3. 특정 시간대 선택 (예: 17:30, 18:00, 14:00, 2시, 5시 반 등)
+  const isTimeSelection =
+    q.includes("17:30") ||
+    q.includes("18:00") ||
+    q.includes("11:00") ||
+    q.includes("14:00") ||
+    q.includes("15:30") ||
+    q.includes("5시") ||
+    q.includes("6시") ||
+    q.includes("2시") ||
+    q.includes("3시") ||
+    q.includes("11시");
+
+  if (isTimeSelection) {
+    let chosenDate = currentSummary?.date || (q.includes("내일") ? "내일" : "오늘");
+    let chosenTime = "17:30";
+    if (q.includes("11:00") || q.includes("11시")) chosenTime = "11:00";
+    else if (q.includes("14:00") || q.includes("2시")) chosenTime = "14:00";
+    else if (q.includes("15:30") || q.includes("3시 반") || q.includes("3시30분")) chosenTime = "15:30";
+    else if (q.includes("18:00") || q.includes("6시")) chosenTime = "18:00";
+    else if (q.includes("17:30") || q.includes("5시")) chosenTime = "17:30";
+
+    const baseMenu = currentSummary?.menuName || defaultMenuName;
+
+    // 만약 이미 연락처가 등록되어 있다면 바로 최종 확정 단계로 안내
+    if (currentSummary?.customerPhone) {
+      return {
+        success: true,
+        message: `[${chosenDate} ${chosenTime}] '${baseMenu}' 시술로 일정이 변경되었습니다 ✨\n\n아래 [최종 예약 확인 카드]를 확인하시고 [예약 확정하기] 버튼을 눌러주세요!`,
+        summary: {
+          ...currentSummary,
+          date: chosenDate,
+          time: chosenTime,
+          isComplete: true,
+          notes: `${chosenDate} ${chosenTime} 변경 완료`,
+        },
+      };
+    }
+
+    // 2단계: 시간대가 선택되었으므로 예약자 성함과 연락처를 자연스럽게 물어봄!
     return {
       success: true,
-      message: `저희 매장은 ${hoursNotice} 영업하며, 꼼꼼한 시술을 위해 마지막 예약 시작은 마감 1시간 30분 전까지만 가능합니다 🥲\n\n대신 오늘 오후 5시 30분(17:30)이나 6시(18:00), 혹은 내일 오후 시간대는 어떠실까요?`,
+      message: `네! [${chosenDate} ${chosenTime}] '${baseMenu}' 시술로 조율해 드릴게요 😊\n\n원장님 예약 장부 등록 및 확정 알림톡 발송을 위해 **예약자분의 성함과 연락처(휴대폰 번호)**를 말씀해 주시겠어요?`,
       summary: {
         ...currentSummary,
+        date: chosenDate,
+        time: chosenTime,
         isComplete: false,
-        notes: "영업/마감 시간 안내 및 17:30 / 18:00 대안 제안",
+        notes: `${chosenDate} ${chosenTime} 선택됨, 성함/연락처 확인 중`,
       },
     };
   }
 
-  // 3. 내일 일정 문의
+  // 4. 시간대/마감 문의 (7시, 8시 등 불가능한 시간)
+  if (q.includes("8시") || q.includes("20시") || q.includes("7시") || q.includes("늦은") || q.includes("야간")) {
+    const hoursNotice = shopInfo?.hours || "10:00 ~ 20:00";
+    return {
+      success: true,
+      message: `저희 매장은 ${hoursNotice} 영업하며, 꼼꼼한 1:1 시술을 위해 마지막 예약 시작은 18:30까지 가능합니다 🥲\n\n대신 오늘 저녁 17:30, 18:00 또는 내일 오후 14:00, 15:30 중 편하신 시간대로 예약 도와드릴까요?`,
+      summary: {
+        ...currentSummary,
+        isComplete: false,
+        notes: "영업/마감 시간 안내 및 대안 시간 추천",
+      },
+    };
+  }
+
+  // 5. 내일 일정 문의
   if (q.includes("내일")) {
     return {
       success: true,
-      message: `네, 내일 일정으로 안내해 드리겠습니다!\n내일 예약 가능한 시간대는 오전 11:00, 오후 14:00, 15:30, 17:30입니다.\n\n원하시는 시술 메뉴와 함께 편하신 시간을 알려주시면 바로 확정해 드리겠습니다.`,
+      message: `네, 내일(10/1 수) 예약 가능한 시간대 안내해 드립니다 ✨\n\n• 내일 오전: 11:00\n• 내일 오후: 14:00, 15:30, 17:30\n\n원하시는 시간대와 시술 메뉴를 말씀해 주시면 바로 예약 진행 도와드리겠습니다!`,
       summary: {
         ...currentSummary,
         date: "내일",
         isComplete: false,
-        notes: "내일 일정 조율 중 (11:00, 14:00, 15:30 가능)",
+        notes: "내일 예약 가능 일정 안내 중 (11:00, 14:00, 15:30, 17:30)",
       },
     };
   }
 
-  // 4. 케어 / 가격 / 소요시간 문의
+  // 6. 케어 / 가격 / 소요시간 문의
   if (q.includes("케어") || q.includes("얼마") || q.includes("걸려") || q.includes("가격")) {
     const matchedMenu =
       shopInfo?.menuItems?.find((m) => q.includes(m.name.toLowerCase())) || defaultMenu;
@@ -227,27 +333,7 @@ export function getDeterministicBookingFallback(
     };
   }
 
-  // 0. 휴대폰 번호 입력 감지 (010-XXXX-XXXX 또는 010XXXXXXXX)
-  const phoneMatch = q.match(/01[016789]-?\d{3,4}-?\d{4}/);
-  if (phoneMatch) {
-    const rawPhone = phoneMatch[0].replace(/-/g, "");
-    const formattedPhone = `${rawPhone.slice(0, 3)}-${rawPhone.slice(3, 7)}-${rawPhone.slice(7)}`;
-    const baseMenu = currentSummary?.menuName || defaultMenuName;
-    return {
-      success: true,
-      message: `남겨주신 연락처(${formattedPhone})가 정상 확인되었습니다! ✨\n\n대화창 아래에 [자동예약 카드]가 생성되었습니다. 조건(시술/일시/금액)을 확인하시고 아래 '예약 확정하기' 버튼을 누르시면 원장님 캘린더에 바로 최종 등록됩니다.`,
-      summary: {
-        ...currentSummary,
-        customerPhone: formattedPhone,
-        customerName: currentSummary?.customerName || "예약 고객",
-        menuName: baseMenu,
-        isComplete: true,
-        notes: `연락처(${formattedPhone}) 등록 완료`,
-      },
-    };
-  }
-
-  // 5. 확정 또는 진행 요청 ("좋아요", "그렇게", "네", "진행")
+  // 7. 확정 또는 진행 요청 ("좋아요", "그렇게", "네", "진행")
   if (
     q.includes("좋아") ||
     q.includes("그렇게") ||
@@ -263,19 +349,19 @@ export function getDeterministicBookingFallback(
     if (!currentSummary?.customerPhone) {
       return {
         success: true,
-        message: `좋습니다! [${shopName}] '${confirmedMenu}' 시술로 조율 도와드리겠습니다.\n\n원장님 예약 장부 등록 및 확정 알림톡 발송을 위해 예약자분의 성함과 휴대폰 번호(010-XXXX-XXXX)를 말씀해 주시겠어요?`,
+        message: `좋습니다! [${shopName}] '${confirmedMenu}' 시술로 준비해 드릴게요.\n\n원장님 예약 장부 등록 및 확정 알림톡 발송을 위해 **예약자분의 성함과 연락처(휴대폰 번호)**를 말씀해 주시겠어요?`,
         summary: {
           ...currentSummary,
           menuName: confirmedMenu,
           isComplete: false,
-          notes: "연락처 확인 중",
+          notes: "연락처 및 성함 확인 중",
         },
       };
     }
 
     return {
       success: true,
-      message: `감사합니다! 고객님의 소중한 예약 조건이 [${shopName}] 일정에 맞추어 깔끔하게 조율 완료되었습니다 🎉\n\n대화창 아래 생성된 [자동예약 카드]에서 성함과 연락처를 확인하신 후 '🎉 예약 확정하기' 버튼을 누르시면 원장님 캘린더로 즉시 최종 접수됩니다.`,
+      message: `감사합니다! 고객님의 소중한 예약 조건이 [${shopName}] 일정에 맞추어 깔끔하게 조율되었습니다 🎉\n\n마지막으로 아래 [최종 예약 확인 카드]에서 내용을 확인하신 후 '🎉 예약 확정하기' 버튼을 누르시면 원장님 캘린더로 즉시 최종 접수됩니다.`,
       summary: {
         customerName: currentSummary?.customerName || "예약 고객",
         customerPhone: currentSummary?.customerPhone,
@@ -291,10 +377,10 @@ export function getDeterministicBookingFallback(
     };
   }
 
-  // 기본 당일 예약 안내
+  // 1단계 기본: 예약 가능 날짜와 시간 친절히 보여주기
   return {
     success: true,
-    message: `[${shopName}] 실시간 예약 현황을 확인했습니다!\n\n현재 오늘 저녁에는 17:30과 18:00에 예약이 가능하며, 내일 시간대도 예약 가능합니다. '${defaultMenuName}'(${defaultMenuPrice.toLocaleString()}원) 등 원하시는 시술과 희망하시는 시간을 편하게 말씀해 주세요!`,
+    message: `[${shopName}] 실시간 예약 가능한 일정 안내해 드립니다 ✨\n\n• 오늘(9/30 화): 17:30, 18:00\n• 내일(10/1 수): 11:00, 14:00, 15:30, 17:30\n\n원하시는 날짜와 시간, 또는 시술 메뉴를 편하게 말씀해 주시면 일정을 조율해 드립니다!`,
     summary: {
       ...currentSummary,
       menuName: currentSummary?.menuName || defaultMenuName,
@@ -303,7 +389,7 @@ export function getDeterministicBookingFallback(
       totalPrice: currentSummary?.totalPrice || defaultMenuPrice,
       durationMinutes: currentSummary?.durationMinutes || defaultDuration,
       isComplete: false,
-      notes: `오늘 저녁 17:30 / 18:00 추천 슬롯 조율 중`,
+      notes: `오늘 저녁 17:30 / 18:00 가능 일정 안내`,
     },
   };
 }

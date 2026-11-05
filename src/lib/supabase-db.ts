@@ -247,6 +247,17 @@ export async function updateReservationInSupabase(res: Reservation): Promise<boo
 }
 
 /**
+ * 매장 슬러그 일치 여부 판별 (원장님 고유 등록 슬러그 및 데모 슬러그 momo-nail 상호 호환)
+ */
+export function isSlugMatch(targetSlug?: string, rowSlug?: string): boolean {
+  if (!targetSlug || !rowSlug) return true;
+  if (rowSlug === targetSlug) return true;
+  // 데모/체험 호환: 등록된 매장이 있더라도 데모 페이지(momo-nail) 예약 접수 허용
+  if (rowSlug === "momo-nail" || targetSlug === "momo-nail") return true;
+  return false;
+}
+
+/**
  * 실시간 예약 변경 구독 (PostgreSQL WebSocket)
  */
 export function subscribeRealtimeReservations(params: {
@@ -266,12 +277,15 @@ export function subscribeRealtimeReservations(params: {
         event: "*",
         schema: "public",
         table: "reservations",
-        ...(params.shopSlug ? { filter: `shop_slug=eq.${params.shopSlug}` } : {}),
       },
       (payload) => {
-        if (payload.eventType === "INSERT" && params.onInsert) {
+        const row = (payload.new || payload.old) as Record<string, unknown> | undefined;
+        const rowSlug = row ? String(row["shop_slug"] || "") : "";
+        if (!isSlugMatch(params.shopSlug, rowSlug)) return;
+
+        if (payload.eventType === "INSERT" && params.onInsert && payload.new) {
           params.onInsert(mapRowToReservation(payload.new as Record<string, unknown>));
-        } else if (payload.eventType === "UPDATE" && params.onUpdate) {
+        } else if (payload.eventType === "UPDATE" && params.onUpdate && payload.new) {
           params.onUpdate(mapRowToReservation(payload.new as Record<string, unknown>));
         } else if (payload.eventType === "DELETE" && params.onDelete) {
           const old = payload.old as { id?: string };
@@ -386,11 +400,13 @@ export function subscribeRealtimeConversations(params: {
         event: "*",
         schema: "public",
         table: "conversations",
-        ...(params.shopSlug ? { filter: `shop_slug=eq.${params.shopSlug}` } : {}),
       },
       (payload) => {
         if ((payload.eventType === "INSERT" || payload.eventType === "UPDATE") && payload.new) {
-          params.onUpsert(mapRowToConversation(payload.new as Record<string, unknown>));
+          const row = payload.new as Record<string, unknown>;
+          const rowSlug = String(row["shop_slug"] || "");
+          if (!isSlugMatch(params.shopSlug, rowSlug)) return;
+          params.onUpsert(mapRowToConversation(row));
         }
       },
     )
@@ -612,9 +628,8 @@ export function subscribeRealtimeCustomers(params: {
         if ((payload.eventType === "INSERT" || payload.eventType === "UPDATE") && payload.new) {
           const row = payload.new as Record<string, unknown>;
           const rowSlug = String(row["shop_slug"] || "");
-          if (!params.shopSlug || !rowSlug || rowSlug === params.shopSlug) {
-            params.onUpsert(mapRowToCustomer(row));
-          }
+          if (!isSlugMatch(params.shopSlug, rowSlug)) return;
+          params.onUpsert(mapRowToCustomer(row));
         } else if (payload.eventType === "DELETE" && params.onDelete) {
           const old = payload.old as { id?: string };
           if (old?.id) params.onDelete(old.id);

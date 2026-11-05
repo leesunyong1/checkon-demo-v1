@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, useEffect, type ReactNode } from "react";
+import { useState, useEffect, useRef, type ReactNode } from "react";
 import {
   Home,
   MessageSquare,
@@ -24,9 +24,10 @@ import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { AdminFloatingWidget } from "@/components/admin/AdminFloatingWidget";
 import { useAuth } from "@/lib/auth-store";
-import { useShopProfile, getShopBookingUrl } from "@/lib/shop-store";
+import { useShopProfile, getShopBookingUrl, getCustomerBookings } from "@/lib/shop-store";
 import { subscribeRealtimeReservations, subscribeRealtimeCustomers } from "@/lib/supabase-db";
-import { playNotificationSound } from "@/lib/notification-sound";
+import { playNotificationSound, initAudioUnlock } from "@/lib/notification-sound";
+import type { Reservation } from "@/lib/demo-data";
 
 interface AdminNavItem {
   href: string;
@@ -52,6 +53,27 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const { shop } = useShopProfile(user?.uid);
   const router = useRouter();
   const pathname = usePathname();
+  const pathnameRef = useRef(pathname);
+
+  useEffect(() => {
+    pathnameRef.current = pathname;
+  }, [pathname]);
+
+  // AudioContext unlock on first user interaction
+  useEffect(() => {
+    initAudioUnlock();
+  }, []);
+
+  // Track processed reservation IDs to prevent double toast/sound
+  const processedResIdsRef = useRef<Set<string>>(new Set());
+
+  // Populate processed IDs on mount from existing records
+  useEffect(() => {
+    const existing = getCustomerBookings<{ id: string }>();
+    for (const item of existing) {
+      if (item?.id) processedResIdsRef.current.add(item.id);
+    }
+  }, []);
 
   // Clear unread count when visiting reservations page
   useEffect(() => {
@@ -65,40 +87,51 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   // Global Realtime Booking & Customer Notification Hub
   useEffect(() => {
-    if (!user || !shop?.slug) return;
+    if (!user) return;
 
-    // 1. New reservation realtime broadcast
+    const notifyNewReservation = (newRes: Reservation) => {
+      if (!newRes || !newRes.id) return;
+      if (processedResIdsRef.current.has(newRes.id)) return;
+      processedResIdsRef.current.add(newRes.id);
+
+      // 1. Play crystal clear Web Audio chime
+      playNotificationSound();
+
+      // 2. Increment sidebar badge count
+      setUnreadBookingsCount((prev) => prev + 1);
+
+      // 3. Update document title for background tabs
+      if (typeof document !== "undefined") {
+        document.title = `(1) 🔔 새 예약 접수! | 체크온`;
+      }
+
+      // 4. Show global toast if not on reservations page
+      if (!pathnameRef.current?.startsWith("/admin/reservations")) {
+        toast.success(`🔔 새 예약 접수: ${newRes.customer} 님`, {
+          description: `${newRes.date} ${newRes.time} · ${newRes.menu} (${Number(newRes.price || 0).toLocaleString()}원)`,
+          action: {
+            label: "예약 장부 확인",
+            onClick: () => router.push("/admin/reservations"),
+          },
+          duration: 8000,
+        });
+      }
+    };
+
+    // 1. New reservation realtime broadcast (Supabase WebSocket)
     const unsubReservations = subscribeRealtimeReservations({
-      shopSlug: shop.slug,
+      shopSlug: shop?.slug,
       onInsert: (newRes) => {
-        playNotificationSound();
-        setUnreadBookingsCount((prev) => prev + 1);
-
-        // Update document title for background tabs
-        if (typeof document !== "undefined") {
-          document.title = `(1) 🔔 새 예약 접수! | 체크온`;
-        }
-
-        // Show global toast if not on reservations page
-        if (!pathname?.startsWith("/admin/reservations")) {
-          toast.success(`🔔 새 예약 접수: ${newRes.customer} 님`, {
-            description: `${newRes.date} ${newRes.time} · ${newRes.menu} (${Number(newRes.price || 0).toLocaleString()}원)`,
-            action: {
-              label: "예약 장부 확인",
-              onClick: () => router.push("/admin/reservations"),
-            },
-            duration: 8000,
-          });
-        }
+        notifyNewReservation(newRes);
       },
     });
 
-    // 2. New customer realtime broadcast
+    // 2. New customer realtime broadcast (Supabase WebSocket)
     const unsubCustomers = subscribeRealtimeCustomers({
-      shopSlug: shop.slug,
+      shopSlug: shop?.slug,
       onUpsert: (cust) => {
         // Show global toast if not already on customers page
-        if (!pathname?.startsWith("/admin/customers")) {
+        if (!pathnameRef.current?.startsWith("/admin/customers")) {
           toast.info(`👤 고객 CRM 실시간 연동: ${cust.name} 님 (${cust.visitCount}회차)`, {
             description: `연락처: ${cust.phone} · 시술: ${cust.recentMenus?.[0] || "예약 접수"}`,
             action: {
@@ -111,11 +144,44 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       },
     });
 
+    // 3. Local cross-tab storage listener (Instant 0ms detection if tested in another tab of same browser)
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === "checkon_customer_reservations" && e.newValue) {
+        try {
+          const list = JSON.parse(e.newValue);
+          if (Array.isArray(list) && list.length > 0) {
+            const latest = list[0] as Reservation;
+            if (latest?.id && !processedResIdsRef.current.has(latest.id)) {
+              notifyNewReservation(latest);
+            }
+          }
+        } catch {
+          // ignore
+        }
+      }
+    };
+
+    // 4. Local same-window custom event listener
+    const handleCustomEvent = () => {
+      const list = getCustomerBookings<Reservation>();
+      if (list.length > 0) {
+        const latest = list[0];
+        if (latest?.id && !processedResIdsRef.current.has(latest.id)) {
+          notifyNewReservation(latest);
+        }
+      }
+    };
+
+    window.addEventListener("storage", handleStorage);
+    window.addEventListener("checkon_reservations_updated", handleCustomEvent);
+
     return () => {
       unsubReservations();
       unsubCustomers();
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener("checkon_reservations_updated", handleCustomEvent);
     };
-  }, [user, shop?.slug, router, pathname]);
+  }, [user, shop?.slug, router]);
 
   const currentNavItems: AdminNavItem[] = [
     ...navItems,

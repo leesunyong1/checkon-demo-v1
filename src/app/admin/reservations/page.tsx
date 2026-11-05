@@ -35,6 +35,7 @@ import {
   useShopProfile,
 } from "@/lib/shop-store";
 import { fetchReservationsFromSupabase, subscribeRealtimeReservations } from "@/lib/supabase-db";
+import { playNotificationSound } from "@/lib/notification-sound";
 
 const filters: ("all" | ReservationStatus)[] = [
   "all",
@@ -91,6 +92,7 @@ export default function Reservations() {
     const unsubscribeRealtime = subscribeRealtimeReservations({
       shopSlug: isRegistered ? shop.slug : undefined,
       onInsert: (newRes) => {
+        playNotificationSound();
         toast.info(`🔔 새 고객 예약 실시간 접수! (${newRes.customer} 님)`, {
           description: `${newRes.date} ${newRes.time} · ${newRes.menu}`,
         });

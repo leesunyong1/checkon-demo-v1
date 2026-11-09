@@ -36,7 +36,7 @@ import {
   type ReservationStatus,
 } from "@/lib/demo-data";
 import { getKoreanHoliday, getDayInfo } from "@/lib/holidays";
-import { confirmReservationDeposit } from "@/lib/shop-store";
+import { confirmReservationDeposit, cancelCustomerBooking } from "@/lib/shop-store";
 
 interface ReservationCalendarProps {
   reservations: Reservation[];
@@ -270,6 +270,25 @@ export function ReservationCalendar({
           description: `${r.time} · ${getReservationSummary(r)} (고객에게 확정 알림톡 발송 완료)`,
         },
       );
+    }
+  };
+
+  // [3단계] 원장님 예약 취소 및 슬롯 즉시 반환
+  const handleCancelReservation = (r: Reservation) => {
+    if (
+      confirm(
+        `정말 ${r.customer} 고객님의 예약을 취소 처리하시겠습니까?\n(${r.date} ${r.time} 슬롯이 즉시 반환됩니다)`,
+      )
+    ) {
+      const res = cancelCustomerBooking(r.id, {
+        reason: "원장님 직접 취소",
+        cancelledBy: "owner",
+        skipPenalty: true,
+      });
+      if (res.success && res.reservation) {
+        onUpdateReservation?.(res.reservation);
+        toast.info(`${r.customer} 고객님의 예약이 취소되었습니다. (슬롯 반환 완료)`);
+      }
     }
   };
 
@@ -854,6 +873,10 @@ export function ReservationCalendar({
                         value={r.status}
                         onChange={(e) => {
                           const nextStatus = e.target.value as ReservationStatus;
+                          if (nextStatus === "failed") {
+                            handleCancelReservation(r);
+                            return;
+                          }
                           onUpdateReservation?.({ ...r, status: nextStatus });
                           toast.success(`상태가 [${statusLabel[nextStatus]}]으로 변경되었습니다.`);
                         }}
@@ -866,6 +889,18 @@ export function ReservationCalendar({
                         <option value="done">시술완료</option>
                         <option value="failed">취소/실패</option>
                       </select>
+
+                      {/* [3단계] 취소 버튼 */}
+                      {r.status !== "failed" && (
+                        <button
+                          type="button"
+                          onClick={() => handleCancelReservation(r)}
+                          className="rounded-lg border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 px-2 py-1 text-[0.6875rem] font-medium cursor-pointer transition-colors"
+                          title="예약 취소 및 슬롯 즉시 반환"
+                        >
+                          취소
+                        </button>
+                      )}
                     </div>
                   </div>
                 );

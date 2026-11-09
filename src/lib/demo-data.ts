@@ -48,6 +48,11 @@ export type Reservation = {
   depositAmount?: string;
   depositConfirmedAt?: string;
   confirmedAt?: string;
+  cancelledAt?: string;
+  cancellationReason?: string;
+  rescheduledAt?: string;
+  refundAmount?: number;
+  penaltyAmount?: number;
 };
 
 export type ReservationTagCategory = "warning" | "vip" | "schedule" | "info";

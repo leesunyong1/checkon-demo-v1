@@ -38,6 +38,9 @@ import {
   useShopBySlug,
   saveCustomerBooking,
   getCustomerBookings,
+  cancelCustomerBooking,
+  rescheduleCustomerBooking,
+  calculateCancellationPolicy,
   RESERVATIONS_EVENT,
   saveCustomerConversation,
   recordCustomerBookingCRM,
@@ -289,6 +292,107 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
     confirmedReservation?.status,
     confirmedReservation?.depositStatus,
   ]);
+
+  // 3단계: 예약 일정 변경 및 취소 모달 상태
+  const [isRescheduleOpen, setIsRescheduleOpen] = useState(false);
+  const [rescheduleDateTab, setRescheduleDateTab] = useState<"today" | "tomorrow">("today");
+  const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
+  const [cancelReasonText, setCancelReasonText] = useState("");
+
+  // [3단계] 고객 예약 취소 핸들러
+  const handleConfirmCancelReservation = () => {
+    if (!confirmedReservation?.id) return;
+
+    const res = cancelCustomerBooking(confirmedReservation.id, {
+      reason: cancelReasonText || "고객 요청 취소",
+      cancelledBy: "customer",
+    });
+
+    if (res.success && res.reservation) {
+      setConfirmedReservation(res.reservation);
+      setIsCancelModalOpen(false);
+      setCancelReasonText("");
+      toast.info("예약이 정상적으로 취소되었습니다.", {
+        description: res.policy?.policyDescription,
+        duration: 5000,
+      });
+
+      // 안내 메시지를 대화창에도 추가
+      const botMsg: ChatMessage = {
+        id: `sys-cancel-${Date.now()}`,
+        role: "assistant",
+        content: `고객님, 요청하신 예약 취소가 정상적으로 처리되었습니다.\n\n• 취소 일정: ${res.reservation.date} ${res.reservation.time}\n• 시술: ${res.reservation.menu}\n• 취소 사유: ${cancelReasonText || "고객 요청 취소"}\n• 환불 규정: ${res.policy?.policyDescription}\n\n기존 슬롯은 즉시 반환되었습니다. 다시 예약이 필요하실 때 언제든 말씀해 주세요 😊`,
+        timestamp: new Date().toLocaleTimeString("ko-KR", {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+      };
+      setMessages((prev) => [...prev, botMsg]);
+    }
+  };
+
+  // [3단계] 고객 예약 일정 변경(Reschedule) 핸들러
+  const handleConfirmReschedule = (newDateStr: string, newTimeStr: string) => {
+    if (!confirmedReservation?.id) return;
+
+    const dayKey =
+      newDateStr.includes("10-01") ||
+      newDateStr.includes("10.01") ||
+      newDateStr.includes("내일")
+        ? "tomorrow"
+        : "today";
+
+    const durMin = confirmedReservation.duration
+      ? parseInt(confirmedReservation.duration, 10) || 60
+      : 60;
+
+    // Filter out our own current booking from conflict check
+    const bookedIntervals = (
+      dayKey === "tomorrow"
+        ? additionalBookedIntervals.tomorrow
+        : additionalBookedIntervals.today
+    ).filter(
+      (b) =>
+        b.start !== confirmedReservation.time ||
+        b.customer !== confirmedReservation.customer,
+    );
+
+    const check = checkSlotAvailability(dayKey, newTimeStr, durMin, {
+      bufferMinutes: shop.bufferTimeEnabled === false ? 0 : (shop.bufferTimeMinutes ?? 15),
+      closedDays: shop.closedDays || ["일"],
+      additionalBooked: bookedIntervals,
+    });
+
+    if (!check.isAvailable) {
+      toast.error(`⚠️ [${newTimeStr}] 타임은 방금 다른 예약으로 마감되었습니다.`);
+      return;
+    }
+
+    const res = rescheduleCustomerBooking(confirmedReservation.id, newDateStr, newTimeStr, {
+      newIsoDate: dayKey === "tomorrow" ? "2026-10-01" : "2026-09-30",
+    });
+
+    if (res.success && res.reservation) {
+      setConfirmedReservation(res.reservation);
+      setSelectedDate(newDateStr);
+      setSelectedTime(newTimeStr);
+      setIsRescheduleOpen(false);
+      toast.success(`✨ 예약 일정이 [${newDateStr} ${newTimeStr}]으로 변경되었습니다!`, {
+        description: "기존 시간대 슬롯은 정상 반환되었습니다.",
+      });
+
+      const botMsg: ChatMessage = {
+        id: `sys-resched-${Date.now()}`,
+        role: "assistant",
+        content: `고객님, 요청하신 예약 일정이 변경 완료되었습니다 ✨\n\n• 새 일정: ${newDateStr} ${newTimeStr}\n• 시술: ${res.reservation.menu}\n\n기존 슬롯은 실시간으로 반환되었으며, 변경된 일정으로 원장님 캘린더에 동기화되었습니다 😊`,
+        timestamp: new Date().toLocaleTimeString("ko-KR", {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+      };
+      setMessages((prev) => [...prev, botMsg]);
+    }
+  };
 
   // Deposit settings (from shop profile, or localStorage fallback)
   const [depositSettings, setDepositSettings] = useState({
@@ -1905,51 +2009,120 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                 )}
 
                 {confirmedReservation ? (
-                  confirmedReservation.status === "confirmed" ||
-                  confirmedReservation.depositStatus === "paid" ? (
-                    /* 예약금 입금 확인 완료 및 원장님 최종 확정 상태 */
-                    <div className="mb-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 border border-emerald-500/40 p-3.5 sm:p-4 text-white shadow-md animate-in fade-in flex items-center justify-between">
+                  confirmedReservation.status === "failed" ? (
+                    /* 예약 취소 완료 상태 안내 */
+                    <div className="mb-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-700 p-3.5 sm:p-4 text-xs text-zinc-600 dark:text-zinc-300 flex items-center justify-between shadow-2xs animate-in fade-in">
                       <div className="flex items-center gap-2.5">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/20 text-white shadow-xs">
-                          <Sparkles className="h-4 w-4" />
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-zinc-200 dark:bg-zinc-700 text-zinc-500 font-bold">
+                          ✕
                         </span>
                         <div>
-                          <strong className="font-extrabold text-xs sm:text-sm block">
-                            🎉 예약금 확인 완료 · 예약 최종 확정!
+                          <strong className="font-bold text-zinc-900 dark:text-zinc-100 block">
+                            예약이 정상적으로 취소되었습니다
                           </strong>
-                          <p className="text-[11px] text-emerald-100 mt-0.5">
-                            {confirmedReservation.menu || summary.menuName || selectedMenu.name} ·{" "}
-                            {confirmedReservation.date || selectedDate}{" "}
-                            {confirmedReservation.time || selectedTime} (원장님 확정 완료 ✨)
+                          <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                            해당 시간대 슬롯은 정상 반환되었습니다. 언제든 다시 예약해 주세요.
                           </p>
                         </div>
                       </div>
-                      <span className="text-[10px] font-black bg-white text-emerald-800 px-2.5 py-1 rounded-full shadow-2xs shrink-0">
-                        확정 완료 ✓
-                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setConfirmedReservation(null);
+                          setBookingConfirmed(false);
+                        }}
+                        className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline px-3 py-1.5 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-white dark:bg-zinc-900 shadow-2xs cursor-pointer"
+                      >
+                        새 예약하기
+                      </button>
+                    </div>
+                  ) : confirmedReservation.status === "confirmed" ||
+                    confirmedReservation.depositStatus === "paid" ? (
+                    /* 예약금 입금 확인 완료 및 원장님 최종 확정 상태 */
+                    <div className="mb-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 border border-emerald-500/40 p-3.5 sm:p-4 text-white shadow-md animate-in fade-in space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2.5">
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/20 text-white shadow-xs">
+                            <Sparkles className="h-4 w-4" />
+                          </span>
+                          <div>
+                            <strong className="font-extrabold text-xs sm:text-sm block">
+                              🎉 예약금 확인 완료 · 예약 최종 확정!
+                            </strong>
+                            <p className="text-[11px] text-emerald-100 mt-0.5">
+                              {confirmedReservation.menu || summary.menuName || selectedMenu.name} ·{" "}
+                              {confirmedReservation.date || selectedDate}{" "}
+                              {confirmedReservation.time || selectedTime} (원장님 확정 완료 ✨)
+                            </p>
+                          </div>
+                        </div>
+                        <span className="text-[10px] font-black bg-white text-emerald-800 px-2.5 py-1 rounded-full shadow-2xs shrink-0">
+                          확정 완료 ✓
+                        </span>
+                      </div>
+
+                      {/* [3단계 액션] 일정 변경 & 예약 취소 버튼 */}
+                      <div className="pt-2 border-t border-white/20 flex items-center justify-end gap-2 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => setIsRescheduleOpen(true)}
+                          className="px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white font-bold transition-all cursor-pointer flex items-center gap-1 active:scale-95"
+                        >
+                          <CalendarIcon className="h-3.5 w-3.5" />
+                          <span>일정 변경</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setIsCancelModalOpen(true)}
+                          className="px-3 py-1.5 rounded-xl bg-black/20 hover:bg-black/30 text-rose-100 hover:text-white font-bold transition-all cursor-pointer flex items-center gap-1 active:scale-95"
+                        >
+                          <span>예약 취소</span>
+                        </button>
+                      </div>
                     </div>
                   ) : (
                     /* 예약금 입금 확인 대기 상태 */
-                    <div className="mb-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 p-3 sm:p-3.5 text-xs text-amber-900 dark:text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs animate-in fade-in">
-                      <div className="flex items-center gap-2.5">
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white shadow-xs">
-                          <Clock className="h-4 w-4" />
-                        </span>
-                        <div>
-                          <strong className="font-bold text-xs block text-amber-900 dark:text-amber-200">
-                            ⏳ 예약 신청 접수 완료 (예약금 입금 확인 대기)
-                          </strong>
-                          <p className="text-[11px] text-amber-800 dark:text-amber-300 mt-0.5">
-                            {confirmedReservation.menu || summary.menuName || selectedMenu.name} ·{" "}
-                            {confirmedReservation.date || selectedDate}{" "}
-                            {confirmedReservation.time || selectedTime}
-                            {depositSettings.enabled && ` (예약금: ${depositSettings.amount}원)`}
-                          </p>
+                    <div className="mb-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 p-3 sm:p-3.5 text-xs text-amber-900 dark:text-amber-200 shadow-2xs animate-in fade-in space-y-2.5">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white shadow-xs">
+                            <Clock className="h-4 w-4" />
+                          </span>
+                          <div>
+                            <strong className="font-bold text-xs block text-amber-900 dark:text-amber-200">
+                              ⏳ 예약 신청 접수 완료 (예약금 입금 확인 대기)
+                            </strong>
+                            <p className="text-[11px] text-amber-800 dark:text-amber-300 mt-0.5">
+                              {confirmedReservation.menu || summary.menuName || selectedMenu.name} ·{" "}
+                              {confirmedReservation.date || selectedDate}{" "}
+                              {confirmedReservation.time || selectedTime}
+                              {depositSettings.enabled && ` (예약금: ${depositSettings.amount}원)`}
+                            </p>
+                          </div>
                         </div>
+                        <span className="text-[10px] font-bold bg-amber-200/80 dark:bg-amber-900/80 text-amber-800 dark:text-amber-200 px-2 py-0.5 rounded-lg shrink-0 self-start sm:self-auto">
+                          입금 확인 중
+                        </span>
                       </div>
-                      <span className="text-[10px] font-bold bg-amber-200/80 dark:bg-amber-900/80 text-amber-800 dark:text-amber-200 px-2 py-0.5 rounded-lg shrink-0 self-start sm:self-auto">
-                        입금 확인 중
-                      </span>
+
+                      {/* [3단계 액션] 일정 변경 & 예약 취소 버튼 */}
+                      <div className="pt-2 border-t border-amber-200/60 dark:border-amber-900/40 flex items-center justify-end gap-2 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => setIsRescheduleOpen(true)}
+                          className="px-3 py-1.5 rounded-xl border border-amber-300 dark:border-amber-700 bg-white dark:bg-zinc-800 text-amber-900 dark:text-amber-200 font-bold hover:bg-amber-100 transition-all cursor-pointer flex items-center gap-1 active:scale-95"
+                        >
+                          <CalendarIcon className="h-3.5 w-3.5" />
+                          <span>일정 변경</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setIsCancelModalOpen(true)}
+                          className="px-3 py-1.5 rounded-xl border border-rose-200 dark:border-rose-900 bg-white dark:bg-zinc-800 text-rose-700 dark:text-rose-300 font-bold hover:bg-rose-50 transition-all cursor-pointer flex items-center gap-1 active:scale-95"
+                        >
+                          <span>예약 취소</span>
+                        </button>
+                      </div>
                     </div>
                   )
                 ) : isReadyToConfirm ? (
@@ -2415,6 +2588,201 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
             </div>
           </div>
         </div>
+
+        {/* [3단계] 예약 취소 확인 및 환불 규정 팝업 모달 */}
+        {isCancelModalOpen && confirmedReservation && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-200">
+            <div className="w-full max-w-md rounded-3xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-5 sm:p-6 shadow-2xl space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800">
+                <h3 className="text-base font-black text-zinc-900 dark:text-white flex items-center gap-2">
+                  <AlertTriangle className="h-5 w-5 text-rose-500" />
+                  <span>예약 취소 및 환불 안내</span>
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setIsCancelModalOpen(false)}
+                  className="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 text-sm cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+
+              {(() => {
+                const policy = calculateCancellationPolicy(
+                  confirmedReservation.date,
+                  confirmedReservation.time,
+                  confirmedReservation.depositAmount,
+                );
+                return (
+                  <div className="space-y-3.5 text-xs">
+                    <div className="rounded-2xl bg-zinc-50 dark:bg-zinc-800/60 p-3.5 space-y-2 border border-zinc-200/60 dark:border-zinc-700/60">
+                      <div className="flex justify-between">
+                        <span className="text-zinc-500">취소 대상 일정</span>
+                        <strong className="text-zinc-900 dark:text-zinc-100 font-bold">
+                          {confirmedReservation.date} {confirmedReservation.time}
+                        </strong>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-zinc-500">예약 메뉴</span>
+                        <strong className="text-zinc-900 dark:text-zinc-100 font-bold">
+                          {confirmedReservation.menu}
+                        </strong>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-zinc-500">예치 예약금</span>
+                        <span className="font-mono text-zinc-800 dark:text-zinc-200 font-bold">
+                          {confirmedReservation.depositAmount || "20,000"}원
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Refund Calculation Box */}
+                    <div
+                      className={`rounded-2xl p-4 border space-y-2 ${
+                        policy.canCancelFree
+                          ? "bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200"
+                          : "bg-rose-50/80 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-900 dark:text-rose-200"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between font-bold text-sm">
+                        <span>환불 예정액</span>
+                        <span className="font-mono font-black text-base">
+                          {policy.refundAmount.toLocaleString()}원
+                          {policy.canCancelFree ? " (전액 환불)" : " (환불 불가)"}
+                        </span>
+                      </div>
+                      <p className="text-[11px] leading-relaxed opacity-90">
+                        {policy.policyDescription}
+                      </p>
+                      {!policy.canCancelFree && (
+                        <div className="mt-1 pt-1.5 border-t border-rose-200/60 dark:border-rose-800/60 text-[10px] text-rose-700 dark:text-rose-300">
+                          💡 당일 취소 대신 <strong>[일정 무료 변경]</strong>을 이용하시면 예약금 소멸 없이 일정을 조정하실 수 있습니다.
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Cancel Reason Input */}
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
+                        취소 사유 (선택)
+                      </label>
+                      <input
+                        type="text"
+                        value={cancelReasonText}
+                        onChange={(e) => setCancelReasonText(e.target.value)}
+                        placeholder="예: 급한 일정이 생겼어요 / 개인 사정 등"
+                        className="w-full h-10 px-3.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-xs text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:border-rose-500"
+                      />
+                    </div>
+
+                    {/* Action Buttons */}
+                    <div className="flex items-center gap-2 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => setIsCancelModalOpen(false)}
+                        className="flex-1 py-3 rounded-xl border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 font-bold hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                      >
+                        예약 유지하기
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleConfirmCancelReservation}
+                        className="flex-1 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold transition-all shadow-xs cursor-pointer active:scale-95"
+                      >
+                        확인 및 예약 취소
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          </div>
+        )}
+
+        {/* [3단계] 예약 일정 변경 모달 */}
+        {isRescheduleOpen && confirmedReservation && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-200">
+            <div className="w-full max-w-md rounded-3xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-5 sm:p-6 shadow-2xl space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800">
+                <h3 className="text-base font-black text-zinc-900 dark:text-white flex items-center gap-2">
+                  <CalendarIcon className="h-5 w-5 text-emerald-600" />
+                  <span>예약 일정 변경</span>
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setIsRescheduleOpen(false)}
+                  className="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 text-sm cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="space-y-3.5 text-xs">
+                <p className="text-zinc-600 dark:text-zinc-400">
+                  원하시는 새 일자와 시간대를 선택해 주세요. 기존 시간대는 즉시 반환되며 새 일정으로 확정됩니다.
+                </p>
+
+                {/* Date Tabs */}
+                <div className="flex items-center gap-2 p-1 rounded-xl bg-zinc-100 dark:bg-zinc-800">
+                  <button
+                    type="button"
+                    onClick={() => setRescheduleDateTab("today")}
+                    className={`flex-1 py-2 rounded-lg font-bold transition-all cursor-pointer ${
+                      rescheduleDateTab === "today"
+                        ? "bg-emerald-600 text-white shadow-xs"
+                        : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900"
+                    }`}
+                  >
+                    오늘 (9/30 화)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRescheduleDateTab("tomorrow")}
+                    className={`flex-1 py-2 rounded-lg font-bold transition-all cursor-pointer ${
+                      rescheduleDateTab === "tomorrow"
+                        ? "bg-emerald-600 text-white shadow-xs"
+                        : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900"
+                    }`}
+                  >
+                    내일 (10/1 수)
+                  </button>
+                </div>
+
+                {/* Time Slot Grid */}
+                <div className="space-y-1.5">
+                  <label className="font-bold text-zinc-700 dark:text-zinc-300">
+                    변경 가능한 실시간 슬롯 ({rescheduleDateTab === "today" ? todayAvailableSlots.length : tomorrowAvailableSlots.length}개 가능)
+                  </label>
+                  <div className="grid grid-cols-4 gap-2 max-h-56 overflow-y-auto p-1">
+                    {(rescheduleDateTab === "today" ? todayAvailableSlots : tomorrowAvailableSlots).map((slot) => (
+                      <button
+                        key={slot}
+                        type="button"
+                        onClick={() => {
+                          const targetDateStr = rescheduleDateTab === "today" ? "2026-09-30 (화)" : "2026-10-01 (수)";
+                          handleConfirmReschedule(targetDateStr, slot);
+                        }}
+                        className="py-2.5 px-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 hover:border-emerald-500 font-extrabold text-xs text-zinc-900 dark:text-white transition-all cursor-pointer active:scale-95"
+                      >
+                        {slot}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsRescheduleOpen(false)}
+                    className="w-full py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400 font-semibold cursor-pointer hover:bg-zinc-50"
+                  >
+                    닫기
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </main>
 
       <SiteFooter />

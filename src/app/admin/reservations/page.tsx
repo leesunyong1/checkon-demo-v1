@@ -35,6 +35,7 @@ import {
   getCustomerBookings,
   updateCustomerBooking,
   confirmReservationDeposit,
+  cancelCustomerBooking,
   RESERVATIONS_EVENT,
   useShopProfile,
 } from "@/lib/shop-store";
@@ -137,6 +138,25 @@ export default function Reservations() {
           description: `${r.date} ${r.time} · ${r.menu} (고객에게 확정 알림톡 발송 완료)`,
         },
       );
+    }
+  };
+
+  // [3단계] 원장님 예약 취소 및 슬롯 즉시 반환 핸들러
+  const handleCancelReservation = (r: Reservation) => {
+    if (
+      confirm(
+        `정말 ${r.customer} 고객님의 예약을 취소 처리하시겠습니까?\n(${r.date} ${r.time} 슬롯이 즉시 반환되어 다른 고객이 예약할 수 있게 됩니다)`,
+      )
+    ) {
+      const res = cancelCustomerBooking(r.id, {
+        reason: "원장님 직접 취소",
+        cancelledBy: "owner",
+        skipPenalty: true,
+      });
+      if (res.success && res.reservation) {
+        handleUpdateReservation(res.reservation);
+        toast.info(`${r.customer} 고객님의 예약이 취소되었습니다. (슬롯 반환 완료)`);
+      }
     }
   };
 
@@ -498,6 +518,20 @@ export default function Reservations() {
                           >
                             <Check className="h-3.5 w-3.5" />
                             <span>예약 승인</span>
+                          </button>
+                        </div>
+                      )}
+
+                      {/* [3단계 액션] 예약 취소 & 슬롯 즉시 반환 버튼 */}
+                      {r.status !== "failed" && r.status !== "done" && (
+                        <div className="pl-1">
+                          <button
+                            type="button"
+                            onClick={() => handleCancelReservation(r)}
+                            className="text-[0.6875rem] font-semibold text-rose-600 dark:text-rose-400 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 px-2 py-1 rounded-lg cursor-pointer transition-colors"
+                            title="예약 취소 및 슬롯 즉시 반환"
+                          >
+                            취소
                           </button>
                         </div>
                       )}

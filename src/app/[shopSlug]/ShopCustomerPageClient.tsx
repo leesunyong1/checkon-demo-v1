@@ -29,6 +29,7 @@ import {
   Gift,
   RotateCcw,
   AlertCircle,
+  AlertTriangle,
   ShoppingBag,
   HelpCircle,
 } from "lucide-react";
@@ -36,6 +37,8 @@ import { toast } from "sonner";
 import {
   useShopBySlug,
   saveCustomerBooking,
+  getCustomerBookings,
+  RESERVATIONS_EVENT,
   saveCustomerConversation,
   recordCustomerBookingCRM,
   getShopBookingUrl,
@@ -48,6 +51,9 @@ import { ChatMessage, sendBookingChatMessage } from "@/lib/gemini-booking-servic
 import {
   type BookingSummaryData,
   getAvailableSlotsForDay,
+  checkSlotAvailability,
+  type BookedSlotInterval,
+  type SlotAvailabilityResult,
   allBusinessSlots,
 } from "@/lib/virtual-shop-data";
 
@@ -99,20 +105,102 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
   // Chat interactive date tab state
   const [chatActiveDateTab, setChatActiveDateTab] = useState<"today" | "tomorrow">("today");
 
-  // 실시간 실제 예약 가능 슬롯 동적 계산 (100% 확정 가능 슬롯만 노출)
+  // Selected treatment menu
+  const menuList: ShopMenuItem[] =
+    shop.menuItems && shop.menuItems.length > 0 ? shop.menuItems : DEFAULT_MENU_ITEMS;
+  const [selectedMenu, setSelectedMenu] = useState<ShopMenuItem>(
+    menuList[0] || DEFAULT_MENU_ITEMS[0],
+  );
+
+  // 실시간 예약 이벤트 구독 (다른 고객이나 탭에서 예약 발생 시 즉시 감지하여 슬롯 동기화)
+  const [reservationsVersion, setReservationsVersion] = useState(0);
+
+  useEffect(() => {
+    const handleSync = () => setReservationsVersion((v) => v + 1);
+    window.addEventListener(RESERVATIONS_EVENT, handleSync);
+    window.addEventListener("storage", handleSync);
+    return () => {
+      window.removeEventListener(RESERVATIONS_EVENT, handleSync);
+      window.removeEventListener("storage", handleSync);
+    };
+  }, []);
+
+  // 실제 저장된 실시간 고객 예약들을 오늘/내일 인터벌로 파싱 (중복 예약 방지 연동)
+  const additionalBookedIntervals = useMemo(() => {
+    const list = getCustomerBookings();
+    const todayList: BookedSlotInterval[] = [];
+    const tomorrowList: BookedSlotInterval[] = [];
+
+    for (const r of list) {
+      if (r.status === "failed") continue;
+      const isToday =
+        r.date?.includes("09-30") ||
+        r.date?.includes("09.30") ||
+        r.date?.includes("오늘") ||
+        r.isoDate === "2026-09-30";
+      const isTomorrow =
+        r.date?.includes("10-01") ||
+        r.date?.includes("10.01") ||
+        r.date?.includes("내일") ||
+        r.isoDate === "2026-10-01";
+
+      const durMatch = (r.duration || "").match(/(\d+)/);
+      const durMin = durMatch ? parseInt(durMatch[1], 10) : 60;
+
+      if (r.time) {
+        const [sh, sm] = r.time.split(":").map(Number);
+        const startVal = (sh || 0) * 60 + (sm || 0);
+        const endVal = startVal + durMin;
+        const eh = Math.floor(endVal / 60);
+        const em = endVal % 60;
+        const endStr = `${String(eh).padStart(2, "0")}:${String(em).padStart(2, "0")}`;
+
+        const interval: BookedSlotInterval = {
+          start: r.time,
+          end: endStr,
+          customer: r.customer,
+          menu: r.menu,
+          durationMinutes: durMin,
+        };
+
+        if (isToday) todayList.push(interval);
+        if (isTomorrow) tomorrowList.push(interval);
+      }
+    }
+
+    return { today: todayList, tomorrow: tomorrowList };
+  }, [reservationsVersion]);
+
+  // 실시간 실제 예약 가능 슬롯 동적 계산 (100% 확정 가능 슬롯만 노출 + 실시간 예약 잠금)
   const todayAvailableSlots = useMemo(() => {
     return getAvailableSlotsForDay("today", {
       bufferMinutes: shop.bufferTimeEnabled === false ? 0 : (shop.bufferTimeMinutes ?? 15),
       closedDays: shop.closedDays || ["일"],
+      additionalBooked: additionalBookedIntervals.today,
+      treatmentDurationMinutes: selectedMenu?.durationMinutes || 60,
     });
-  }, [shop.bufferTimeEnabled, shop.bufferTimeMinutes, shop.closedDays]);
+  }, [
+    shop.bufferTimeEnabled,
+    shop.bufferTimeMinutes,
+    shop.closedDays,
+    additionalBookedIntervals.today,
+    selectedMenu?.durationMinutes,
+  ]);
 
   const tomorrowAvailableSlots = useMemo(() => {
     return getAvailableSlotsForDay("tomorrow", {
       bufferMinutes: shop.bufferTimeEnabled === false ? 0 : (shop.bufferTimeMinutes ?? 15),
       closedDays: shop.closedDays || ["일"],
+      additionalBooked: additionalBookedIntervals.tomorrow,
+      treatmentDurationMinutes: selectedMenu?.durationMinutes || 60,
     });
-  }, [shop.bufferTimeEnabled, shop.bufferTimeMinutes, shop.closedDays]);
+  }, [
+    shop.bufferTimeEnabled,
+    shop.bufferTimeMinutes,
+    shop.closedDays,
+    additionalBookedIntervals.tomorrow,
+    selectedMenu?.durationMinutes,
+  ]);
 
   // 대화창 상단 스마트 체크 바용 슬롯 (오직 실제 예약 가능한 슬롯만 버튼으로 생성)
   const activeChatSlots = useMemo(() => {
@@ -128,12 +216,27 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
     });
   }, [chatActiveDateTab, todayAvailableSlots, tomorrowAvailableSlots]);
 
-  // Selected treatment menu
-  const menuList: ShopMenuItem[] =
-    shop.menuItems && shop.menuItems.length > 0 ? shop.menuItems : DEFAULT_MENU_ITEMS;
-  const [selectedMenu, setSelectedMenu] = useState<ShopMenuItem>(
-    menuList[0] || DEFAULT_MENU_ITEMS[0],
-  );
+  // 중복 예약 충돌 발생 시 대안 유도 카드 상태
+  const [conflictNotice, setConflictNotice] = useState<{
+    requestedTime: string;
+    reason: string;
+    nextBestSlot: string | null;
+    suggestedSlots: string[];
+  } | null>(null);
+
+  // 대안 슬롯 원클릭 변경 핸들러
+  const handleApplyNextBestSlot = (newTime: string) => {
+    setSelectedTime(newTime);
+    setSummary((prev) => ({
+      ...prev,
+      time: newTime,
+    }));
+    setConflictNotice(null);
+    toast.success(`대안 시간인 ${newTime}으로 변경되었습니다 ✨`);
+    handleSendMessage(`${newTime}으로 변경해서 예약 계속 진행할게요`, {
+      time: newTime,
+    });
+  };
 
   // Category filter state
   const [activeCategory, setActiveCategory] = useState("전체");
@@ -681,8 +784,34 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
 
   // Clickable time slot selection directly inside AI chat
   const handleSelectTimeSlotInChat = (slotTime: string) => {
+    const dayKey = chatActiveDateTab === "today" ? "today" : "tomorrow";
     const dateLabel = chatActiveDateTab === "today" ? "오늘" : "내일";
     const fullDate = chatActiveDateTab === "today" ? "2026-09-30 (화)" : "2026-10-01 (수)";
+    const durMin = selectedMenu?.durationMinutes || summary.durationMinutes || 60;
+
+    const bookedIntervals =
+      dayKey === "tomorrow"
+        ? additionalBookedIntervals.tomorrow
+        : additionalBookedIntervals.today;
+
+    const check = checkSlotAvailability(dayKey, slotTime, durMin, {
+      bufferMinutes: shop.bufferTimeEnabled === false ? 0 : (shop.bufferTimeMinutes ?? 15),
+      closedDays: shop.closedDays || ["일"],
+      additionalBooked: bookedIntervals,
+    });
+
+    if (!check.isAvailable) {
+      toast.error(`⚠️ [${slotTime}] 타임은 방금 다른 예약으로 마감되었습니다.`);
+      setConflictNotice({
+        requestedTime: slotTime,
+        reason: check.conflictReason || `[${slotTime}] 타임은 이미 마감되었습니다.`,
+        nextBestSlot: check.nextBestSlot,
+        suggestedSlots: check.suggestedSlots,
+      });
+      return;
+    }
+
+    setConflictNotice(null);
     setSelectedDate(fullDate);
     setSelectedTime(slotTime);
     setSummary((prev) => ({
@@ -781,9 +910,60 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
 
     const finalMenuName = summary.menuName || selectedMenu.name;
     const finalPrice = summary.totalPrice || selectedMenu.price;
-    const finalDuration = summary.durationMinutes || selectedMenu.durationMinutes;
+    const finalDuration = summary.durationMinutes || selectedMenu.durationMinutes || 60;
     const finalTime = selectedTime || summary.time || "14:00";
     const finalDate = selectedDate || summary.date || "2026-09-30 (화)";
+
+    // [실시간 중복 예약 방지] 원자적 슬롯 가용성 및 충돌 검증
+    const dayKey =
+      finalDate.includes("10-01") ||
+      finalDate.includes("10.01") ||
+      finalDate.includes("10/01") ||
+      finalDate.includes("내일")
+        ? "tomorrow"
+        : "today";
+    const bookedIntervalsForDay =
+      dayKey === "tomorrow"
+        ? additionalBookedIntervals.tomorrow
+        : additionalBookedIntervals.today;
+
+    const slotCheck = checkSlotAvailability(dayKey, finalTime, finalDuration, {
+      bufferMinutes: shop.bufferTimeEnabled === false ? 0 : (shop.bufferTimeMinutes ?? 15),
+      closedDays: shop.closedDays || ["일"],
+      additionalBooked: bookedIntervalsForDay,
+    });
+
+    if (!slotCheck.isAvailable) {
+      setConflictNotice({
+        requestedTime: finalTime,
+        reason:
+          slotCheck.conflictReason || `[${finalTime}] 타임은 방금 다른 예약으로 마감되었습니다.`,
+        nextBestSlot: slotCheck.nextBestSlot,
+        suggestedSlots: slotCheck.suggestedSlots,
+      });
+
+      toast.error(`⚠️ [${finalTime}] 타임은 방금 마감되었습니다.`);
+
+      const altText = slotCheck.nextBestSlot
+        ? `가장 가까운 가능 시간인 [${slotCheck.nextBestSlot}] 타임으로 즉시 변경해 드릴까요?`
+        : `다른 원하시는 시간대를 말씀해 주시면 빠르게 조율해 드리겠습니다.`;
+
+      // 체크온 대화창에도 친절한 대안 안내 메시지 전달
+      const botAlertMsg: ChatMessage = {
+        id: `assistant-conflict-${Date.now()}`,
+        role: "assistant",
+        content: `고객님 죄송합니다! 방금 다른 고객님께서 먼저 [${finalTime}] 타임 예약을 확정하셔서 해당 시간대가 마감되었습니다 😢\n\n${altText}\n(화면의 '⚡ 즉시 변경' 버튼을 누르시면 바로 적용됩니다 ✨)`,
+        timestamp: new Date().toLocaleTimeString("ko-KR", {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+      };
+      setMessages((prev) => [...prev, botAlertMsg]);
+      return;
+    }
+
+    // 통과 시 충돌 알림 초기화
+    setConflictNotice(null);
 
     // 1. CRM 회원 관리 연동: 기존 회원이면 누적 방문 횟수 및 단골/VIP 등급 승급, 신규 회원이면 자동 신규 등록
     let crmCust: Customer | null = null;
@@ -1448,6 +1628,57 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                       </span>
                     </div>
 
+                    {/* 중복 예약 실시간 충돌 방지 및 대안 슬롯 원클릭 안내 카드 (캘린더 모드) */}
+                    {conflictNotice && (
+                      <div className="rounded-2xl border border-rose-300 dark:border-rose-900/60 bg-gradient-to-r from-rose-50 via-amber-50 to-orange-50 dark:from-rose-950/40 dark:via-amber-950/30 dark:to-orange-950/30 p-3.5 space-y-2 animate-in slide-in-from-top-2 duration-200">
+                        <div className="flex items-start gap-2.5">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400">
+                            <AlertTriangle className="h-4 w-4" />
+                          </span>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-xs font-black text-rose-900 dark:text-rose-200">
+                                [{conflictNotice.requestedTime}] 타임 마감 안내
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setConflictNotice(null)}
+                                className="text-[11px] text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 cursor-pointer"
+                              >
+                                ✕
+                              </button>
+                            </div>
+                            <p className="text-[11px] text-rose-800 dark:text-rose-300 mt-0.5 leading-relaxed">
+                              {conflictNotice.reason}
+                            </p>
+                          </div>
+                        </div>
+
+                        {conflictNotice.nextBestSlot && (
+                          <div className="pt-2 border-t border-rose-200/60 dark:border-rose-900/40">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedTime(conflictNotice.nextBestSlot!);
+                                setSummary((prev) => ({
+                                  ...prev,
+                                  time: conflictNotice.nextBestSlot!,
+                                }));
+                                setConflictNotice(null);
+                                toast.success(
+                                  `대안 시간인 ${conflictNotice.nextBestSlot}으로 변경되었습니다 ✨`,
+                                );
+                              }}
+                              className="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs cursor-pointer active:scale-95 transition-all"
+                            >
+                              <Sparkles className="h-3.5 w-3.5" />
+                              <span>⚡ {conflictNotice.nextBestSlot}으로 즉시 변경</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
                     {/* Real-time Summary Card */}
                     <div className="rounded-2xl border border-emerald-500/20 bg-emerald-50/40 dark:bg-emerald-950/20 p-4 space-y-2 text-xs">
                       <div className="flex items-center justify-between pb-1.5 border-b border-emerald-200/40 dark:border-emerald-900/40">
@@ -1599,6 +1830,49 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                 </div>
 
                 {/* 2. Top Smart Action & Check Popup Bar (대화창 상단 스마트 체크 팝업) */}
+                {conflictNotice && (
+                  <div className="mb-3 rounded-2xl border border-rose-300 dark:border-rose-900/60 bg-gradient-to-r from-rose-50 via-amber-50 to-orange-50 dark:from-rose-950/40 dark:via-amber-950/30 dark:to-orange-950/30 p-3.5 sm:p-4 shadow-sm animate-in slide-in-from-top-2 duration-200">
+                    <div className="flex items-start gap-2.5">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400">
+                        <AlertTriangle className="h-4 w-4" />
+                      </span>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs sm:text-sm font-black text-rose-900 dark:text-rose-200 flex items-center gap-1.5">
+                            선택하신 [{conflictNotice.requestedTime}] 타임 마감 안내
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setConflictNotice(null)}
+                            className="text-[11px] text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 cursor-pointer"
+                          >
+                            닫기 ✕
+                          </button>
+                        </div>
+                        <p className="text-xs text-rose-800 dark:text-rose-300 mt-1 leading-relaxed">
+                          {conflictNotice.reason}
+                        </p>
+
+                        {conflictNotice.nextBestSlot && (
+                          <div className="mt-2.5 pt-2 border-t border-rose-200/60 dark:border-rose-900/40 flex flex-wrap items-center gap-2">
+                            <span className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
+                              가장 빠른 추천 타임:
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleApplyNextBestSlot(conflictNotice.nextBestSlot!)}
+                              className="inline-flex items-center gap-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-black px-3 py-1.5 rounded-xl shadow-xs active:scale-95 transition-all cursor-pointer"
+                            >
+                              <Sparkles className="h-3.5 w-3.5" />
+                              <span>⚡ {conflictNotice.nextBestSlot}으로 즉시 변경</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 {confirmedReservation ? (
                   <div className="mb-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 p-3 sm:p-3.5 text-xs text-emerald-900 dark:text-emerald-200 flex items-center justify-between shadow-2xs animate-in fade-in">
                     <div className="flex items-center gap-2.5">

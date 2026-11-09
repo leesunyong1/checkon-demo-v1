@@ -145,18 +145,54 @@ export type BookingSummaryData = {
   needsOwnerReview?: boolean | undefined;
 };
 
+export type BookedSlotInterval = {
+  start: string;
+  end: string;
+  customer?: string;
+  menu?: string;
+  durationMinutes?: number;
+};
+
 /**
- * 특정 날짜에 가능한 슬롯 반환 (버퍼타임 및 유동적 휴무일 완벽 반영)
+ * 특정 일자의 모든 확정/예약된 구간 반환 (기본 가상 스케줄 + 실시간 고객 예약 결합)
+ */
+export function getAllBookedIntervalsForDay(
+  day: "today" | "tomorrow" | string,
+  additionalBooked?: BookedSlotInterval[],
+): BookedSlotInterval[] {
+  const isTomorrow =
+    day.includes("내일") ||
+    day.includes("tomorrow") ||
+    day.includes("10-01") ||
+    day.includes("10.01") ||
+    day.includes("10/01") ||
+    day.includes("10/1");
+
+  const base = isTomorrow ? virtualBookedSlots.tomorrow : virtualBookedSlots.today;
+  const list: BookedSlotInterval[] = [...base];
+
+  if (additionalBooked && additionalBooked.length > 0) {
+    list.push(...additionalBooked);
+  }
+
+  return list;
+}
+
+/**
+ * 특정 날짜에 가능한 슬롯 반환 (버퍼타임, 소요시간, 유동적 휴무일, 실시간 예약 완벽 반영)
  */
 export function getAvailableSlotsForDay(
   day: "today" | "tomorrow" | string,
   options?: {
     bufferMinutes?: number;
     closedDays?: string[];
+    additionalBooked?: BookedSlotInterval[];
+    treatmentDurationMinutes?: number;
   },
 ): string[] {
   const closedDays = options?.closedDays || ["일"];
   const bufferMinutes = options?.bufferMinutes ?? 15; // 기본 15분 버퍼 보호
+  const duration = options?.treatmentDurationMinutes ?? 60; // 기본 60분 시술
 
   // 유동적 휴무일 체크
   for (const cd of closedDays) {
@@ -174,15 +210,7 @@ export function getAvailableSlotsForDay(
     }
   }
 
-  const booked =
-    day.includes("내일") ||
-    day.includes("tomorrow") ||
-    day.includes("10-01") ||
-    day.includes("10.01") ||
-    day.includes("10/01") ||
-    day.includes("10/1")
-      ? virtualBookedSlots.tomorrow
-      : virtualBookedSlots.today;
+  const booked = getAllBookedIntervalsForDay(day, options?.additionalBooked);
 
   // 예약된 시간대와 겹치지 않는 슬롯 필터링
   return allBusinessSlots.filter((slot) => {
@@ -192,6 +220,9 @@ export function getAvailableSlotsForDay(
     const m = Number(parts[1] ?? 0);
     const timeVal = h * 60 + m;
     if (timeVal >= 13 * 60 && timeVal < 14 * 60) return false;
+
+    // 시술 종료 시간이 영업 종료 시간(20:00 = 1200분)을 넘기면 불가
+    if (timeVal + duration > 20 * 60) return false;
 
     // 예약 충돌 확인 (시술 종료 후 버퍼타임까지 슬롯을 안전하게 잠금)
     for (const b of booked) {
@@ -206,7 +237,15 @@ export function getAvailableSlotsForDay(
 
       // 시술 종료 후 버퍼타임(소독/정리)까지 예약 잠금!
       const lockedUntilVal = endVal + (bufferMinutes > 0 ? bufferMinutes : 0);
-      if (timeVal >= startVal && timeVal < lockedUntilVal) {
+
+      // 충돌 검증:
+      // 1) 시작 시간이 기존 예약+버퍼 구간 안에 있는 경우
+      // 2) 신규 시술이 시작되어 진행되는 동안(timeVal ~ timeVal + duration) 기존 예약 시작 시간(startVal)과 겹치는 경우
+      const isOverlapping =
+        (timeVal >= startVal && timeVal < lockedUntilVal) ||
+        (timeVal <= startVal && timeVal + duration > startVal);
+
+      if (isOverlapping) {
         return false;
       }
     }
@@ -227,6 +266,8 @@ export function getAvailableChatSlots(
   options?: {
     bufferMinutes?: number;
     closedDays?: string[];
+    additionalBooked?: BookedSlotInterval[];
+    treatmentDurationMinutes?: number;
   },
 ): AvailableChatSlot[] {
   const slots = getAvailableSlotsForDay(day, options);
@@ -239,4 +280,131 @@ export function getAvailableChatSlots(
     else if (h >= 17) label = "인기";
     return { time, label };
   });
+}
+
+export interface SlotAvailabilityResult {
+  isAvailable: boolean;
+  conflictReason?: string;
+  conflictingBooking?: {
+    time: string;
+    customer?: string;
+    menu?: string;
+  };
+  suggestedSlots: string[];
+  nextBestSlot: string | null;
+}
+
+/**
+ * [실시간 중복 예약 방지] 특정 일시 및 시술 소요시간에 대해 실시간 슬롯 가용성 원자적 검증
+ */
+export function checkSlotAvailability(
+  day: "today" | "tomorrow" | string,
+  targetTime: string,
+  durationMinutes = 60,
+  options?: {
+    bufferMinutes?: number;
+    closedDays?: string[];
+    additionalBooked?: BookedSlotInterval[];
+  },
+): SlotAvailabilityResult {
+  const closedDays = options?.closedDays || ["일"];
+  const bufferMinutes = options?.bufferMinutes ?? 15;
+
+  // 1. 휴무일 체크
+  for (const cd of closedDays) {
+    if (
+      day.includes(cd) ||
+      (cd === "일" && (day.includes("일요일") || day.toLowerCase().includes("sun"))) ||
+      (cd === "월" && day.includes("월요일")) ||
+      (cd === "화" && day.includes("화요일")) ||
+      (cd === "수" && day.includes("수요일")) ||
+      (cd === "목" && day.includes("목요일")) ||
+      (cd === "금" && day.includes("금요일")) ||
+      (cd === "토" && day.includes("토요일"))
+    ) {
+      return {
+        isAvailable: false,
+        conflictReason: "선택하신 날짜는 매장 정기 휴무일입니다.",
+        suggestedSlots: [],
+        nextBestSlot: null,
+      };
+    }
+  }
+
+  // 2. 브레이크 타임 (13:00~14:00) 체크
+  const [targetH, targetM] = targetTime.split(":").map(Number);
+  const targetStartVal = (targetH || 0) * 60 + (targetM || 0);
+  const targetEndVal = targetStartVal + durationMinutes;
+
+  const availableSlots = getAvailableSlotsForDay(day, {
+    ...options,
+    treatmentDurationMinutes: durationMinutes,
+  });
+
+  if (targetStartVal >= 13 * 60 && targetStartVal < 14 * 60) {
+    const nextBest = availableSlots.find((s) => s >= "14:00") || availableSlots[0] || null;
+    return {
+      isAvailable: false,
+      conflictReason: "13:00 ~ 14:00는 매장 점심 및 기구 소독 시간입니다.",
+      suggestedSlots: availableSlots,
+      nextBestSlot: nextBest,
+    };
+  }
+
+  // 3. 영업 마감 시간 (20:00) 초과 여부 체크
+  if (targetEndVal > 20 * 60) {
+    return {
+      isAvailable: false,
+      conflictReason: `해당 시술은 약 ${durationMinutes}분이 소요되어 매장 마감 시간(20:00)을 초과합니다. (마지막 예약 시작은 18:30까지 가능)`,
+      suggestedSlots: availableSlots,
+      nextBestSlot: availableSlots[availableSlots.length - 1] || null,
+    };
+  }
+
+  // 4. 기존 예약 충돌 체크
+  const allBooked = getAllBookedIntervalsForDay(day, options?.additionalBooked);
+
+  for (const b of allBooked) {
+    const [sh, sm] = b.start.split(":").map(Number);
+    const [eh, em] = b.end.split(":").map(Number);
+    const bStartVal = (sh || 0) * 60 + (sm || 0);
+    const bEndVal = (eh || 0) * 60 + (em || 0);
+    const bLockedUntilVal = bEndVal + bufferMinutes;
+
+    const isOverlapping =
+      (targetStartVal >= bStartVal && targetStartVal < bLockedUntilVal) ||
+      (targetStartVal <= bStartVal && targetEndVal > bStartVal);
+
+    if (isOverlapping) {
+      // 가장 가까운 다음 가능 슬롯 찾기
+      const nextLater = availableSlots.find((s) => {
+        const [ah, am] = s.split(":").map(Number);
+        return (ah || 0) * 60 + (am || 0) > targetStartVal;
+      });
+      const nextEarlier = [...availableSlots].reverse().find((s) => {
+        const [ah, am] = s.split(":").map(Number);
+        return (ah || 0) * 60 + (am || 0) < targetStartVal;
+      });
+
+      const nextBest = nextLater || nextEarlier || availableSlots[0] || null;
+
+      return {
+        isAvailable: false,
+        conflictReason: `선택하신 ${targetTime} 타임은 이미 다른 예약(${b.customer ? `${b.customer} 고객님` : "다른 고객님"})으로 마감되었습니다.`,
+        conflictingBooking: {
+          time: b.start,
+          customer: b.customer,
+          menu: b.menu,
+        },
+        suggestedSlots: availableSlots,
+        nextBestSlot: nextBest,
+      };
+    }
+  }
+
+  return {
+    isAvailable: true,
+    suggestedSlots: availableSlots,
+    nextBestSlot: targetTime,
+  };
 }

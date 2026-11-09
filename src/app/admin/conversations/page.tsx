@@ -44,11 +44,7 @@ function ConversationsContent() {
   const isRegistered = !!shop.isRegistered;
   const searchParams = useSearchParams();
   const filterParam = searchParams.get("filter") as
-    | "all"
-    | "owner-review"
-    | "ai-coordinating"
-    | "done"
-    | null;
+    "all" | "owner-review" | "ai-coordinating" | "done" | null;
 
   const [statusFilter, setStatusFilter] = useState<
     "all" | "owner-review" | "ai-coordinating" | "done"
@@ -217,9 +213,7 @@ function ConversationsContent() {
 
   // Selected conversation
   const activeCustom =
-    customerConvs.find((c) => c.id === activeId) ??
-    filteredCustomerConvs[0] ??
-    customerConvs[0];
+    customerConvs.find((c) => c.id === activeId) ?? filteredCustomerConvs[0] ?? customerConvs[0];
   const activeDummy =
     dummyConversations.find((c) => c.id === activeId) ??
     filteredDummyConvs[0] ??
@@ -468,7 +462,10 @@ function ConversationsContent() {
             {searchQuery && (
               <div className="flex items-center justify-between text-[0.6875rem] text-zinc-500 pt-1.5 px-1">
                 <span>
-                  검색 결과: <strong>{(isUsingReal ? filteredCustomerConvs : filteredDummyConvs).length}건</strong>
+                  검색 결과:{" "}
+                  <strong>
+                    {(isUsingReal ? filteredCustomerConvs : filteredDummyConvs).length}건
+                  </strong>
                 </span>
                 <button
                   type="button"
@@ -646,7 +643,9 @@ function ConversationsContent() {
                       )}
                       <button
                         type="button"
-                        onClick={() => handleDeleteConversation(activeCustom.id, activeCustom.customer)}
+                        onClick={() =>
+                          handleDeleteConversation(activeCustom.id, activeCustom.customer)
+                        }
                         className="inline-flex items-center gap-1 text-[0.6875rem] font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 px-2.5 py-1 rounded-lg hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors cursor-pointer"
                         title="이 고객과의 대화 내역 영구 삭제"
                       >
@@ -703,7 +702,8 @@ function ConversationsContent() {
                         </span>
                       </div>
                       <p className="text-[11px] text-amber-800 dark:text-amber-300 mt-0.5">
-                        고객이 이벤트 또는 개인 문의사항을 남겨 원장님의 확인을 대기 중입니다. 아래 입력창에서 답변을 작성해 주세요.
+                        고객이 이벤트 또는 개인 문의사항을 남겨 원장님의 확인을 대기 중입니다. 아래
+                        입력창에서 답변을 작성해 주세요.
                       </p>
                     </div>
                   </div>
@@ -814,9 +814,7 @@ export default function Conversations() {
   return (
     <Suspense
       fallback={
-        <div className="p-8 text-center text-xs text-zinc-400">
-          고객 대화 목록을 불러오는 중...
-        </div>
+        <div className="p-8 text-center text-xs text-zinc-400">고객 대화 목록을 불러오는 중...</div>
       }
     >
       <ConversationsContent />

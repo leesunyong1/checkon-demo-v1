@@ -13,6 +13,7 @@ import {
   MapPin,
   Calendar as CalendarIcon,
   Send,
+  MessageSquare,
   CreditCard,
   Copy,
   Check,
@@ -53,6 +54,7 @@ import {
   DEFAULT_MENU_ITEMS,
 } from "@/lib/shop-store";
 import { type Reservation, type Customer, getReservationTags } from "@/lib/demo-data";
+import { shareReservationViaKakao } from "@/lib/kakao-share";
 import { ChatMessage, sendBookingChatMessage } from "@/lib/gemini-booking-service";
 import {
   type BookingSummaryData,
@@ -1199,6 +1201,26 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
     // Save to customer bookings so admin calendar displays it immediately!
     saveCustomerBooking(newRes);
 
+    // [0-클릭 자동 문자/알림톡 발송] 고객이 누르지 않아도 예약 신청 즉시 백그라운드 자동 발송
+    if (finalPhone) {
+      fetch("/api/send-notification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customerName: finalCustomer,
+          customerPhone: finalPhone,
+          shopName: shop.name,
+          shopAddress: shop.address || "",
+          shopPhone: shop.phone,
+          date: finalDate,
+          time: finalTime,
+          menu: finalMenuName,
+          depositAmount: depositSettings.enabled ? depositSettings.amount : undefined,
+          type: "confirmed",
+        }),
+      }).catch(() => {});
+    }
+
     // Save conversation session to admin conversations
     saveCustomerConversation({
       id: conversationId,
@@ -2121,23 +2143,49 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                         </p>
                       </div>
 
-                      {/* [3단계 액션] 일정 변경 & 예약 취소 버튼 */}
-                      <div className="pt-2 border-t border-white/20 flex items-center justify-end gap-2 text-xs">
+                      {/* [5단계 & 카카오톡 무료 공유] 실제 카톡 전송 및 일정 변경/취소 액션 */}
+                      <div className="pt-2 border-t border-white/20 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 text-xs">
                         <button
                           type="button"
-                          onClick={() => setIsRescheduleOpen(true)}
-                          className="px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white font-bold transition-all cursor-pointer flex items-center gap-1 active:scale-95"
+                          onClick={() => {
+                            shareReservationViaKakao({
+                              shopName: shop.name,
+                              shopAddress: shop.address || "매장 위치 안내",
+                              shopPhone: shop.phone,
+                              customerName: confirmedReservation.customer || customerName || "고객님",
+                              customerPhone: confirmedReservation.customerPhone || customerPhone,
+                              date: confirmedReservation.date || selectedDate,
+                              time: confirmedReservation.time || selectedTime,
+                              menu: confirmedReservation.menu || summary.menuName || selectedMenu.name,
+                              price: confirmedReservation.price || summary.totalPrice || selectedMenu.price,
+                              depositAmount: depositSettings.enabled ? String(depositSettings.amount) : undefined,
+                              bookingUrl: typeof window !== "undefined" ? window.location.href : "",
+                            });
+                          }}
+                          className="px-3 py-1.5 rounded-xl bg-[#FEE500] hover:bg-[#FDD800] text-[#191919] font-extrabold transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-xs active:scale-95"
+                          title="카카오톡으로 예약증 전송 및 보관하기"
                         >
-                          <CalendarIcon className="h-3.5 w-3.5" />
-                          <span>일정 변경</span>
+                          <MessageSquare className="h-3.5 w-3.5 text-[#191919] fill-[#191919]" />
+                          <span>💬 카카오톡으로 실제 예약증 전송하기 (무료)</span>
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => setIsCancelModalOpen(true)}
-                          className="px-3 py-1.5 rounded-xl bg-black/20 hover:bg-black/30 text-rose-100 hover:text-white font-bold transition-all cursor-pointer flex items-center gap-1 active:scale-95"
-                        >
-                          <span>예약 취소</span>
-                        </button>
+
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setIsRescheduleOpen(true)}
+                            className="px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white font-bold transition-all cursor-pointer flex items-center gap-1 active:scale-95"
+                          >
+                            <CalendarIcon className="h-3.5 w-3.5" />
+                            <span>일정 변경</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setIsCancelModalOpen(true)}
+                            className="px-3 py-1.5 rounded-xl bg-black/20 hover:bg-black/30 text-rose-100 hover:text-white font-bold transition-all cursor-pointer flex items-center gap-1 active:scale-95"
+                          >
+                            <span>예약 취소</span>
+                          </button>
+                        </div>
                       </div>
                     </div>
                   ) : (
@@ -2165,23 +2213,49 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                         </span>
                       </div>
 
-                      {/* [3단계 액션] 일정 변경 & 예약 취소 버튼 */}
-                      <div className="pt-2 border-t border-amber-200/60 dark:border-amber-900/40 flex items-center justify-end gap-2 text-xs">
+                      {/* [5단계 & 카카오톡 무료 공유] 실제 카톡 전송 및 일정 변경/취소 액션 */}
+                      <div className="pt-2 border-t border-amber-200/60 dark:border-amber-900/40 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 text-xs">
                         <button
                           type="button"
-                          onClick={() => setIsRescheduleOpen(true)}
-                          className="px-3 py-1.5 rounded-xl border border-amber-300 dark:border-amber-700 bg-white dark:bg-zinc-800 text-amber-900 dark:text-amber-200 font-bold hover:bg-amber-100 transition-all cursor-pointer flex items-center gap-1 active:scale-95"
+                          onClick={() => {
+                            shareReservationViaKakao({
+                              shopName: shop.name,
+                              shopAddress: shop.address || "매장 위치 안내",
+                              shopPhone: shop.phone,
+                              customerName: confirmedReservation.customer || customerName || "고객님",
+                              customerPhone: confirmedReservation.customerPhone || customerPhone,
+                              date: confirmedReservation.date || selectedDate,
+                              time: confirmedReservation.time || selectedTime,
+                              menu: confirmedReservation.menu || summary.menuName || selectedMenu.name,
+                              price: confirmedReservation.price || summary.totalPrice || selectedMenu.price,
+                              depositAmount: depositSettings.enabled ? String(depositSettings.amount) : undefined,
+                              bookingUrl: typeof window !== "undefined" ? window.location.href : "",
+                            });
+                          }}
+                          className="px-3 py-1.5 rounded-xl bg-[#FEE500] hover:bg-[#FDD800] text-[#191919] font-extrabold transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-xs active:scale-95"
+                          title="카카오톡으로 예약증 전송 및 보관하기"
                         >
-                          <CalendarIcon className="h-3.5 w-3.5" />
-                          <span>일정 변경</span>
+                          <MessageSquare className="h-3.5 w-3.5 text-[#191919] fill-[#191919]" />
+                          <span>💬 카카오톡으로 실제 예약증 전송하기 (무료)</span>
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => setIsCancelModalOpen(true)}
-                          className="px-3 py-1.5 rounded-xl border border-rose-200 dark:border-rose-900 bg-white dark:bg-zinc-800 text-rose-700 dark:text-rose-300 font-bold hover:bg-rose-50 transition-all cursor-pointer flex items-center gap-1 active:scale-95"
-                        >
-                          <span>예약 취소</span>
-                        </button>
+
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setIsRescheduleOpen(true)}
+                            className="px-3 py-1.5 rounded-xl border border-amber-300 dark:border-amber-700 bg-white dark:bg-zinc-800 text-amber-900 dark:text-amber-200 font-bold hover:bg-amber-100 transition-all cursor-pointer flex items-center gap-1 active:scale-95"
+                          >
+                            <CalendarIcon className="h-3.5 w-3.5" />
+                            <span>일정 변경</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setIsCancelModalOpen(true)}
+                            className="px-3 py-1.5 rounded-xl border border-rose-200 dark:border-rose-900 bg-white dark:bg-zinc-800 text-rose-700 dark:text-rose-300 font-bold hover:bg-rose-50 transition-all cursor-pointer flex items-center gap-1 active:scale-95"
+                          >
+                            <span>예약 취소</span>
+                          </button>
+                        </div>
                       </div>
                     </div>
                   )

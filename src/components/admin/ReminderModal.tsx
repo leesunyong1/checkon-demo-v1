@@ -32,6 +32,7 @@ import {
   useShopProfile,
 } from "@/lib/shop-store";
 import { playNotificationSound } from "@/lib/notification-sound";
+import { shareReservationViaKakao } from "@/lib/kakao-share";
 
 interface ReminderModalProps {
   isOpen: boolean;
@@ -99,6 +100,26 @@ export function ReminderModal({ isOpen, onClose, reservation }: ReminderModalPro
           slug: shop?.slug,
         },
       });
+
+      // 백엔드 자동 발송 API 비동기 호출 (0-클릭 문자/알림톡 연동)
+      fetch("/api/send-notification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customerName: reservation.customer,
+          customerPhone: reservation.customerPhone,
+          shopName: shop?.name || "체크온 공식 파트너",
+          shopAddress: shop?.address || "",
+          shopPhone: shop?.phone,
+          date: reservation.date,
+          time: reservation.time,
+          menu: (reservation as any).treatment || reservation.menu,
+          depositAmount: reservation.depositAmount,
+          type: activeType,
+          channel: activeChannel,
+        }),
+      }).catch(() => {});
+
       setIsSending(false);
 
       const typeLabel =
@@ -112,6 +133,28 @@ export function ReminderModal({ isOpen, onClose, reservation }: ReminderModalPro
         description: `${reservation.customer} (${reservation.customerPhone || "010-****-****"}) 발송 완료`,
       });
     }, 400);
+  };
+
+  const handleKakaoDirectShare = async () => {
+    if (!reservation) return;
+    const bookingUrl =
+      typeof window !== "undefined"
+        ? `${window.location.origin}/${shop?.slug || "momo-nail"}`
+        : `https://checkon.kr/${shop?.slug || "momo-nail"}`;
+
+    await shareReservationViaKakao({
+      shopName: shop?.name || "체크온 공식 파트너",
+      shopAddress: shop?.address || "서울 강남구 역삼로 123",
+      shopPhone: shop?.phone,
+      customerName: reservation.customer,
+      customerPhone: reservation.customerPhone,
+      date: reservation.date,
+      time: reservation.time,
+      menu: (reservation as any).treatment || reservation.menu,
+      price: reservation.price,
+      depositAmount: reservation.depositAmount,
+      bookingUrl,
+    });
   };
 
   const hasSentThisType = reminders.some((r) => r.type === activeType);
@@ -284,7 +327,7 @@ export function ReminderModal({ isOpen, onClose, reservation }: ReminderModalPro
             </div>
           </div>
 
-          {/* Action Trigger Button */}
+          {/* Action Trigger Buttons */}
           <div className="space-y-2">
             <button
               type="button"
@@ -301,8 +344,19 @@ export function ReminderModal({ isOpen, onClose, reservation }: ReminderModalPro
                     : "📢 지금 즉시 이 리마인더 발송하기 (시뮬레이션)"}
               </span>
             </button>
+
+            {/* 실제 카카오톡 다이렉트 전송 (사업자/비용 0원) */}
+            <button
+              type="button"
+              onClick={handleKakaoDirectShare}
+              className="w-full py-2.5 px-4 rounded-2xl border-2 border-[#FEE500] bg-white dark:bg-zinc-800 hover:bg-[#FEE500]/10 text-zinc-900 dark:text-white font-extrabold text-xs shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
+            >
+              <MessageSquare className="w-4 h-4 text-amber-500 fill-amber-500" />
+              <span>💬 카카오톡으로 실제 예약증 전송하기 (무료)</span>
+            </button>
+
             <p className="text-[11px] text-center text-zinc-500">
-              * 원장님이 발송 버튼을 누르면 고객 대화방 및 카카오톡으로 즉시 알림이 전달됩니다.
+              * 자동 발송 시 고객 대화방으로 즉시 전송되며, 카카오톡 버튼을 누르면 고객과의 카톡방으로 실제 예약 카드가 공유됩니다.
             </p>
           </div>
 

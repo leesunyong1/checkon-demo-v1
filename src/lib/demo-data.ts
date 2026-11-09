@@ -1,17 +1,25 @@
 export type ReservationStatus =
-  "ai-coordinating" | "coordinated" | "owner-review" | "done" | "failed";
+  | "ai-coordinating"
+  | "coordinated"
+  | "confirmed"
+  | "owner-review"
+  | "done"
+  | "failed";
 
 export const statusLabel: Record<ReservationStatus, string> = {
   "ai-coordinating": "조율중",
-  coordinated: "조율완료",
+  coordinated: "입금대기",
+  confirmed: "예약확정",
   "owner-review": "확인필요",
-  done: "완료",
+  done: "시술완료",
   failed: "취소/실패",
 };
 
 export const statusTone: Record<ReservationStatus, string> = {
   "ai-coordinating": "border-border text-body",
-  coordinated: "border-brand/40 text-brand",
+  coordinated: "border-amber-400 text-amber-700 dark:text-amber-300",
+  confirmed:
+    "border-emerald-500 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300",
   "owner-review": "border-foreground text-foreground",
   done: "border-border text-subtle",
   failed: "border-destructive/40 text-destructive",
@@ -35,6 +43,11 @@ export type Reservation = {
   note?: string; // 예약/조율 관련 메모
   tags?: string[];
   shopSlug?: string;
+  conversationId?: string;
+  depositStatus?: "pending" | "paid" | "waived";
+  depositAmount?: string;
+  depositConfirmedAt?: string;
+  confirmedAt?: string;
 };
 
 export type ReservationTagCategory = "warning" | "vip" | "schedule" | "info";

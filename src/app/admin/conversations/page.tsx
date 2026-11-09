@@ -9,13 +9,16 @@ import { useAuth } from "@/lib/auth-store";
 import {
   useShopProfile,
   getCustomerConversations,
+  getCustomerBookings,
   saveCustomerConversation,
   updateCustomerConversationStatus,
+  confirmReservationDeposit,
   deleteCustomerConversation,
   CONVERSATIONS_EVENT,
   type CustomerConversation,
   getShopBookingUrl,
 } from "@/lib/shop-store";
+import type { Reservation } from "@/lib/demo-data";
 import {
   MessageSquare,
   Link as LinkIcon,
@@ -248,6 +251,35 @@ function ConversationsContent() {
       status === "done" ? "조율완료" : status === "ai-coordinating" ? "조율중" : "확인필요";
     updateCustomerConversationStatus(id, status, label);
     toast.success(`대화 상태가 '${label}'(으)로 변경되었습니다.`);
+  };
+
+  // [2단계] 고객 대화창에서 원장님 예약금 입금 확인 & 원클릭 최종 확정
+  const handleConfirmDepositForConv = (c: CustomerConversation) => {
+    let resId = c.reservationId;
+    if (!resId) {
+      const bookings = getCustomerBookings<Reservation>();
+      const matched = bookings.find(
+        (b) => b.conversationId === c.id || b.customer === c.customer,
+      );
+      resId = matched?.id;
+    }
+
+    if (resId) {
+      const result = confirmReservationDeposit(resId);
+      if (result.success) {
+        toast.success(
+          `🎉 ${c.customer} 고객님의 예약금이 확인되어 예약이 최종 확정되었습니다!`,
+          {
+            description: "고객 대화창에 확정 안내가 자동 전송되었습니다.",
+          },
+        );
+        return;
+      }
+    }
+
+    // fallback if no direct booking record found
+    updateCustomerConversationStatus(c.id, "done", "예약확정");
+    toast.success(`🎉 ${c.customer} 고객님의 예약이 최종 확정되었습니다!`);
   };
 
   // If registered and absolutely no conversations yet (Empty State)
@@ -682,9 +714,61 @@ function ConversationsContent() {
                     {activeCustom.summary.durationMinutes && (
                       <span>({activeCustom.summary.durationMinutes}분)</span>
                     )}
+                    {activeCustom.depositStatus === "paid" ? (
+                      <span className="text-emerald-700 dark:text-emerald-300 font-bold bg-emerald-100 dark:bg-emerald-950/60 px-1.5 py-0.2 rounded">
+                        ✓ 예약금 확인완료
+                      </span>
+                    ) : activeCustom.depositStatus === "waived" ? (
+                      <span className="text-zinc-600 dark:text-zinc-400 bg-zinc-200 dark:bg-zinc-800 px-1.5 py-0.2 rounded">
+                        예약금 면제
+                      </span>
+                    ) : (
+                      <span className="text-amber-700 dark:text-amber-300 font-bold bg-amber-100 dark:bg-amber-950/60 px-1.5 py-0.2 rounded">
+                        💰 예약금 입금대기 ({activeCustom.depositAmount || "20,000"}원)
+                      </span>
+                    )}
                   </div>
                 </div>
               )}
+
+              {/* [2단계] 원장님 예약금 입금 확인 & 원클릭 최종 확정 배너 */}
+              {isUsingReal &&
+                activeCustom &&
+                (activeCustom.depositStatus === "pending" ||
+                  activeCustom.status === "coordinated") &&
+                activeCustom.status !== "done" && (
+                  <div className="mx-5 sm:mx-6 mt-3.5 p-3.5 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50/90 dark:bg-amber-950/40 text-amber-950 dark:text-amber-100 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs animate-in fade-in">
+                    <div className="flex items-start gap-2.5">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-500 text-white shadow-xs text-sm">
+                        💰
+                      </span>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <strong className="text-xs font-bold text-amber-900 dark:text-amber-200">
+                            예약금 입금 확인 대기 ({activeCustom.depositAmount || "20,000"}원)
+                          </strong>
+                          <span className="text-[10px] bg-amber-200/80 dark:bg-amber-900/80 text-amber-800 dark:text-amber-200 px-1.5 py-0.2 rounded font-bold">
+                            입금 확인 필요
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-amber-800 dark:text-amber-300 mt-0.5">
+                          계좌로 예약금이 입금되었는지 확인하신 후 아래 버튼을 누르면 즉시 예약이
+                          최종 확정되고 고객에게 안내됩니다.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+                      <button
+                        type="button"
+                        onClick={() => handleConfirmDepositForConv(activeCustom)}
+                        className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs shadow-xs transition-all cursor-pointer flex items-center gap-1.5 active:scale-95"
+                      >
+                        <CheckCircle2 className="h-4 w-4" />
+                        <span>💰 입금 확인 & 최종 확정</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
               {/* Owner Review Alert Callout Banner */}
               {isUsingReal && activeCustom?.status === "owner-review" && (
                 <div className="mx-5 sm:mx-6 mt-3.5 p-3.5 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50/90 dark:bg-amber-950/40 text-amber-950 dark:text-amber-100 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">

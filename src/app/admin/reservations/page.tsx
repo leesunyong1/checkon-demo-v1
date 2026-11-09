@@ -34,6 +34,7 @@ import { useAuth } from "@/lib/auth-store";
 import {
   getCustomerBookings,
   updateCustomerBooking,
+  confirmReservationDeposit,
   RESERVATIONS_EVENT,
   useShopProfile,
 } from "@/lib/shop-store";
@@ -42,9 +43,10 @@ import { playNotificationSound } from "@/lib/notification-sound";
 
 const filters: ("all" | ReservationStatus)[] = [
   "all",
-  "ai-coordinating",
   "coordinated",
+  "confirmed",
   "owner-review",
+  "ai-coordinating",
   "done",
   "failed",
 ];
@@ -120,6 +122,22 @@ export default function Reservations() {
   const handleUpdateReservation = (updated: Reservation) => {
     updateCustomerBooking(updated);
     setReservations((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
+  };
+
+  // [2단계] 원장님 예약금 입금 확인 & 원클릭 최종 확정 핸들러
+  const handleConfirmDeposit = (r: Reservation, waived = false) => {
+    const res = confirmReservationDeposit(r.id, { waived });
+    if (res.success && res.reservation) {
+      handleUpdateReservation(res.reservation);
+      toast.success(
+        waived
+          ? `🎉 ${r.customer} 고객님의 예약이 면제 승인되어 최종 확정되었습니다!`
+          : `🎉 ${r.customer} 고객님의 예약금(${r.depositAmount || "20,000"}원) 입금이 확인되어 최종 확정되었습니다!`,
+        {
+          description: `${r.date} ${r.time} · ${r.menu} (고객에게 확정 알림톡 발송 완료)`,
+        },
+      );
+    }
   };
 
   // Filtered rows for list view
@@ -261,9 +279,15 @@ export default function Reservations() {
         /* Reservation List Card */
         <div className="space-y-3">
           {rows.map((r) => {
+            const isConfirmed = r.status === "confirmed";
+            const isCoordinated = r.status === "coordinated";
             const isReview = r.status === "owner-review";
             const isCoordinating = r.status === "ai-coordinating";
-            const isDone = r.status === "done" || r.status === "coordinated";
+            const isDone = r.status === "done";
+            const isDepositPending =
+              (r.status === "coordinated" || !r.depositStatus || r.depositStatus === "pending") &&
+              !isDone &&
+              r.status !== "failed";
             const tags = getReservationTags(r);
 
             return (
@@ -272,13 +296,23 @@ export default function Reservations() {
                 className={`relative overflow-hidden rounded-2xl border transition-all duration-200 ${
                   isReview
                     ? "border-amber-300 dark:border-amber-700/80 bg-gradient-to-r from-amber-500/[0.08] via-amber-500/[0.02] to-transparent bg-white dark:bg-[#121215] shadow-xs ring-1 ring-amber-400/30"
-                    : "border-border/80 dark:border-zinc-800 bg-white dark:bg-[#121215] hover:border-zinc-300 dark:hover:border-zinc-700 hover:shadow-xs"
+                    : isConfirmed
+                      ? "border-emerald-300 dark:border-emerald-800 bg-white dark:bg-[#121215] shadow-xs ring-1 ring-emerald-500/20"
+                      : "border-border/80 dark:border-zinc-800 bg-white dark:bg-[#121215] hover:border-zinc-300 dark:hover:border-zinc-700 hover:shadow-xs"
                 }`}
               >
                 {/* Left Vertical Status Stripe */}
                 <div
                   className={`absolute left-0 top-0 bottom-0 w-1.5 ${
-                    isReview ? "bg-amber-500" : isDone ? "bg-emerald-500" : "bg-blue-500"
+                    isReview
+                      ? "bg-rose-500"
+                      : isConfirmed
+                        ? "bg-emerald-500"
+                        : isCoordinated
+                          ? "bg-amber-500"
+                          : isDone
+                            ? "bg-zinc-400"
+                            : "bg-blue-500"
                   }`}
                 />
 
@@ -335,6 +369,21 @@ export default function Reservations() {
                             </span>
                           </span>
 
+                          {/* Deposit Status Pill (2단계) */}
+                          {r.depositStatus === "paid" ? (
+                            <span className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[0.6875rem] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+                              💰 예약금 확인완료
+                            </span>
+                          ) : r.depositStatus === "waived" ? (
+                            <span className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[0.6875rem] font-bold bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700">
+                              예약금 면제
+                            </span>
+                          ) : isDepositPending ? (
+                            <span className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[0.6875rem] font-bold bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300 dark:border-amber-800 animate-pulse">
+                              💰 예약금({r.depositAmount || "20,000"}원) 입금대기
+                            </span>
+                          ) : null}
+
                           {r.customerPhone && (
                             <span className="text-xs font-mono text-zinc-500 dark:text-zinc-400 bg-zinc-50 dark:bg-zinc-800 px-1.5 py-0.5 rounded border border-zinc-200/60 dark:border-zinc-700/60">
                               {r.customerPhone}
@@ -383,6 +432,53 @@ export default function Reservations() {
                         </div>
                       </div>
 
+                      {/* [2단계 액션] 원장님 예약금 입금 확인 & 최종 확정 원클릭 버튼 */}
+                      {isDepositPending && (
+                        <div className="flex items-center gap-1.5 pl-2">
+                          <button
+                            type="button"
+                            onClick={() => handleConfirmDeposit(r, false)}
+                            className="inline-flex items-center gap-1 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white px-3 py-1.5 text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
+                            title="계좌 입금 확인 후 예약 최종 확정"
+                          >
+                            <Check className="h-3.5 w-3.5" />
+                            <span>💰 입금 확인 & 확정</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleConfirmDeposit(r, true)}
+                            className="hidden sm:inline-flex items-center gap-1 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-zinc-100 text-zinc-700 dark:text-zinc-300 px-2.5 py-1.5 text-xs font-semibold cursor-pointer active:scale-95"
+                            title="단골/지인 예약금 면제 후 확정"
+                          >
+                            <span>면제 확정</span>
+                          </button>
+                        </div>
+                      )}
+
+                      {isConfirmed && (
+                        <div className="flex items-center gap-2 pl-2">
+                          <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                            <Check className="h-3.5 w-3.5" />
+                            최종 확정
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const updated: Reservation = {
+                                ...r,
+                                status: "done",
+                                note: r.note ? `${r.note} (시술 완료)` : "시술 완료",
+                              };
+                              handleUpdateReservation(updated);
+                              toast.success(`${r.customer} 고객님의 시술이 완료 처리되었습니다.`);
+                            }}
+                            className="text-[0.6875rem] font-bold text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 px-2 py-1 rounded-lg cursor-pointer"
+                          >
+                            시술 완료
+                          </button>
+                        </div>
+                      )}
+
                       {/* Action Button */}
                       {isReview && (
                         <div className="pl-2">
@@ -391,7 +487,8 @@ export default function Reservations() {
                             onClick={() => {
                               const updated: Reservation = {
                                 ...r,
-                                status: "done",
+                                status: "confirmed",
+                                depositStatus: "paid",
                                 note: r.note ? `${r.note} (대표님 승인 완료)` : "대표님 승인 완료",
                               };
                               handleUpdateReservation(updated);

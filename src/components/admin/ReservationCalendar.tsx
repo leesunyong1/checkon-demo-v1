@@ -36,6 +36,7 @@ import {
   type ReservationStatus,
 } from "@/lib/demo-data";
 import { getKoreanHoliday, getDayInfo } from "@/lib/holidays";
+import { confirmReservationDeposit } from "@/lib/shop-store";
 
 interface ReservationCalendarProps {
   reservations: Reservation[];
@@ -246,13 +247,30 @@ export function ReservationCalendar({
   const handleApproveReservation = (r: Reservation) => {
     const updated: Reservation = {
       ...r,
-      status: "done",
+      status: "confirmed",
+      depositStatus: "paid",
       note: r.note ? `${r.note} (원장 승인 완료)` : "원장 승인 완료",
     };
     onUpdateReservation?.(updated);
     toast.success(`${r.customer} 고객님의 예약이 확정되었습니다.`, {
       description: `${r.time} · ${getReservationSummary(r)} (${formatPrice(r.price)})`,
     });
+  };
+
+  // [2단계] 원장님 예약금 입금 확인 & 원클릭 최종 확정
+  const handleConfirmDeposit = (r: Reservation, waived = false) => {
+    const res = confirmReservationDeposit(r.id, { waived });
+    if (res.success && res.reservation) {
+      onUpdateReservation?.(res.reservation);
+      toast.success(
+        waived
+          ? `🎉 ${r.customer} 고객님의 예약이 면제 승인되어 최종 확정되었습니다!`
+          : `🎉 ${r.customer} 고객님의 예약금(${r.depositAmount || "20,000"}원) 입금이 확인되어 최종 확정되었습니다!`,
+        {
+          description: `${r.time} · ${getReservationSummary(r)} (고객에게 확정 알림톡 발송 완료)`,
+        },
+      );
+    }
   };
 
   // Format date display (e.g. 2026년 9월 30일 (화))
@@ -794,7 +812,21 @@ export function ReservationCalendar({
                     </div>
 
                     {/* Action Buttons */}
-                    <div className="mt-3 flex items-center gap-2 pt-1 border-t border-zinc-200/60 dark:border-zinc-800/60">
+                    <div className="mt-3 flex flex-wrap items-center gap-2 pt-1.5 border-t border-zinc-200/60 dark:border-zinc-800/60">
+                      {(r.status === "coordinated" || (!r.depositStatus || r.depositStatus === "pending")) &&
+                        r.status !== "done" &&
+                        r.status !== "failed" && (
+                          <button
+                            type="button"
+                            onClick={() => handleConfirmDeposit(r, false)}
+                            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white px-3 py-1.5 text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
+                            title="예약금 입금 확인 후 예약 최종 확정"
+                          >
+                            <Check className="h-3.5 w-3.5" />
+                            <span>💰 입금 확인 & 확정</span>
+                          </button>
+                        )}
+
                       {isReview && (
                         <button
                           type="button"
@@ -802,7 +834,7 @@ export function ReservationCalendar({
                           className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#10B981] hover:bg-emerald-600 text-white px-3 py-1.5 text-xs font-bold transition-all shadow-xs cursor-pointer hover:scale-[1.02] active:scale-[0.98]"
                         >
                           <Check className="h-3.5 w-3.5" />
-                          예약 확정
+                          예약 승인
                         </button>
                       )}
 
@@ -828,9 +860,10 @@ export function ReservationCalendar({
                         className="rounded-lg border border-border bg-white dark:bg-zinc-800 px-2 py-1 text-[0.6875rem] font-medium text-body hover:border-zinc-400 cursor-pointer"
                       >
                         <option value="owner-review">확인필요</option>
-                        <option value="coordinated">조율완료</option>
+                        <option value="coordinated">입금대기</option>
+                        <option value="confirmed">예약확정</option>
                         <option value="ai-coordinating">조율중</option>
-                        <option value="done">완료</option>
+                        <option value="done">시술완료</option>
                         <option value="failed">취소/실패</option>
                       </select>
                     </div>

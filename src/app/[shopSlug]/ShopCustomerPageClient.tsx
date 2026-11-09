@@ -265,6 +265,31 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
   const [confirmedReservation, setConfirmedReservation] = useState<Reservation | null>(null);
   const [conversationId] = useState<string>(() => `conv-${Date.now()}`);
 
+  // 원장님이 관리자 화면에서 예약금을 확인하고 최종 확정한 경우 실시간 감지하여 고객 화면 업데이트
+  useEffect(() => {
+    if (confirmedReservation?.id) {
+      const list = getCustomerBookings<Reservation>();
+      const found = list.find((r) => r.id === confirmedReservation.id);
+      if (
+        found &&
+        (found.status !== confirmedReservation.status ||
+          found.depositStatus !== confirmedReservation.depositStatus)
+      ) {
+        setConfirmedReservation(found);
+        if (found.status === "confirmed" && confirmedReservation.status !== "confirmed") {
+          toast.success("🎉 원장님께서 예약금 입금을 확인하여 예약이 최종 확정되었습니다!", {
+            duration: 6000,
+          });
+        }
+      }
+    }
+  }, [
+    reservationsVersion,
+    confirmedReservation?.id,
+    confirmedReservation?.status,
+    confirmedReservation?.depositStatus,
+  ]);
+
   // Deposit settings (from shop profile, or localStorage fallback)
   const [depositSettings, setDepositSettings] = useState({
     enabled: true,
@@ -1022,6 +1047,9 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
         note: customerMemo || summary.notes,
         summary: `${finalMenuName} · ${finalDuration}분`,
       }),
+      conversationId,
+      depositStatus: depositSettings.enabled ? ("pending" as const) : ("waived" as const),
+      depositAmount: depositSettings.enabled ? depositSettings.amount : undefined,
       shopSlug: shop.slug,
     };
 
@@ -1031,6 +1059,9 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
     // Save conversation session to admin conversations
     saveCustomerConversation({
       id: conversationId,
+      reservationId: newRes.id,
+      depositStatus: depositSettings.enabled ? ("pending" as const) : ("waived" as const),
+      depositAmount: depositSettings.enabled ? depositSettings.amount : undefined,
       customer: finalCustomer,
       customerPhone: finalPhone,
       shopSlug: shop.slug,
@@ -1874,24 +1905,53 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                 )}
 
                 {confirmedReservation ? (
-                  <div className="mb-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 p-3 sm:p-3.5 text-xs text-emerald-900 dark:text-emerald-200 flex items-center justify-between shadow-2xs animate-in fade-in">
-                    <div className="flex items-center gap-2.5">
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-xs">
-                        <CheckCircle2 className="h-4 w-4" />
-                      </span>
-                      <div>
-                        <strong className="font-bold text-xs block text-emerald-800 dark:text-emerald-300">
-                          ✓ 예약 신청 접수가 완료되었습니다
-                        </strong>
-                        <p className="text-[11px] text-emerald-700 dark:text-emerald-400 mt-0.5">
-                          {summary.menuName || selectedMenu.name} · {selectedDate || summary.date} {selectedTime || summary.time} (원장님 캘린더 등록 완료)
-                        </p>
+                  confirmedReservation.status === "confirmed" ||
+                  confirmedReservation.depositStatus === "paid" ? (
+                    /* 예약금 입금 확인 완료 및 원장님 최종 확정 상태 */
+                    <div className="mb-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 border border-emerald-500/40 p-3.5 sm:p-4 text-white shadow-md animate-in fade-in flex items-center justify-between">
+                      <div className="flex items-center gap-2.5">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/20 text-white shadow-xs">
+                          <Sparkles className="h-4 w-4" />
+                        </span>
+                        <div>
+                          <strong className="font-extrabold text-xs sm:text-sm block">
+                            🎉 예약금 확인 완료 · 예약 최종 확정!
+                          </strong>
+                          <p className="text-[11px] text-emerald-100 mt-0.5">
+                            {confirmedReservation.menu || summary.menuName || selectedMenu.name} ·{" "}
+                            {confirmedReservation.date || selectedDate}{" "}
+                            {confirmedReservation.time || selectedTime} (원장님 확정 완료 ✨)
+                          </p>
+                        </div>
                       </div>
+                      <span className="text-[10px] font-black bg-white text-emerald-800 px-2.5 py-1 rounded-full shadow-2xs shrink-0">
+                        확정 완료 ✓
+                      </span>
                     </div>
-                    <span className="text-[10px] font-bold bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 px-2 py-1 rounded-lg shrink-0">
-                      접수 완료
-                    </span>
-                  </div>
+                  ) : (
+                    /* 예약금 입금 확인 대기 상태 */
+                    <div className="mb-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 p-3 sm:p-3.5 text-xs text-amber-900 dark:text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs animate-in fade-in">
+                      <div className="flex items-center gap-2.5">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white shadow-xs">
+                          <Clock className="h-4 w-4" />
+                        </span>
+                        <div>
+                          <strong className="font-bold text-xs block text-amber-900 dark:text-amber-200">
+                            ⏳ 예약 신청 접수 완료 (예약금 입금 확인 대기)
+                          </strong>
+                          <p className="text-[11px] text-amber-800 dark:text-amber-300 mt-0.5">
+                            {confirmedReservation.menu || summary.menuName || selectedMenu.name} ·{" "}
+                            {confirmedReservation.date || selectedDate}{" "}
+                            {confirmedReservation.time || selectedTime}
+                            {depositSettings.enabled && ` (예약금: ${depositSettings.amount}원)`}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="text-[10px] font-bold bg-amber-200/80 dark:bg-amber-900/80 text-amber-800 dark:text-amber-200 px-2 py-0.5 rounded-lg shrink-0 self-start sm:self-auto">
+                        입금 확인 중
+                      </span>
+                    </div>
+                  )
                 ) : isReadyToConfirm ? (
                   /* State A: Final Reservation Ready to Confirm */
                   <div className="mb-3 rounded-2xl border border-emerald-500/40 bg-gradient-to-r from-emerald-600 via-emerald-600 to-teal-600 text-white shadow-md transition-all overflow-hidden">

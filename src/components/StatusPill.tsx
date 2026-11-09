@@ -1,13 +1,15 @@
 import { statusLabel, type ReservationStatus } from "@/lib/demo-data";
 
 const statusStyles: Record<ReservationStatus, string> = {
-  done: "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-600/20 dark:ring-emerald-500/30",
+  confirmed:
+    "bg-emerald-600 text-white dark:bg-emerald-500 dark:text-zinc-950 font-bold shadow-2xs ring-1 ring-emerald-600/30",
+  done: "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 ring-1 ring-zinc-300 dark:ring-zinc-700",
   coordinated:
-    "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-600/20 dark:ring-emerald-500/30",
+    "bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 ring-1 ring-amber-400/40",
   "ai-coordinating":
     "bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-400 ring-1 ring-blue-600/20 dark:ring-blue-500/30",
   "owner-review":
-    "bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400 ring-1 ring-amber-600/20 dark:ring-amber-500/30",
+    "bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 ring-1 ring-rose-600/20 dark:ring-rose-500/30",
   failed:
     "bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-400 ring-1 ring-red-600/20 dark:ring-red-500/30",
 };

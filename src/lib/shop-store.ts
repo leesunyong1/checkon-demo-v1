@@ -93,9 +93,12 @@ export interface CustomerConversation {
   lastMessage: string;
   timestamp: string;
   date: string;
-  status: "done" | "ai-coordinating" | "owner-review";
+  status: "done" | "ai-coordinating" | "owner-review" | "confirmed" | "coordinated";
   statusLabel: string;
   messages: CustomerChatMessage[];
+  reservationId?: string;
+  depositStatus?: "pending" | "paid" | "waived";
+  depositAmount?: string;
   summary?: {
     menuName?: string;
     date?: string;
@@ -665,6 +668,109 @@ export function updateCustomerBooking(
     }
   } catch (e) {
     console.error("Failed to update customer booking", e);
+  }
+}
+
+/**
+ * [2단계 핵심] 원장님 예약금 입금 확인 및 원클릭 최종 확정 처리
+ */
+export function confirmReservationDeposit(
+  reservationId: string,
+  options?: {
+    waived?: boolean;
+    note?: string;
+  },
+): { success: boolean; reservation?: Reservation } {
+  if (typeof window === "undefined" || !reservationId) return { success: false };
+
+  try {
+    const raw = localStorage.getItem(RESERVATIONS_KEY);
+    const list: Reservation[] = raw ? JSON.parse(raw) : [];
+    const index = list.findIndex((item) => item.id === reservationId);
+
+    if (index === -1) return { success: false };
+
+    const target = list[index];
+    const nowStr = new Date().toLocaleString("ko-KR", {
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+    const isWaived = options?.waived ?? false;
+    const depositStatus = isWaived ? "waived" : "paid";
+    const depositLabel = isWaived
+      ? "예약금 면제(원장님 확인)"
+      : `예약금 입금 확인(${target.depositAmount || "20,000"}원)`;
+
+    const updated: Reservation = {
+      ...target,
+      status: "confirmed",
+      depositStatus,
+      depositConfirmedAt: nowStr,
+      confirmedAt: nowStr,
+      note: options?.note
+        ? `${target.note ? `${target.note} / ` : ""}${options.note}`
+        : target.note
+          ? `${target.note} [${depositLabel}]`
+          : `[${depositLabel}]`,
+    };
+
+    list[index] = updated;
+    localStorage.setItem(RESERVATIONS_KEY, JSON.stringify(list));
+    window.dispatchEvent(new Event(RESERVATIONS_EVENT));
+
+    // Asynchronously sync to Supabase DB
+    updateReservationInSupabase(updated).catch(() => {});
+
+    // 연동된 고객 대화가 있다면 대화 세션도 'done' 및 확정 안내 메시지 추가
+    try {
+      const rawConv = localStorage.getItem(CONVERSATIONS_KEY);
+      const convList: CustomerConversation[] = rawConv ? JSON.parse(rawConv) : [];
+      const convIndex = convList.findIndex(
+        (c) =>
+          c.id === target.conversationId ||
+          c.reservationId === target.id ||
+          (c.customer === target.customer &&
+            (!c.customerPhone || c.customerPhone === target.customerPhone)),
+      );
+
+      if (convIndex >= 0) {
+        const c = convList[convIndex];
+        const confirmMessage: CustomerChatMessage = {
+          id: `sys-deposit-confirm-${Date.now()}`,
+          role: "assistant",
+          content: `🎉 원장님께서 ${
+            isWaived
+              ? "예약금을 면제하고"
+              : `예약금(${target.depositAmount || "20,000"}원) 입금을 확인하여`
+          } 예약을 최종 확정하셨습니다!\n\n• 일정: ${target.date} ${target.time}\n• 시술: ${target.menu}\n\n예약 일시에 매장에서 뵙겠습니다. 감사합니다 😊`,
+          timestamp: nowStr,
+        };
+
+        convList[convIndex] = {
+          ...c,
+          status: "done",
+          statusLabel: "예약확정",
+          depositStatus,
+          reservationId: target.id,
+          lastMessage: `🎉 예약 최종 확정 완료 (${target.date} ${target.time})`,
+          messages: [...(c.messages || []), confirmMessage],
+        };
+
+        localStorage.setItem(CONVERSATIONS_KEY, JSON.stringify(convList));
+        window.dispatchEvent(new Event(CONVERSATIONS_EVENT));
+        upsertConversationToSupabase(convList[convIndex]).catch(() => {});
+      }
+    } catch (err) {
+      console.warn("Failed to update linked conversation on deposit confirmation:", err);
+    }
+
+    return { success: true, reservation: updated };
+  } catch (e) {
+    console.error("Failed to confirm reservation deposit", e);
+    return { success: false };
   }
 }
 

@@ -74,3 +74,4 @@ ${data.bookingUrl}
   toast.info("예약 상세 주소: " + data.bookingUrl);
   return false;
 }
+

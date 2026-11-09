@@ -96,3 +96,4 @@ ${depositAmount ? `• 예약금 확인: ${depositAmount}원 (입금완료)\n` :
     );
   }
 }
+

@@ -193,10 +193,25 @@ export function ReminderModal({ isOpen, onClose, reservation }: ReminderModalPro
 
         {/* Scrollable Body */}
         <div className="p-4 sm:p-6 overflow-y-auto space-y-5 flex-1">
+          {/* 100% 무인 자동 발송 시스템 작동 배너 */}
+          <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 text-emerald-950 dark:text-emerald-100 flex items-start gap-2.5">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white shadow-xs text-xs font-bold mt-0.5">
+              ✓
+            </span>
+            <div className="text-xs space-y-0.5">
+              <strong className="font-extrabold block text-emerald-900 dark:text-emerald-200">
+                100% 전자동 무인 발송 시스템 작동 중
+              </strong>
+              <p className="text-[11px] text-emerald-800 dark:text-emerald-300 leading-relaxed">
+                원장님이 일일이 누르지 않아도, <strong>[1차 즉시 확정 ➜ 2차 전일 D-1 ➜ 3차 당일 2시간 전]</strong> 3단계 리마인더가 고객 휴대폰으로 시계태엽처럼 자동 발송됩니다.
+              </p>
+            </div>
+          </div>
+
           {/* Reminder Step Tabs */}
           <div className="space-y-1.5">
             <label className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider block">
-              발송 시점 선택 (3단계 노쇼 방어선)
+              발송 단계 확인 (3단계 노쇼 방어선)
             </label>
             <div className="grid grid-cols-3 gap-2">
               <button
@@ -208,8 +223,13 @@ export function ReminderModal({ isOpen, onClose, reservation }: ReminderModalPro
                     : "border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-800"
                 }`}
               >
-                <span>1차: 예약 확정</span>
-                <span className="text-[10px] font-medium opacity-75">입금 확인 즉시</span>
+                <div className="flex items-center gap-1">
+                  <span>1차: 예약 확정</span>
+                  {reminders.some((r) => r.type === "confirmed") && (
+                    <span className="text-[9px] text-emerald-600 font-black">✓완료</span>
+                  )}
+                </div>
+                <span className="text-[10px] font-medium opacity-75">입금 확인 즉시 (자동)</span>
               </button>
 
               <button
@@ -221,8 +241,13 @@ export function ReminderModal({ isOpen, onClose, reservation }: ReminderModalPro
                     : "border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-800"
                 }`}
               >
-                <span>2차: D-1 전일 리마인더</span>
-                <span className="text-[10px] font-medium opacity-75">방문 전날 18:00</span>
+                <div className="flex items-center gap-1">
+                  <span>2차: D-1 리마인더</span>
+                  {reminders.some((r) => r.type === "d-1") && (
+                    <span className="text-[9px] text-emerald-600 font-black">✓완료</span>
+                  )}
+                </div>
+                <span className="text-[10px] font-medium opacity-75">전날 18:00 (자동)</span>
               </button>
 
               <button
@@ -234,8 +259,13 @@ export function ReminderModal({ isOpen, onClose, reservation }: ReminderModalPro
                     : "border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-800"
                 }`}
               >
-                <span>3차: D-Day 당일 리마인더</span>
-                <span className="text-[10px] font-medium opacity-75">방문 2시간 전 (지각 방지)</span>
+                <div className="flex items-center gap-1">
+                  <span>3차: 당일 리마인더</span>
+                  {reminders.some((r) => r.type === "d-day") && (
+                    <span className="text-[9px] text-emerald-600 font-black">✓완료</span>
+                  )}
+                </div>
+                <span className="text-[10px] font-medium opacity-75">방문 2시간 전 (자동)</span>
               </button>
             </div>
           </div>
@@ -333,30 +363,30 @@ export function ReminderModal({ isOpen, onClose, reservation }: ReminderModalPro
               type="button"
               disabled={isSending}
               onClick={handleSendReminder}
-              className="w-full py-3 px-4 rounded-2xl bg-[#FEE500] hover:bg-[#FDD800] active:scale-[0.99] text-[#191919] font-extrabold text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="w-full py-2.5 px-4 rounded-2xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 font-bold text-xs shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 active:scale-[0.99]"
             >
-              <Send className="w-4 h-4" />
+              <Send className="w-3.5 h-3.5" />
               <span>
                 {isSending
-                  ? "알림톡 발송 중..."
+                  ? "문자 재발송 중..."
                   : hasSentThisType
-                    ? "📢 이 리마인더 재발송하기"
-                    : "📢 지금 즉시 이 리마인더 발송하기 (시뮬레이션)"}
+                    ? "📢 고객 요청 시 문자/알림톡 수동 재전송"
+                    : "📢 고객 휴대폰으로 문자/알림톡 즉시 수동 발송"}
               </span>
             </button>
 
-            {/* 실제 카카오톡 다이렉트 전송 (사업자/비용 0원) */}
+            {/* 실제 카카오톡 다이렉트 전송 (비용 0원) */}
             <button
               type="button"
               onClick={handleKakaoDirectShare}
-              className="w-full py-2.5 px-4 rounded-2xl border-2 border-[#FEE500] bg-white dark:bg-zinc-800 hover:bg-[#FEE500]/10 text-zinc-900 dark:text-white font-extrabold text-xs shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
+              className="w-full py-2.5 px-4 rounded-2xl border-2 border-[#FEE500] bg-[#FEE500]/15 hover:bg-[#FEE500]/25 text-[#191919] dark:text-amber-300 font-extrabold text-xs shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
             >
               <MessageSquare className="w-4 h-4 text-amber-500 fill-amber-500" />
-              <span>💬 카카오톡으로 실제 예약증 전송하기 (무료)</span>
+              <span>💬 카카오톡으로 예약증 바로 쏘기 (비용 0원 무료)</span>
             </button>
 
             <p className="text-[11px] text-center text-zinc-500">
-              * 자동 발송 시 고객 대화방으로 즉시 전송되며, 카카오톡 버튼을 누르면 고객과의 카톡방으로 실제 예약 카드가 공유됩니다.
+              * 평상시에는 3단계 스케줄러가 100% 무인 자동 발송하며, 위 버튼은 고객이 문자를 지웠을 때 사용하는 수동 기능입니다.
             </p>
           </div>
 

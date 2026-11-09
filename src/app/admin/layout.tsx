@@ -37,6 +37,7 @@ import {
   subscribeRealtimeConversations,
 } from "@/lib/supabase-db";
 import { playNotificationSound, initAudioUnlock } from "@/lib/notification-sound";
+import { runAutoReminderScheduler } from "@/lib/auto-reminder-scheduler";
 import type { Reservation } from "@/lib/demo-data";
 
 interface AdminNavItem {
@@ -235,7 +236,14 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     window.addEventListener("storage", handleStorage);
     window.addEventListener("checkon_reservations_updated", handleCustomEvent);
 
+    // 5. [3단계 전자동 무인 발송 엔진] 백그라운드 30초 주기 자동 검사
+    runAutoReminderScheduler();
+    const autoReminderInterval = setInterval(() => {
+      runAutoReminderScheduler();
+    }, 30000);
+
     return () => {
+      clearInterval(autoReminderInterval);
       unsubReservations();
       unsubCustomers();
       unsubConversations();

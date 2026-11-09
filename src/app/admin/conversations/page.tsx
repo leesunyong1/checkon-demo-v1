@@ -36,10 +36,12 @@ import {
   Trash2,
   X,
   AlertCircle,
+  Bell,
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { fetchConversationsFromSupabase, subscribeRealtimeConversations } from "@/lib/supabase-db";
+import { ReminderModal } from "@/components/admin/ReminderModal";
 
 function ConversationsContent() {
   const { user } = useAuth();
@@ -58,6 +60,8 @@ function ConversationsContent() {
   const [showDemoPreview, setShowDemoPreview] = useState(false);
   const [replyText, setReplyText] = useState("");
   const [linkCopied, setLinkCopied] = useState(false);
+  // [5단계] 노쇼 방지 알림톡 / 리마인더 모달
+  const [selectedReminderReservation, setSelectedReminderReservation] = useState<Reservation | null>(null);
 
   useEffect(() => {
     if (filterParam) {
@@ -280,6 +284,31 @@ function ConversationsContent() {
     // fallback if no direct booking record found
     updateCustomerConversationStatus(c.id, "done", "예약확정");
     toast.success(`🎉 ${c.customer} 고객님의 예약이 최종 확정되었습니다!`);
+  };
+
+  // [5단계] 대화와 연결된 예약 객체 조회 헬퍼
+  const getReservationForConv = (c: CustomerConversation): Reservation | null => {
+    const bookings = getCustomerBookings<Reservation>();
+    const matched = bookings.find(
+      (b) => b.conversationId === c.id || b.customer === c.customer,
+    );
+    if (matched) return matched;
+    if (c.summary) {
+      return {
+        id: c.reservationId || `conv-res-${c.id}`,
+        customer: c.customer,
+        customerPhone: c.customerPhone,
+        date: c.summary.date || "오늘 (9월 30일)",
+        time: c.summary.time || "14:00",
+        price: c.summary.totalPrice || 60000,
+        status: (c.status as any) || "confirmed",
+        menu: c.summary.menuName || "기본 시술",
+        depositAmount: c.depositAmount || "20,000",
+        depositStatus: c.depositStatus || "paid",
+        duration: c.summary.durationMinutes ? `${c.summary.durationMinutes}분` : "60분",
+      };
+    }
+    return null;
   };
 
   // If registered and absolutely no conversations yet (Empty State)
@@ -664,6 +693,21 @@ function ConversationsContent() {
                   />
                   {isUsingReal && activeCustom && (
                     <div className="flex items-center gap-1.5">
+                      {/* [5단계] 노쇼 방지 알림톡 모달 버튼 */}
+                      {activeCustom.summary && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const res = getReservationForConv(activeCustom);
+                            if (res) setSelectedReminderReservation(res);
+                          }}
+                          className="inline-flex items-center gap-1 text-[0.6875rem] font-bold text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800 px-2.5 py-1 rounded-lg hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-colors cursor-pointer"
+                          title="노쇼 방지 카카오 알림톡/문자 리마인더 발송"
+                        >
+                          <Bell className="h-3 w-3 text-amber-600 dark:text-amber-400" />
+                          <span>알림톡</span>
+                        </button>
+                      )}
                       {activeCustom.status !== "done" && (
                         <button
                           type="button"
@@ -890,6 +934,13 @@ function ConversationsContent() {
           ) : null}
         </div>
       </div>
+
+      {/* [5단계] 노쇼 방지 알림톡 / 문자 리마인더 모달 */}
+      <ReminderModal
+        isOpen={!!selectedReminderReservation}
+        onClose={() => setSelectedReminderReservation(null)}
+        reservation={selectedReminderReservation}
+      />
     </div>
   );
 }

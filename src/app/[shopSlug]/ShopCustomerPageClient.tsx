@@ -2100,6 +2100,27 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                         </span>
                       </div>
 
+                      {/* [5단계 연동] 방문 전 길찾기 및 지각/노쇼 방지 안내 */}
+                      <div className="rounded-xl bg-black/15 p-2.5 text-[11px] space-y-1.5 leading-relaxed text-emerald-50">
+                        <div className="flex items-center justify-between font-semibold flex-wrap gap-1">
+                          <span className="flex items-center gap-1">
+                            <span>📍</span>
+                            <span>{shop.address || "매장 위치 안내"}</span>
+                          </span>
+                          <a
+                            href={`https://map.kakao.com/link/search/${encodeURIComponent(shop.address || shop.name)}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="underline text-[10px] font-bold text-white hover:text-emerald-200 shrink-0"
+                          >
+                            카카오맵 길찾기 →
+                          </a>
+                        </div>
+                        <p className="text-[10px] opacity-90">
+                          * 1:1 예약제 특성상 15분 이상 지각 시 시술 제한이 있을 수 있으니 예약 시간을 지켜주시기 바랍니다.
+                        </p>
+                      </div>
+
                       {/* [3단계 액션] 일정 변경 & 예약 취소 버튼 */}
                       <div className="pt-2 border-t border-white/20 flex items-center justify-end gap-2 text-xs">
                         <button

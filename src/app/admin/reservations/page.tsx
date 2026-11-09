@@ -12,10 +12,12 @@ import {
   Filter,
   FileText,
   Clock,
+  Bell,
 } from "lucide-react";
 import { toast } from "sonner";
 import { StatusPill } from "@/components/StatusPill";
 import { ReservationCalendar } from "@/components/admin/ReservationCalendar";
+import { ReminderModal } from "@/components/admin/ReminderModal";
 import {
   formatPrice,
   statusLabel,
@@ -60,6 +62,7 @@ export default function Reservations() {
   const [viewMode, setViewMode] = useState<"calendar" | "list">("calendar");
   const [filter, setFilter] = useState<"all" | ReservationStatus>("all");
   const [reservations, setReservations] = useState<Reservation[]>([]);
+  const [selectedReminderReservation, setSelectedReminderReservation] = useState<Reservation | null>(null);
 
   // Sync customer reservations: 로컬스토리지 우선 로딩 + Supabase DB & Realtime 실시간 동기화
   useEffect(() => {
@@ -522,6 +525,21 @@ export default function Reservations() {
                         </div>
                       )}
 
+                      {/* [5단계 액션] 노쇼 방지 알림톡/리마인더 시뮬레이터 버튼 */}
+                      {r.status !== "failed" && (
+                        <div className="pl-1">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedReminderReservation(r)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-amber-300 dark:border-amber-700/80 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-200 px-2 py-1 text-[0.6875rem] font-bold cursor-pointer transition-all shadow-2xs active:scale-95"
+                            title="노쇼 방지 카카오 알림톡/문자 리마인더 발송"
+                          >
+                            <Bell className="h-3 w-3 text-amber-600 dark:text-amber-400" />
+                            <span>알림톡</span>
+                          </button>
+                        </div>
+                      )}
+
                       {/* [3단계 액션] 예약 취소 & 슬롯 즉시 반환 버튼 */}
                       {r.status !== "failed" && r.status !== "done" && (
                         <div className="pl-1">
@@ -570,6 +588,13 @@ export default function Reservations() {
           ) : null}
         </div>
       )}
+
+      {/* [5단계] 노쇼 방지 알림톡 / 문자 리마인더 모달 */}
+      <ReminderModal
+        isOpen={!!selectedReminderReservation}
+        onClose={() => setSelectedReminderReservation(null)}
+        reservation={selectedReminderReservation}
+      />
     </div>
   );
 }

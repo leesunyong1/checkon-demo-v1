@@ -19,9 +19,11 @@ import {
   AlertTriangle,
   Flame,
   FileText,
+  Bell,
 } from "lucide-react";
 import { toast } from "sonner";
 import { StatusPill } from "@/components/StatusPill";
+import { ReminderModal } from "@/components/admin/ReminderModal";
 import {
   formatPrice,
   statusLabel,
@@ -73,6 +75,9 @@ export function ReservationCalendar({
   const [currentYear, setCurrentYear] = useState(2026);
   const [currentMonth, setCurrentMonth] = useState(8); // 8 = September, 9 = October
   const [selectedDate, setSelectedDate] = useState("2026-09-30");
+
+  // [5단계] 노쇼 방지 알림톡 / 리마인더 모달 대상 예약
+  const [selectedReminderReservation, setSelectedReminderReservation] = useState<Reservation | null>(null);
 
   // [4단계] 원장님 커스텀 차단 스케줄 상태 및 실시간 동기화
   const [blockedSlots, setBlockedSlots] = useState<BlockedSlot[]>([]);
@@ -1175,6 +1180,19 @@ export function ReservationCalendar({
                         <option value="failed">취소/실패</option>
                       </select>
 
+                      {/* [5단계] 노쇼 방지 알림톡 / 리마인더 시뮬레이터 버튼 */}
+                      {r.status !== "failed" && (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedReminderReservation(r)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-amber-300 dark:border-amber-700/80 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 hover:bg-amber-100 px-2 py-1 text-[0.6875rem] font-bold cursor-pointer transition-all shadow-2xs active:scale-95"
+                          title="노쇼 방지 카카오 알림톡/문자 리마인더 발송"
+                        >
+                          <Bell className="h-3 w-3 text-amber-600 dark:text-amber-400" />
+                          <span>알림톡</span>
+                        </button>
+                      )}
+
                       {/* [3단계] 취소 버튼 */}
                       {r.status !== "failed" && (
                         <button
@@ -1221,6 +1239,13 @@ export function ReservationCalendar({
           </div>
         </div>
       </div>
+
+      {/* [5단계] 노쇼 방지 알림톡 / 문자 리마인더 모달 */}
+      <ReminderModal
+        isOpen={!!selectedReminderReservation}
+        onClose={() => setSelectedReminderReservation(null)}
+        reservation={selectedReminderReservation}
+      />
     </div>
   );
 }

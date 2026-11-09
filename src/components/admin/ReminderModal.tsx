@@ -32,7 +32,6 @@ import {
   useShopProfile,
 } from "@/lib/shop-store";
 import { playNotificationSound } from "@/lib/notification-sound";
-import { shareReservationViaKakao } from "@/lib/kakao-share";
 
 interface ReminderModalProps {
   isOpen: boolean;
@@ -133,28 +132,6 @@ export function ReminderModal({ isOpen, onClose, reservation }: ReminderModalPro
         description: `${reservation.customer} (${reservation.customerPhone || "010-****-****"}) 발송 완료`,
       });
     }, 400);
-  };
-
-  const handleKakaoDirectShare = async () => {
-    if (!reservation) return;
-    const bookingUrl =
-      typeof window !== "undefined"
-        ? `${window.location.origin}/${shop?.slug || "momo-nail"}`
-        : `https://checkon.kr/${shop?.slug || "momo-nail"}`;
-
-    await shareReservationViaKakao({
-      shopName: shop?.name || "체크온 공식 파트너",
-      shopAddress: shop?.address || "서울 강남구 역삼로 123",
-      shopPhone: shop?.phone,
-      customerName: reservation.customer,
-      customerPhone: reservation.customerPhone,
-      date: reservation.date,
-      time: reservation.time,
-      menu: (reservation as any).treatment || reservation.menu,
-      price: reservation.price,
-      depositAmount: reservation.depositAmount,
-      bookingUrl,
-    });
   };
 
   const hasSentThisType = reminders.some((r) => r.type === activeType);
@@ -368,25 +345,15 @@ export function ReminderModal({ isOpen, onClose, reservation }: ReminderModalPro
               <Send className="w-3.5 h-3.5" />
               <span>
                 {isSending
-                  ? "문자 재발송 중..."
+                  ? "문자 전송 중..."
                   : hasSentThisType
                     ? "📢 고객 요청 시 문자/알림톡 수동 재전송"
                     : "📢 고객 휴대폰으로 문자/알림톡 즉시 수동 발송"}
               </span>
             </button>
 
-            {/* 실제 카카오톡 다이렉트 전송 (비용 0원) */}
-            <button
-              type="button"
-              onClick={handleKakaoDirectShare}
-              className="w-full py-2.5 px-4 rounded-2xl border-2 border-[#FEE500] bg-[#FEE500]/15 hover:bg-[#FEE500]/25 text-[#191919] dark:text-amber-300 font-extrabold text-xs shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
-            >
-              <MessageSquare className="w-4 h-4 text-amber-500 fill-amber-500" />
-              <span>💬 카카오톡으로 예약증 바로 쏘기 (비용 0원 무료)</span>
-            </button>
-
             <p className="text-[11px] text-center text-zinc-500">
-              * 평상시에는 3단계 스케줄러가 100% 무인 자동 발송하며, 위 버튼은 고객이 문자를 지웠을 때 사용하는 수동 기능입니다.
+              * 3단계 무인 스케줄러가 시간 맞춰 고객 폰으로 100% 자동 발송하며, 위 버튼은 고객이 문자를 분실했을 때 사용하는 재전송 기능입니다.
             </p>
           </div>
 

@@ -149,3 +149,4 @@ function triggerAutoNotification(res: Reservation, type: ReminderType): boolean 
     return false;
   }
 }
+

@@ -54,7 +54,6 @@ import {
   DEFAULT_MENU_ITEMS,
 } from "@/lib/shop-store";
 import { type Reservation, type Customer, getReservationTags } from "@/lib/demo-data";
-import { shareReservationViaKakao } from "@/lib/kakao-share";
 import { ChatMessage, sendBookingChatMessage } from "@/lib/gemini-booking-service";
 import {
   type BookingSummaryData,
@@ -2143,32 +2142,12 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                         </p>
                       </div>
 
-                      {/* [5단계 & 카카오톡 무료 공유] 실제 카톡 전송 및 일정 변경/취소 액션 */}
+                      {/* [3단계 액션] 일정 변경 & 예약 취소 버튼 */}
                       <div className="pt-2 border-t border-white/20 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 text-xs">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            shareReservationViaKakao({
-                              shopName: shop.name,
-                              shopAddress: shop.address || "매장 위치 안내",
-                              shopPhone: shop.phone,
-                              customerName: confirmedReservation.customer || customerName || "고객님",
-                              customerPhone: confirmedReservation.customerPhone || customerPhone,
-                              date: confirmedReservation.date || selectedDate,
-                              time: confirmedReservation.time || selectedTime,
-                              menu: confirmedReservation.menu || summary.menuName || selectedMenu.name,
-                              price: confirmedReservation.price || summary.totalPrice || selectedMenu.price,
-                              depositAmount: depositSettings.enabled ? String(depositSettings.amount) : undefined,
-                              bookingUrl: typeof window !== "undefined" ? window.location.href : "",
-                            });
-                          }}
-                          className="px-3 py-1.5 rounded-xl bg-[#FEE500] hover:bg-[#FDD800] text-[#191919] font-extrabold transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-xs active:scale-95"
-                          title="카카오톡으로 예약증 전송 및 보관하기"
-                        >
-                          <MessageSquare className="h-3.5 w-3.5 text-[#191919] fill-[#191919]" />
-                          <span>💬 카카오톡으로 실제 예약증 전송하기 (무료)</span>
-                        </button>
-
+                        <span className="text-[11px] text-emerald-100 flex items-center gap-1">
+                          <span>📱</span>
+                          <span>예약 확정 안내가 고객님 휴대폰으로 자동 발송되었습니다.</span>
+                        </span>
                         <div className="flex items-center justify-end gap-2">
                           <button
                             type="button"
@@ -2213,32 +2192,12 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                         </span>
                       </div>
 
-                      {/* [5단계 & 카카오톡 무료 공유] 실제 카톡 전송 및 일정 변경/취소 액션 */}
+                      {/* [3단계 액션] 일정 변경 & 예약 취소 버튼 */}
                       <div className="pt-2 border-t border-amber-200/60 dark:border-amber-900/40 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 text-xs">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            shareReservationViaKakao({
-                              shopName: shop.name,
-                              shopAddress: shop.address || "매장 위치 안내",
-                              shopPhone: shop.phone,
-                              customerName: confirmedReservation.customer || customerName || "고객님",
-                              customerPhone: confirmedReservation.customerPhone || customerPhone,
-                              date: confirmedReservation.date || selectedDate,
-                              time: confirmedReservation.time || selectedTime,
-                              menu: confirmedReservation.menu || summary.menuName || selectedMenu.name,
-                              price: confirmedReservation.price || summary.totalPrice || selectedMenu.price,
-                              depositAmount: depositSettings.enabled ? String(depositSettings.amount) : undefined,
-                              bookingUrl: typeof window !== "undefined" ? window.location.href : "",
-                            });
-                          }}
-                          className="px-3 py-1.5 rounded-xl bg-[#FEE500] hover:bg-[#FDD800] text-[#191919] font-extrabold transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-xs active:scale-95"
-                          title="카카오톡으로 예약증 전송 및 보관하기"
-                        >
-                          <MessageSquare className="h-3.5 w-3.5 text-[#191919] fill-[#191919]" />
-                          <span>💬 카카오톡으로 실제 예약증 전송하기 (무료)</span>
-                        </button>
-
+                        <span className="text-[11px] text-amber-800 dark:text-amber-300 flex items-center gap-1">
+                          <span>📱</span>
+                          <span>예약 신청 접수 안내가 고객님 휴대폰으로 자동 발송되었습니다.</span>
+                        </span>
                         <div className="flex items-center justify-end gap-2">
                           <button
                             type="button"

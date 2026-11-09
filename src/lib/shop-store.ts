@@ -442,10 +442,91 @@ const STORAGE_KEY = "checkon_shop_profile";
 const ALL_SHOPS_KEY = "checkon_all_shops";
 const RESERVATIONS_KEY = "checkon_customer_reservations";
 const CONVERSATIONS_KEY = "checkon_customer_conversations";
+const BLOCKED_SLOTS_KEY = "checkon_blocked_slots";
 const EVENT_KEY = "checkon_shop_updated";
 export const RESERVATIONS_EVENT = "checkon_reservations_updated";
 export const CONVERSATIONS_EVENT = "checkon_conversations_updated";
 export const CUSTOMERS_EVENT = "checkon_customers_updated";
+export const BLOCKED_SLOTS_EVENT = "checkon_blocked_slots_updated";
+
+export interface BlockedSlot {
+  id: string;
+  date: string; // "9월 30일" or "2026-09-30"
+  isoDate: string; // "2026-09-30"
+  startTime: string; // "16:00"
+  endTime: string; // "17:30"
+  reason: string; // "외출 / 미팅", "병원 진료", "개인 사정", "세미나" 등
+  createdAt: string;
+  shopSlug?: string;
+}
+
+/**
+ * [4단계] 원장님이 임의로 차단한 스케줄 슬롯 목록 가져오기
+ */
+export function getBlockedSlots(shopSlug?: string): BlockedSlot[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(BLOCKED_SLOTS_KEY);
+    const list: BlockedSlot[] = raw ? JSON.parse(raw) : [];
+    if (shopSlug) {
+      return list.filter((s) => !s.shopSlug || s.shopSlug === shopSlug);
+    }
+    return list;
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * [4단계] 원장님 커스텀 스케줄 슬롯 차단 추가 (즉시 고객 예약창 슬롯 잠금)
+ */
+export function saveBlockedSlot(
+  slot: Omit<BlockedSlot, "id" | "createdAt"> & { id?: string },
+): BlockedSlot {
+  const newSlot: BlockedSlot = {
+    id: slot.id || `block-${Date.now()}`,
+    date: slot.date,
+    isoDate:
+      slot.isoDate ||
+      (slot.date.includes("10-01") || slot.date.includes("10월 1일")
+        ? "2026-10-01"
+        : "2026-09-30"),
+    startTime: slot.startTime,
+    endTime: slot.endTime,
+    reason: slot.reason || "개인 일정",
+    createdAt: new Date().toISOString(),
+    shopSlug: slot.shopSlug,
+  };
+
+  if (typeof window !== "undefined") {
+    try {
+      const list = getBlockedSlots();
+      list.push(newSlot);
+      localStorage.setItem(BLOCKED_SLOTS_KEY, JSON.stringify(list));
+      window.dispatchEvent(new Event(BLOCKED_SLOTS_EVENT));
+      window.dispatchEvent(new Event(RESERVATIONS_EVENT)); // 예약 슬롯 즉시 재계산 트리거
+    } catch (e) {
+      console.error("Failed to save blocked slot", e);
+    }
+  }
+  return newSlot;
+}
+
+/**
+ * [4단계] 원장님 커스텀 스케줄 슬롯 차단 해제 (즉시 고객 예약창 슬롯 복구/오픈)
+ */
+export function deleteBlockedSlot(id: string): void {
+  if (typeof window === "undefined" || !id) return;
+  try {
+    const list = getBlockedSlots();
+    const filtered = list.filter((s) => s.id !== id);
+    localStorage.setItem(BLOCKED_SLOTS_KEY, JSON.stringify(filtered));
+    window.dispatchEvent(new Event(BLOCKED_SLOTS_EVENT));
+    window.dispatchEvent(new Event(RESERVATIONS_EVENT)); // 예약 슬롯 즉시 재계산 트리거
+  } catch (e) {
+    console.error("Failed to delete blocked slot", e);
+  }
+}
 
 export function getUserStorageKey(userUid?: string): string {
   if (userUid) return `checkon_shop_profile_${userUid}`;

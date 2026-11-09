@@ -38,10 +38,13 @@ import {
   useShopBySlug,
   saveCustomerBooking,
   getCustomerBookings,
+  getBlockedSlots,
   cancelCustomerBooking,
   rescheduleCustomerBooking,
   calculateCancellationPolicy,
   RESERVATIONS_EVENT,
+  BLOCKED_SLOTS_EVENT,
+  type BlockedSlot,
   saveCustomerConversation,
   recordCustomerBookingCRM,
   getShopBookingUrl,
@@ -121,14 +124,16 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
   useEffect(() => {
     const handleSync = () => setReservationsVersion((v) => v + 1);
     window.addEventListener(RESERVATIONS_EVENT, handleSync);
+    window.addEventListener(BLOCKED_SLOTS_EVENT, handleSync);
     window.addEventListener("storage", handleSync);
     return () => {
       window.removeEventListener(RESERVATIONS_EVENT, handleSync);
+      window.removeEventListener(BLOCKED_SLOTS_EVENT, handleSync);
       window.removeEventListener("storage", handleSync);
     };
   }, []);
 
-  // 실제 저장된 실시간 고객 예약들을 오늘/내일 인터벌로 파싱 (중복 예약 방지 연동)
+  // 실제 저장된 실시간 고객 예약 및 원장님 차단 스케줄을 오늘/내일 인터벌로 파싱 (중복 예약 방지 연동)
   const additionalBookedIntervals = useMemo(() => {
     const list = getCustomerBookings();
     const todayList: BookedSlotInterval[] = [];
@@ -171,8 +176,42 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
       }
     }
 
+    // [4단계] 원장님 커스텀 차단 스케줄 슬롯 연동
+    const blockedList = getBlockedSlots(shop.slug);
+    for (const b of blockedList) {
+      const isToday =
+        b.date?.includes("09-30") ||
+        b.date?.includes("09.30") ||
+        b.date?.includes("9월 30일") ||
+        b.date?.includes("오늘") ||
+        b.isoDate === "2026-09-30";
+      const isTomorrow =
+        b.date?.includes("10-01") ||
+        b.date?.includes("10.01") ||
+        b.date?.includes("10월 1일") ||
+        b.date?.includes("내일") ||
+        b.isoDate === "2026-10-01";
+
+      const [sh, sm] = b.startTime.split(":").map(Number);
+      const [eh, em] = b.endTime.split(":").map(Number);
+      const dur = (eh * 60 + (em || 0)) - (sh * 60 + (sm || 0));
+
+      const interval: BookedSlotInterval = {
+        start: b.startTime,
+        end: b.endTime,
+        customer: `[원장님 개인 일정: ${b.reason}]`,
+        menu: b.reason,
+        durationMinutes: dur > 0 ? dur : 60,
+        isBlocked: true,
+        blockReason: b.reason,
+      };
+
+      if (isToday) todayList.push(interval);
+      if (isTomorrow) tomorrowList.push(interval);
+    }
+
     return { today: todayList, tomorrow: tomorrowList };
-  }, [reservationsVersion]);
+  }, [reservationsVersion, shop.slug]);
 
   // 실시간 실제 예약 가능 슬롯 동적 계산 (100% 확정 가능 슬롯만 노출 + 실시간 예약 잠금)
   const todayAvailableSlots = useMemo(() => {

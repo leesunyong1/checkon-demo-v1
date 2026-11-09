@@ -151,6 +151,8 @@ export type BookedSlotInterval = {
   customer?: string;
   menu?: string;
   durationMinutes?: number;
+  isBlocked?: boolean;
+  blockReason?: string;
 };
 
 /**
@@ -388,9 +390,18 @@ export function checkSlotAvailability(
 
       const nextBest = nextLater || nextEarlier || availableSlots[0] || null;
 
+      const isBlocked =
+        b.isBlocked ||
+        b.customer?.includes("[차단]") ||
+        b.customer?.includes("원장님") ||
+        Boolean(b.blockReason);
+      const reasonMsg = isBlocked
+        ? `선택하신 ${targetTime} 타임은 원장님 개인 일정(${b.blockReason || b.menu || "외출/개인사정"})으로 예약이 마감되었습니다.`
+        : `선택하신 ${targetTime} 타임은 이미 다른 예약(${b.customer ? `${b.customer} 고객님` : "다른 고객님"})으로 마감되었습니다.`;
+
       return {
         isAvailable: false,
-        conflictReason: `선택하신 ${targetTime} 타임은 이미 다른 예약(${b.customer ? `${b.customer} 고객님` : "다른 고객님"})으로 마감되었습니다.`,
+        conflictReason: reasonMsg,
         conflictingBooking: {
           time: b.start,
           customer: b.customer,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import {
   ChevronLeft,
@@ -36,7 +36,15 @@ import {
   type ReservationStatus,
 } from "@/lib/demo-data";
 import { getKoreanHoliday, getDayInfo } from "@/lib/holidays";
-import { confirmReservationDeposit, cancelCustomerBooking } from "@/lib/shop-store";
+import {
+  confirmReservationDeposit,
+  cancelCustomerBooking,
+  getBlockedSlots,
+  saveBlockedSlot,
+  deleteBlockedSlot,
+  BLOCKED_SLOTS_EVENT,
+  type BlockedSlot,
+} from "@/lib/shop-store";
 
 interface ReservationCalendarProps {
   reservations: Reservation[];
@@ -65,6 +73,36 @@ export function ReservationCalendar({
   const [currentYear, setCurrentYear] = useState(2026);
   const [currentMonth, setCurrentMonth] = useState(8); // 8 = September, 9 = October
   const [selectedDate, setSelectedDate] = useState("2026-09-30");
+
+  // [4단계] 원장님 커스텀 차단 스케줄 상태 및 실시간 동기화
+  const [blockedSlots, setBlockedSlots] = useState<BlockedSlot[]>([]);
+  const [isAddBlockOpen, setIsAddBlockOpen] = useState(false);
+  const [blockStartTime, setBlockStartTime] = useState("16:00");
+  const [blockEndTime, setBlockEndTime] = useState("17:00");
+  const [blockReason, setBlockReason] = useState("외출 / 미팅");
+
+  useEffect(() => {
+    const sync = () => setBlockedSlots(getBlockedSlots());
+    sync();
+    window.addEventListener(BLOCKED_SLOTS_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(BLOCKED_SLOTS_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
+
+  // 선택된 일자의 차단 슬롯 목록
+  const selectedDayBlockedSlots = useMemo(() => {
+    return blockedSlots.filter(
+      (b) =>
+        b.isoDate === selectedDate ||
+        (selectedDate.includes("09-30") &&
+          (b.date?.includes("09-30") || b.date?.includes("9월 30일"))) ||
+        (selectedDate.includes("10-01") &&
+          (b.date?.includes("10-01") || b.date?.includes("10월 1일"))),
+    );
+  }, [blockedSlots, selectedDate]);
 
   // Navigation handlers
   const handlePrevMonth = () => {
@@ -422,6 +460,16 @@ export function ReservationCalendar({
               const hasReview = allDayList.some((r) => r.status === "owner-review");
               const hasNote = allDayList.some((r) => !!r.note);
 
+              // [4단계] 해당 일자의 차단 슬롯 목록
+              const cellBlocked = blockedSlots.filter(
+                (b) =>
+                  b.isoDate === cell.dateStr ||
+                  (cell.dateStr.includes("09-30") &&
+                    (b.date?.includes("09-30") || b.date?.includes("9월 30일"))) ||
+                  (cell.dateStr.includes("10-01") &&
+                    (b.date?.includes("10-01") || b.date?.includes("10월 1일"))),
+              );
+
               // Smart popover position based on row and column (맨 위쪽 가려짐/잘림 완전 방지)
               const rowIndex = Math.floor(cellIdx / 7);
               const colIndex = cellIdx % 7;
@@ -510,8 +558,17 @@ export function ReservationCalendar({
                         )}
                       </div>
 
-                      {/* Right top badges: Count & Special Note Alert */}
+                      {/* Right top badges: Blocked, Count & Special Note Alert */}
                       <div className="flex items-center gap-1 shrink-0">
+                        {cellBlocked.length > 0 && (
+                          <span
+                            className="inline-flex items-center text-[0.625rem] font-bold px-1.5 py-0.5 rounded bg-zinc-200 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-200"
+                            title={`${cellBlocked.length}개 시간대 원장님 차단`}
+                          >
+                            🔒{cellBlocked.length}
+                          </span>
+                        )}
+
                         {hasReview && (
                           <span
                             className="flex h-4 w-4 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-400 text-[0.625rem] font-bold"
@@ -537,9 +594,26 @@ export function ReservationCalendar({
                       </div>
                     </div>
 
-                    {/* Reservation Chips in Cell: Only Time & Customer Name (글씨 잘림 없이 시원하게 표시) */}
+                    {/* Reservation & Block Chips in Cell */}
                     <div className="mt-1.5 space-y-1 overflow-hidden">
-                      {dayList.slice(0, 2).map((r) => {
+                      {/* 차단된 시간대 칩 */}
+                      {cellBlocked.slice(0, 1).map((b) => (
+                        <div
+                          key={b.id}
+                          className="rounded px-1.5 py-0.5 text-xs font-semibold leading-tight flex items-center gap-1 bg-zinc-100 dark:bg-zinc-800/90 text-zinc-700 dark:text-zinc-300 border border-dashed border-zinc-300 dark:border-zinc-700 truncate"
+                          title={`[차단] ${b.startTime}~${b.endTime} (${b.reason})`}
+                        >
+                          <span className="text-[10px]">🔒</span>
+                          <span className="tabular-nums font-bold text-[0.6875rem] text-zinc-800 dark:text-zinc-200">
+                            {b.startTime}
+                          </span>
+                          <span className="truncate text-[0.6875rem] text-zinc-500 dark:text-zinc-400">
+                            {b.reason}
+                          </span>
+                        </div>
+                      ))}
+
+                      {dayList.slice(0, cellBlocked.length > 0 ? 1 : 2).map((r) => {
                         const isReview = r.status === "owner-review";
                         const isCoordinating = r.status === "ai-coordinating";
                         const isDone = r.status === "done";
@@ -579,16 +653,16 @@ export function ReservationCalendar({
                         );
                       })}
 
-                      {dayList.length > 2 && (
+                      {dayList.length > (cellBlocked.length > 0 ? 1 : 2) && (
                         <p className="text-[0.625rem] font-medium text-[#6B7280] dark:text-zinc-400 pl-1">
-                          +{dayList.length - 2}건 더보기
+                          +{dayList.length - (cellBlocked.length > 0 ? 1 : 2)}건 더보기
                         </p>
                       )}
                     </div>
                   </div>
 
-                  {/* Hover Quick Preview Popover (마우스 호버 시 스마트 위치 자동 전환) */}
-                  {allDayList.length > 0 && (
+                  {/* Hover Quick Preview Popover */}
+                  {(allDayList.length > 0 || cellBlocked.length > 0) && (
                     <div
                       className={`absolute ${horizontalPos} ${verticalPos} hidden md:group-hover:flex flex-col z-50 w-72 p-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white/98 dark:bg-zinc-900/98 shadow-2xl backdrop-blur-md pointer-events-none transition-all duration-150 animate-in fade-in zoom-in-95`}
                     >
@@ -597,12 +671,33 @@ export function ReservationCalendar({
                           <CalendarIcon className="h-3 w-3" />
                           {cell.dateStr}
                         </span>
-                        <span className="text-[0.6875rem] font-semibold text-zinc-500">
-                          총 {allDayList.length}건
-                        </span>
+                        <div className="flex items-center gap-1.5 text-[0.6875rem]">
+                          {cellBlocked.length > 0 && (
+                            <span className="font-bold text-amber-600 dark:text-amber-400">
+                              🔒 {cellBlocked.length}건 차단
+                            </span>
+                          )}
+                          <span className="font-semibold text-zinc-500">
+                            총 {allDayList.length}건 예약
+                          </span>
+                        </div>
                       </div>
 
                       <div className="space-y-1.5 max-h-56 overflow-y-auto text-[0.6875rem]">
+                        {/* 차단 스케줄 미리보기 */}
+                        {cellBlocked.map((b) => (
+                          <div
+                            key={b.id}
+                            className="p-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-700 flex items-center justify-between font-semibold"
+                          >
+                            <span className="flex items-center gap-1 text-zinc-800 dark:text-zinc-200">
+                              <span>🔒</span>
+                              <span className="font-mono">{b.startTime}~{b.endTime}</span>
+                            </span>
+                            <span className="text-zinc-500 text-[11px] font-medium">[{b.reason}]</span>
+                          </div>
+                        ))}
+
                         {allDayList.map((r) => {
                           const tags = getReservationTags(r);
                           return (
@@ -666,9 +761,18 @@ export function ReservationCalendar({
                   <CalendarIcon className="h-3.5 w-3.5" />
                   일별 예약 상세
                 </span>
-                <span className="rounded-full bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-xs font-bold text-foreground tabular-nums">
-                  {selectedDayReservations.length}건
-                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsAddBlockOpen((prev) => !prev)}
+                    className="inline-flex items-center gap-1 text-[0.6875rem] font-bold text-zinc-700 dark:text-zinc-200 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                  >
+                    <span>🔒 {isAddBlockOpen ? "차단 폼 닫기" : "+ 시간대 차단"}</span>
+                  </button>
+                  <span className="rounded-full bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-xs font-bold text-foreground tabular-nums">
+                    {selectedDayReservations.length}건
+                  </span>
+                </div>
               </div>
 
               <div className="mt-1.5 flex items-center justify-between gap-2 flex-wrap">
@@ -697,6 +801,187 @@ export function ReservationCalendar({
                 </div>
               </div>
             </div>
+
+            {/* [4단계] 원장님 커스텀 스케줄 차단 추가 폼 */}
+            {isAddBlockOpen && (
+              <div className="rounded-2xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/80 p-3.5 space-y-3 animate-in slide-in-from-top-2 duration-200">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-zinc-900 dark:text-white flex items-center gap-1.5">
+                    🔒 원장님 스케줄 차단 설정
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setIsAddBlockOpen(false)}
+                    className="text-zinc-400 hover:text-zinc-600 text-xs cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                {/* Reason Presets */}
+                <div className="space-y-1">
+                  <span className="text-[10px] text-zinc-500 font-semibold block">사유 선택</span>
+                  <div className="flex flex-wrap gap-1">
+                    {[
+                      "외출 / 미팅",
+                      "병원 진료",
+                      "개인 사정",
+                      "재료 구매",
+                      "세미나 / 교육",
+                      "조기 마감",
+                    ].map((reason) => (
+                      <button
+                        key={reason}
+                        type="button"
+                        onClick={() => setBlockReason(reason)}
+                        className={`text-[0.625rem] px-2 py-1 rounded-md font-bold transition-all cursor-pointer ${
+                          blockReason === reason
+                            ? "bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 shadow-2xs"
+                            : "bg-white dark:bg-zinc-700 border border-zinc-200 dark:border-zinc-600 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100"
+                        }`}
+                      >
+                        {reason}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Time Selection */}
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div>
+                    <span className="text-[10px] text-zinc-500 font-semibold block mb-0.5">
+                      시작 시간
+                    </span>
+                    <select
+                      value={blockStartTime}
+                      onChange={(e) => setBlockStartTime(e.target.value)}
+                      className="w-full h-8 px-2 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs font-bold text-zinc-900 dark:text-white cursor-pointer"
+                    >
+                      {[
+                        "10:00",
+                        "10:30",
+                        "11:00",
+                        "11:30",
+                        "12:00",
+                        "12:30",
+                        "14:00",
+                        "14:30",
+                        "15:00",
+                        "15:30",
+                        "16:00",
+                        "16:30",
+                        "17:00",
+                        "17:30",
+                        "18:00",
+                        "18:30",
+                        "19:00",
+                      ].map((t) => (
+                        <option key={t} value={t}>
+                          {t}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-zinc-500 font-semibold block mb-0.5">
+                      종료 시간
+                    </span>
+                    <select
+                      value={blockEndTime}
+                      onChange={(e) => setBlockEndTime(e.target.value)}
+                      className="w-full h-8 px-2 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs font-bold text-zinc-900 dark:text-white cursor-pointer"
+                    >
+                      {[
+                        "10:30",
+                        "11:00",
+                        "11:30",
+                        "12:00",
+                        "12:30",
+                        "13:00",
+                        "14:30",
+                        "15:00",
+                        "15:30",
+                        "16:00",
+                        "16:30",
+                        "17:00",
+                        "17:30",
+                        "18:00",
+                        "18:30",
+                        "19:00",
+                        "19:30",
+                        "20:00",
+                      ].map((t) => (
+                        <option key={t} value={t}>
+                          {t}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    saveBlockedSlot({
+                      date: formatSelectedDateLabel(selectedDate),
+                      isoDate: selectedDate,
+                      startTime: blockStartTime,
+                      endTime: blockEndTime,
+                      reason: blockReason || "개인 일정",
+                    });
+                    setIsAddBlockOpen(false);
+                    toast.success(
+                      `🔒 [${blockStartTime} ~ ${blockEndTime}] 시간대가 차단되었습니다.`,
+                      {
+                        description: "고객 예약창에서 해당 슬롯이 즉시 마감되었습니다.",
+                      },
+                    );
+                  }}
+                  className="w-full py-2 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 font-bold text-xs shadow-xs hover:bg-black transition-all cursor-pointer active:scale-95"
+                >
+                  🔒 이 시간대 예약 차단 적용
+                </button>
+              </div>
+            )}
+
+            {/* [4단계] 해당 날짜에 차단된 시간대 카드 목록 */}
+            {selectedDayBlockedSlots.length > 0 && (
+              <div className="space-y-2">
+                <span className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider block">
+                  차단된 시간대 ({selectedDayBlockedSlots.length}건)
+                </span>
+                {selectedDayBlockedSlots.map((b) => (
+                  <div
+                    key={b.id}
+                    className="rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-100/80 dark:bg-zinc-800/80 p-2.5 flex items-center justify-between text-xs animate-in fade-in"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-amber-500 font-bold shrink-0">🔒</span>
+                      <div className="min-w-0">
+                        <span className="font-mono font-bold text-zinc-900 dark:text-white">
+                          {b.startTime} ~ {b.endTime}
+                        </span>
+                        <span className="ml-1.5 font-semibold text-[11px] text-zinc-600 dark:text-zinc-300">
+                          [{b.reason}]
+                        </span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        deleteBlockedSlot(b.id);
+                        toast.info(
+                          `[${b.startTime} ~ ${b.endTime}] 차단이 해제되었습니다. (슬롯 오픈 완료)`,
+                        );
+                      }}
+                      className="text-[0.625rem] font-bold text-rose-600 dark:text-rose-400 hover:underline px-2 py-1 rounded bg-white dark:bg-zinc-700 border border-zinc-200 dark:border-zinc-600 cursor-pointer shrink-0"
+                    >
+                      차단 해제
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
 
             {/* List of Reservations on Selected Date */}
             <div className="space-y-3.5 max-h-[540px] overflow-y-auto pr-1">

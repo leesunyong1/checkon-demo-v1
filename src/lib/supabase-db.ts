@@ -3,6 +3,13 @@ import { supabase, isSupabaseConfigured } from "./supabase";
 import type { ShopProfile, CustomerConversation } from "./shop-store";
 import type { Reservation, ReservationStatus, Customer, CustomerTier } from "./demo-data";
 
+let realtimeChannelCounter = 0;
+function getUniqueChannelName(prefix: string, shopSlug?: string): string {
+  realtimeChannelCounter += 1;
+  const rand = Math.random().toString(36).substring(2, 8);
+  return `${prefix}-${shopSlug || "all"}-${Date.now()}-${realtimeChannelCounter}-${rand}`;
+}
+
 /**
  * -----------------------------------------------------------------------------
  * 1. SHOPS DATABASE OPS
@@ -301,36 +308,47 @@ export function subscribeRealtimeReservations(params: {
 }): () => void {
   if (!isSupabaseConfigured) return () => {};
 
-  const channelName = `realtime-reservations-${params.shopSlug || "all"}-${Date.now()}`;
-  const channel = supabase
-    .channel(channelName)
-    .on(
-      "postgres_changes",
-      {
-        event: "*",
-        schema: "public",
-        table: "reservations",
-      },
-      (payload) => {
-        const row = (payload.new || payload.old) as Record<string, unknown> | undefined;
-        const rowSlug = row ? String(row["shop_slug"] || "") : "";
-        if (!isSlugMatch(params.shopSlug, rowSlug)) return;
+  try {
+    const channelName = getUniqueChannelName("realtime-reservations", params.shopSlug);
+    const channel = supabase
+      .channel(channelName)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "reservations",
+        },
+        (payload) => {
+          try {
+            const row = (payload.new || payload.old) as Record<string, unknown> | undefined;
+            const rowSlug = row ? String(row["shop_slug"] || "") : "";
+            if (!isSlugMatch(params.shopSlug, rowSlug)) return;
 
-        if (payload.eventType === "INSERT" && params.onInsert && payload.new) {
-          params.onInsert(mapRowToReservation(payload.new as Record<string, unknown>));
-        } else if (payload.eventType === "UPDATE" && params.onUpdate && payload.new) {
-          params.onUpdate(mapRowToReservation(payload.new as Record<string, unknown>));
-        } else if (payload.eventType === "DELETE" && params.onDelete) {
-          const old = payload.old as { id?: string };
-          if (old?.id) params.onDelete(old.id);
-        }
-      },
-    )
-    .subscribe();
+            if (payload.eventType === "INSERT" && params.onInsert && payload.new) {
+              params.onInsert(mapRowToReservation(payload.new as Record<string, unknown>));
+            } else if (payload.eventType === "UPDATE" && params.onUpdate && payload.new) {
+              params.onUpdate(mapRowToReservation(payload.new as Record<string, unknown>));
+            } else if (payload.eventType === "DELETE" && params.onDelete) {
+              const old = payload.old as { id?: string };
+              if (old?.id) params.onDelete(old.id);
+            }
+          } catch (err) {
+            console.warn("[Realtime Reservation] Payload handling notice:", err);
+          }
+        },
+      )
+      .subscribe();
 
-  return () => {
-    supabase.removeChannel(channel);
-  };
+    return () => {
+      try {
+        supabase.removeChannel(channel);
+      } catch {}
+    };
+  } catch (err) {
+    console.warn("[Realtime Reservation] Channel initialization notice:", err);
+    return () => {};
+  }
 }
 
 /**
@@ -441,33 +459,44 @@ export function subscribeRealtimeConversations(params: {
 }): () => void {
   if (!isSupabaseConfigured) return () => {};
 
-  const channelName = `realtime-convs-${params.shopSlug || "all"}-${Date.now()}`;
-  const channel = supabase
-    .channel(channelName)
-    .on(
-      "postgres_changes",
-      {
-        event: "*",
-        schema: "public",
-        table: "conversations",
-      },
-      (payload) => {
-        if ((payload.eventType === "INSERT" || payload.eventType === "UPDATE") && payload.new) {
-          const row = payload.new as Record<string, unknown>;
-          const rowSlug = String(row["shop_slug"] || "");
-          if (!isSlugMatch(params.shopSlug, rowSlug)) return;
-          params.onUpsert(mapRowToConversation(row));
-        } else if (payload.eventType === "DELETE" && params.onDelete) {
-          const old = payload.old as { id?: string };
-          if (old?.id) params.onDelete(old.id);
-        }
-      },
-    )
-    .subscribe();
+  try {
+    const channelName = getUniqueChannelName("realtime-convs", params.shopSlug);
+    const channel = supabase
+      .channel(channelName)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "conversations",
+        },
+        (payload) => {
+          try {
+            if ((payload.eventType === "INSERT" || payload.eventType === "UPDATE") && payload.new) {
+              const row = payload.new as Record<string, unknown>;
+              const rowSlug = String(row["shop_slug"] || "");
+              if (!isSlugMatch(params.shopSlug, rowSlug)) return;
+              params.onUpsert(mapRowToConversation(row));
+            } else if (payload.eventType === "DELETE" && params.onDelete) {
+              const old = payload.old as { id?: string };
+              if (old?.id) params.onDelete(old.id);
+            }
+          } catch (err) {
+            console.warn("[Realtime Conversation] Payload handling notice:", err);
+          }
+        },
+      )
+      .subscribe();
 
-  return () => {
-    supabase.removeChannel(channel);
-  };
+    return () => {
+      try {
+        supabase.removeChannel(channel);
+      } catch {}
+    };
+  } catch (err) {
+    console.warn("[Realtime Conversation] Channel initialization notice:", err);
+    return () => {};
+  }
 }
 
 /**
@@ -667,31 +696,42 @@ export function subscribeRealtimeCustomers(params: {
 }): () => void {
   if (!isSupabaseConfigured) return () => {};
 
-  const channelName = `realtime-customers-${params.shopSlug || "all"}-${Date.now()}`;
-  const channel = supabase
-    .channel(channelName)
-    .on(
-      "postgres_changes",
-      {
-        event: "*",
-        schema: "public",
-        table: "customers",
-      },
-      (payload) => {
-        if ((payload.eventType === "INSERT" || payload.eventType === "UPDATE") && payload.new) {
-          const row = payload.new as Record<string, unknown>;
-          const rowSlug = String(row["shop_slug"] || "");
-          if (!isSlugMatch(params.shopSlug, rowSlug)) return;
-          params.onUpsert(mapRowToCustomer(row));
-        } else if (payload.eventType === "DELETE" && params.onDelete) {
-          const old = payload.old as { id?: string };
-          if (old?.id) params.onDelete(old.id);
-        }
-      },
-    )
-    .subscribe();
+  try {
+    const channelName = getUniqueChannelName("realtime-customers", params.shopSlug);
+    const channel = supabase
+      .channel(channelName)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "customers",
+        },
+        (payload) => {
+          try {
+            if ((payload.eventType === "INSERT" || payload.eventType === "UPDATE") && payload.new) {
+              const row = payload.new as Record<string, unknown>;
+              const rowSlug = String(row["shop_slug"] || "");
+              if (!isSlugMatch(params.shopSlug, rowSlug)) return;
+              params.onUpsert(mapRowToCustomer(row));
+            } else if (payload.eventType === "DELETE" && params.onDelete) {
+              const old = payload.old as { id?: string };
+              if (old?.id) params.onDelete(old.id);
+            }
+          } catch (err) {
+            console.warn("[Realtime Customer] Payload handling notice:", err);
+          }
+        },
+      )
+      .subscribe();
 
-  return () => {
-    supabase.removeChannel(channel);
-  };
+    return () => {
+      try {
+        supabase.removeChannel(channel);
+      } catch {}
+    };
+  } catch (err) {
+    console.warn("[Realtime Customer] Channel initialization notice:", err);
+    return () => {};
+  }
 }

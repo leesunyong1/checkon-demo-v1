@@ -23,6 +23,8 @@ import { toast } from "sonner";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { AdminFloatingWidget } from "@/components/admin/AdminFloatingWidget";
+import { NotificationCenterDropdown } from "@/components/admin/NotificationCenterDropdown";
+import { addAdminNotification } from "@/lib/admin-notifications";
 import { useAuth } from "@/lib/auth-store";
 import {
   useShopProfile,
@@ -156,6 +158,20 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           duration: 8000,
         });
       }
+
+      // 5. [6단계] 알림 센터에 신규 예약 알림 기록
+      try {
+        addAdminNotification({
+          type: "new_booking",
+          title: `새 예약 접수: ${newRes.customer} 님`,
+          description: `${newRes.menu} · ${newRes.date} ${newRes.time} (${Number(newRes.price || 0).toLocaleString()}원)`,
+          link: "/admin/reservations",
+          customerName: newRes.customer,
+          customerPhone: newRes.customerPhone,
+          customerTier: newRes.customerTier || "new",
+          reservationId: newRes.id,
+        });
+      } catch {}
     };
 
     // 1. New reservation realtime broadcast (Supabase WebSocket)
@@ -201,6 +217,18 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               duration: 8000,
             });
           }
+
+          // [6단계] 알림 센터에 문의 알림 기록
+          try {
+            addAdminNotification({
+              type: "customer_inquiry",
+              title: `대표님 확인 필요 문의: ${conv.customer} 님`,
+              description: conv.lastMessage || "고객 직접 문의가 접수되었습니다.",
+              link: "/admin/conversations?filter=owner-review",
+              customerName: conv.customer,
+              customerPhone: conv.customerPhone,
+            });
+          } catch {}
         }
       },
     });
@@ -345,6 +373,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             {copiedLink ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
             <span className="text-[0.6875rem]">링크 복사</span>
           </button>
+          {/* [6단계] 실시간 알림 센터 드롭다운 */}
+          <NotificationCenterDropdown />
           <ThemeToggle size="sm" className="bg-white/10 border-white/20 text-white" />
           <button
             type="button"
@@ -528,7 +558,40 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       )}
 
       {/* Main Content Area */}
-      <main className="flex-1 min-w-0 px-5 py-8 sm:px-10 sm:py-10 max-w-7xl">{children}</main>
+      <main className="flex-1 min-w-0 flex flex-col">
+        {/* Desktop Top Global Header Bar */}
+        <header className="hidden lg:flex h-16 border-b border-[#E5E7EB] dark:border-zinc-800 bg-white/80 dark:bg-[#111111]/80 backdrop-blur-md px-8 items-center justify-between sticky top-0 z-30">
+          <div className="flex items-center gap-2.5">
+            <span className="text-xs font-bold text-zinc-500 dark:text-zinc-400">
+              {shop.name}
+            </span>
+            <span className="text-zinc-300 dark:text-zinc-700">/</span>
+            <span className="text-xs font-bold text-foreground">
+              {navItems.find((n) => (n.exact ? pathname === n.href : pathname.startsWith(n.href)))?.label || "관리자 콘솔"}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3">
+            {/* [6단계] 실시간 알림 센터 드롭다운 (데스크톱) */}
+            <NotificationCenterDropdown buttonClassName="text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-800" />
+
+            <div className="h-4 w-px bg-zinc-200 dark:bg-zinc-800" />
+
+            <Link
+              href={`/${shop.slug}`}
+              target="_blank"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
+            >
+              <span>내 매장 바로가기</span>
+              <ExternalLink className="h-3 w-3" />
+            </Link>
+          </div>
+        </header>
+
+        <div className="flex-1 px-5 py-8 sm:px-10 sm:py-10 max-w-7xl w-full mx-auto">
+          {children}
+        </div>
+      </main>
 
       {/* CheckOn Admin AI Assistant Floating Action Widget */}
       <AdminFloatingWidget />

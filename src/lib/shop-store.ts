@@ -10,6 +10,7 @@ import {
   type Customer,
   type CustomerTier,
 } from "./demo-data";
+import { addAdminNotification } from "./admin-notifications";
 import {
   insertReservationToSupabase,
   updateReservationInSupabase,
@@ -851,6 +852,20 @@ export function saveCustomerBooking(
     localStorage.setItem(RESERVATIONS_KEY, JSON.stringify(list));
     window.dispatchEvent(new Event(RESERVATIONS_EVENT));
 
+    // [6단계] 원장님 상단 알림 센터 실시간 알림 등록
+    try {
+      addAdminNotification({
+        type: "new_booking",
+        title: "새 예약 신청 접수",
+        description: `${(cleanedBooking as any).customer || "고객"} 님 (${(cleanedBooking as any).menu || "시술"} · ${(cleanedBooking as any).date} ${(cleanedBooking as any).time})`,
+        link: "/admin/reservations",
+        customerName: (cleanedBooking as any).customer,
+        customerPhone: (cleanedBooking as any).customerPhone,
+        customerTier: (cleanedBooking as any).customerTier || "new",
+        reservationId: (cleanedBooking as any).id,
+      });
+    } catch {}
+
     // Asynchronously sync to Supabase DB
     const targetSlug = ((cleanedBooking as Record<string, unknown>).shopSlug as string) || "momo-nail";
     insertReservationToSupabase(cleanedBooking as Reservation, targetSlug).catch(() => {});
@@ -994,6 +1009,20 @@ export function confirmReservationDeposit(
     } catch (e) {
       console.warn("Failed to send initial confirmation reminder", e);
     }
+
+    // [6단계] 원장님 상단 알림 센터 알림 추가
+    try {
+      addAdminNotification({
+        type: "deposit_confirmed",
+        title: "예약금 확인 & 최종 확정",
+        description: `${updated.customer} 님 (${updated.menu} · ${updated.date} ${updated.time}) 예약이 최종 확정되었습니다.`,
+        link: "/admin/reservations",
+        customerName: updated.customer,
+        customerPhone: updated.customerPhone,
+        customerTier: (updated as any).customerTier || "regular",
+        reservationId: updated.id,
+      });
+    } catch {}
 
     // Asynchronously sync to Supabase DB
     updateReservationInSupabase(updated).catch(() => {});
@@ -1201,6 +1230,20 @@ export function cancelCustomerBooking(
     localStorage.setItem(RESERVATIONS_KEY, JSON.stringify(list));
     window.dispatchEvent(new Event(RESERVATIONS_EVENT));
 
+    // [6단계] 원장님 상단 알림 센터 알림 추가
+    try {
+      addAdminNotification({
+        type: "cancelled",
+        title: "고객 예약 취소 및 슬롯 반환",
+        description: `${target.customer} 님 (${target.menu} · ${target.date} ${target.time}) 취소 접수 (사유: ${cancelReason})`,
+        link: "/admin/reservations",
+        customerName: target.customer,
+        customerPhone: target.customerPhone,
+        customerTier: (target as any).customerTier || "regular",
+        reservationId: target.id,
+      });
+    } catch {}
+
     // Asynchronously sync to Supabase DB
     updateReservationInSupabase(updated).catch(() => {});
 
@@ -1314,6 +1357,20 @@ export function rescheduleCustomerBooking(
     } catch (e) {
       console.warn("Failed to send rescheduled reminder", e);
     }
+
+    // [6단계] 원장님 상단 알림 센터 알림 추가
+    try {
+      addAdminNotification({
+        type: "rescheduled",
+        title: "고객 일정 변경",
+        description: `${target.customer} 님이 [${oldSchedule}] ➜ [${newDate} ${newTime}]으로 일정을 변경했습니다.`,
+        link: "/admin/reservations",
+        customerName: target.customer,
+        customerPhone: target.customerPhone,
+        customerTier: (target as any).customerTier || "regular",
+        reservationId: target.id,
+      });
+    } catch {}
 
     // Asynchronously sync to Supabase DB
     updateReservationInSupabase(updated).catch(() => {});

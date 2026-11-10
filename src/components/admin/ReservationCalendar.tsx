@@ -77,7 +77,8 @@ export function ReservationCalendar({
   const [selectedDate, setSelectedDate] = useState("2026-09-30");
 
   // [5단계] 노쇼 방지 알림톡 / 리마인더 모달 대상 예약
-  const [selectedReminderReservation, setSelectedReminderReservation] = useState<Reservation | null>(null);
+  const [selectedReminderReservation, setSelectedReminderReservation] =
+    useState<Reservation | null>(null);
 
   // [4단계] 원장님 커스텀 차단 스케줄 상태 및 실시간 동기화
   const [blockedSlots, setBlockedSlots] = useState<BlockedSlot[]>([]);
@@ -697,9 +698,13 @@ export function ReservationCalendar({
                           >
                             <span className="flex items-center gap-1 text-zinc-800 dark:text-zinc-200">
                               <span>🔒</span>
-                              <span className="font-mono">{b.startTime}~{b.endTime}</span>
+                              <span className="font-mono">
+                                {b.startTime}~{b.endTime}
+                              </span>
                             </span>
-                            <span className="text-zinc-500 text-[11px] font-medium">[{b.reason}]</span>
+                            <span className="text-zinc-500 text-[11px] font-medium">
+                              [{b.reason}]
+                            </span>
                           </div>
                         ))}
 
@@ -1100,7 +1105,9 @@ export function ReservationCalendar({
                       <div className="mt-2.5 rounded-lg border border-amber-200/80 dark:border-amber-800/50 bg-amber-50/70 dark:bg-amber-950/30 p-2 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-1.5">
                         <AlertCircle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                         <span className="text-[0.6875rem] font-medium leading-relaxed">
-                          <strong className="font-bold">{isReview ? "확인 필요 사항:" : "고객 요청 / 특이사항:"} </strong>
+                          <strong className="font-bold">
+                            {isReview ? "확인 필요 사항:" : "고객 요청 / 특이사항:"}{" "}
+                          </strong>
                           {extractCoreReservationNote(r.note)}
                         </span>
                       </div>
@@ -1122,7 +1129,9 @@ export function ReservationCalendar({
 
                     {/* Action Buttons */}
                     <div className="mt-3 flex flex-wrap items-center gap-2 pt-1.5 border-t border-zinc-200/60 dark:border-zinc-800/60">
-                      {(r.status === "coordinated" || (!r.depositStatus || r.depositStatus === "pending")) &&
+                      {(r.status === "coordinated" ||
+                        !r.depositStatus ||
+                        r.depositStatus === "pending") &&
                         r.status !== "done" &&
                         r.status !== "failed" && (
                           <button

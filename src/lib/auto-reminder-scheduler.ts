@@ -10,6 +10,7 @@ import {
   type ReminderType,
   REMINDERS_EVENT,
 } from "./shop-store";
+import { addAdminNotification } from "./admin-notifications";
 
 interface AutoReminderResult {
   processedCount: number;
@@ -143,6 +144,23 @@ function triggerAutoNotification(res: Reservation, type: ReminderType): boolean 
     }).catch(() => {});
 
     console.log(`[체크온 3단계 무인 자동 발송 성공] ${res.customer} 고객님 -> [${type}] 자동 발송 완료`);
+
+    // [6단계] 2차 또는 3차 발송 시 원장님 알림 센터에 "리마인더 자동 발송 완료" 알림 추가
+    if (type === "d-1" || type === "d-day") {
+      try {
+        addAdminNotification({
+          type: "reminder_sent",
+          title: type === "d-1" ? "D-1 리마인더 자동 발송" : "당일 리마인더 자동 발송",
+          description: `${res.customer} 님께 ${type === "d-1" ? "내일 방문 D-1 알림이" : "방문 2시간 전 지각방지 알림이"} 고객 폰으로 자동 발송되었습니다.`,
+          link: "/admin/reservations",
+          customerName: res.customer,
+          customerPhone: res.customerPhone,
+          customerTier: (res as any).customerTier || "regular",
+          reservationId: res.id,
+        });
+      } catch {}
+    }
+
     return true;
   } catch (err) {
     console.warn(`[체크온 자동 발송 실패]`, err);

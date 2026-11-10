@@ -24,6 +24,7 @@ import {
 import { toast } from "sonner";
 import { StatusPill } from "@/components/StatusPill";
 import { ReminderModal } from "@/components/admin/ReminderModal";
+import { SpecialRequestApprovalModal } from "@/components/admin/SpecialRequestApprovalModal";
 import {
   formatPrice,
   statusLabel,
@@ -78,6 +79,10 @@ export function ReservationCalendar({
 
   // [5단계] 노쇼 방지 알림톡 / 리마인더 모달 대상 예약
   const [selectedReminderReservation, setSelectedReminderReservation] =
+    useState<Reservation | null>(null);
+
+  // [7단계] 체크온 특이사항 분석 & 승인 파이프라인 대상 예약
+  const [selectedApprovalReservation, setSelectedApprovalReservation] =
     useState<Reservation | null>(null);
 
   // [4단계] 원장님 커스텀 차단 스케줄 상태 및 실시간 동기화
@@ -1102,14 +1107,25 @@ export function ReservationCalendar({
 
                     {/* Read-only reservation coordination notice if exists */}
                     {extractCoreReservationNote(r.note) && (
-                      <div className="mt-2.5 rounded-lg border border-amber-200/80 dark:border-amber-800/50 bg-amber-50/70 dark:bg-amber-950/30 p-2 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-1.5">
-                        <AlertCircle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                        <span className="text-[0.6875rem] font-medium leading-relaxed">
-                          <strong className="font-bold">
-                            {isReview ? "확인 필요 사항:" : "고객 요청 / 특이사항:"}{" "}
-                          </strong>
-                          {extractCoreReservationNote(r.note)}
-                        </span>
+                      <div className="mt-2.5 rounded-lg border border-amber-200/80 dark:border-amber-800/50 bg-amber-50/70 dark:bg-amber-950/30 p-2.5 text-xs text-amber-900 dark:text-amber-200 flex items-start justify-between gap-2">
+                        <div className="flex items-start gap-1.5 flex-1 min-w-0">
+                          <AlertCircle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                          <span className="text-[0.6875rem] font-medium leading-relaxed">
+                            <strong className="font-bold">
+                              {isReview ? "확인 필요 사항:" : "고객 요청 / 특이사항:"}{" "}
+                            </strong>
+                            {extractCoreReservationNote(r.note)}
+                          </span>
+                        </div>
+                        {r.status !== "done" && r.status !== "failed" && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedApprovalReservation(r)}
+                            className="shrink-0 text-[10px] font-bold text-amber-800 dark:text-amber-200 bg-amber-200/60 dark:bg-amber-900/60 px-2 py-0.5 rounded-md hover:bg-amber-300/60 transition-colors cursor-pointer"
+                          >
+                            요약 분석보기 →
+                          </button>
+                        )}
                       </div>
                     )}
 
@@ -1145,7 +1161,22 @@ export function ReservationCalendar({
                           </button>
                         )}
 
-                      {isReview && (
+                      {/* [7단계] 특이사항 분석 & 스마트 승인 파이프라인 */}
+                      {(isReview || !!extractCoreReservationNote(r.note)) &&
+                        r.status !== "done" &&
+                        r.status !== "failed" && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedApprovalReservation(r)}
+                            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white px-3 py-1.5 text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
+                            title="체크온 특이사항 분석 & 시간 자동 연장 승인"
+                          >
+                            <Sparkles className="h-3.5 w-3.5" />
+                            <span>⚡ 특이사항 승인</span>
+                          </button>
+                        )}
+
+                      {isReview && !extractCoreReservationNote(r.note) && (
                         <button
                           type="button"
                           onClick={() => handleApproveReservation(r)}
@@ -1254,6 +1285,16 @@ export function ReservationCalendar({
         isOpen={!!selectedReminderReservation}
         onClose={() => setSelectedReminderReservation(null)}
         reservation={selectedReminderReservation}
+      />
+
+      {/* [7단계] 체크온 특이사항 분석 & 승인 파이프라인 모달 */}
+      <SpecialRequestApprovalModal
+        isOpen={!!selectedApprovalReservation}
+        onClose={() => setSelectedApprovalReservation(null)}
+        reservation={selectedApprovalReservation}
+        onApproveSuccess={(updated) => {
+          onUpdateReservation?.(updated);
+        }}
       />
     </div>
   );

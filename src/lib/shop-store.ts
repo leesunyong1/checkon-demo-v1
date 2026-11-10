@@ -1077,6 +1077,247 @@ export function confirmReservationDeposit(
   }
 }
 
+/**
+ * [7단계 핵심] 원장님 특이사항 승인 및 시술 소요시간 / 추가 요금 원클릭 자동 연장 파이프라인
+ */
+export function approveReservationWithAdjustment(
+  reservationId: string,
+  options: {
+    durationMinutes?: number;
+    extraPrice?: number;
+    approvalNote?: string;
+    waiveDeposit?: boolean;
+    tags?: string[];
+  },
+): { success: boolean; reservation?: Reservation } {
+  if (typeof window === "undefined" || !reservationId) return { success: false };
+
+  try {
+    const raw = localStorage.getItem(RESERVATIONS_KEY);
+    const list: Reservation[] = raw ? JSON.parse(raw) : [];
+    const index = list.findIndex((item) => item.id === reservationId);
+
+    if (index === -1) return { success: false };
+
+    const target = list[index];
+    const nowStr = new Date().toLocaleString("ko-KR", {
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+    const isWaived = options.waiveDeposit ?? (target.depositStatus === "waived");
+    const depositStatus = isWaived ? "waived" : "paid";
+
+    const newDuration = options.durationMinutes
+      ? `${options.durationMinutes}분`
+      : target.duration || "60분";
+    const newPrice = options.extraPrice
+      ? target.price + options.extraPrice
+      : target.price;
+
+    const mergedTags = options.tags
+      ? cleanReservationTagsList([...(target.tags || []), ...options.tags])
+      : target.tags;
+
+    const updated: Reservation = {
+      ...target,
+      status: "confirmed",
+      depositStatus,
+      duration: newDuration,
+      price: newPrice,
+      tags: mergedTags,
+      depositConfirmedAt: target.depositConfirmedAt || nowStr,
+      confirmedAt: nowStr,
+      note: options.approvalNote
+        ? `${target.note ? `${target.note} / ` : ""}${options.approvalNote}`
+        : target.note
+          ? `${target.note} [원장 승인 완료]`
+          : `[원장 승인 완료]`,
+    };
+
+    list[index] = updated;
+    localStorage.setItem(RESERVATIONS_KEY, JSON.stringify(list));
+    window.dispatchEvent(new Event(RESERVATIONS_EVENT));
+
+    // [5단계 연동] 1차 알림톡(확정 안내) 자동 무인 발송
+    try {
+      sendReminderNotification({
+        reservation: updated,
+        type: "confirmed",
+        channel: "kakao_alimtalk",
+      });
+    } catch {}
+
+    // [6단계] 원장님 상단 알림 센터 알림 추가
+    try {
+      addAdminNotification({
+        type: "deposit_confirmed",
+        title: "특이사항 승인 및 예약 확정",
+        description: `${updated.customer} 님 (${updated.menu} · ${updated.date} ${updated.time} · ${updated.duration || "60분"}) 승인 완료!`,
+        link: "/admin/reservations",
+        customerName: updated.customer,
+        customerPhone: updated.customerPhone,
+        customerTier: (updated as any).customerTier || "regular",
+        reservationId: updated.id,
+      });
+    } catch {}
+
+    // Asynchronously sync to Supabase DB
+    updateReservationInSupabase(updated).catch(() => {});
+
+    // 연동된 고객 대화가 있다면 대화 세션도 'done' 및 확정 안내 메시지 추가
+    try {
+      const rawConv = localStorage.getItem(CONVERSATIONS_KEY);
+      const convList: CustomerConversation[] = rawConv ? JSON.parse(rawConv) : [];
+      const convIndex = convList.findIndex(
+        (c) =>
+          c.id === target.conversationId ||
+          c.reservationId === target.id ||
+          (c.customer === target.customer &&
+            (!c.customerPhone || c.customerPhone === target.customerPhone)),
+      );
+
+      if (convIndex >= 0) {
+        const c = convList[convIndex];
+        const confirmMessage: CustomerChatMessage = {
+          id: `sys-approval-confirm-${Date.now()}`,
+          role: "assistant",
+          content: `🎉 원장님께서 고객님의 예약 특이사항을 확인하고 최종 승인하셨습니다!\n\n• 일정: ${target.date} ${target.time}\n• 시술: ${target.menu} (${newDuration})\n• 결제 금액: ${newPrice.toLocaleString()}원\n\n꼼꼼하고 정성스럽게 준비하여 맞이하겠습니다. 당일 뵙겠습니다! 😊`,
+          timestamp: nowStr,
+        };
+
+        convList[convIndex] = {
+          ...c,
+          status: "done",
+          statusLabel: "예약확정",
+          depositStatus,
+          reservationId: target.id,
+          lastMessage: `🎉 예약 최종 확정 완료 (${target.date} ${target.time})`,
+          messages: [...(c.messages || []), confirmMessage],
+        };
+
+        localStorage.setItem(CONVERSATIONS_KEY, JSON.stringify(convList));
+        window.dispatchEvent(new Event(CONVERSATIONS_EVENT));
+        upsertConversationToSupabase(convList[convIndex]).catch(() => {});
+      }
+    } catch (err) {
+      console.warn("Failed to update linked conversation on approval:", err);
+    }
+
+    return { success: true, reservation: updated };
+  } catch (e) {
+    console.error("Failed to approve reservation with adjustment", e);
+    return { success: false };
+  }
+}
+
+/**
+ * [7단계 파이프라인] 뒤 예약 충돌 시 고객에게 대안 시간 제안 및 대화창 동기화
+ */
+export function proposeAlternativeTimeForReservation(
+  reservationId: string,
+  options: {
+    proposedTime: string;
+    proposedDate?: string;
+    reasonText?: string;
+  },
+): { success: boolean; reservation?: Reservation; proposalMessage?: string } {
+  if (typeof window === "undefined" || !reservationId) return { success: false };
+
+  try {
+    const raw = localStorage.getItem(RESERVATIONS_KEY);
+    const list: Reservation[] = raw ? JSON.parse(raw) : [];
+    const index = list.findIndex((item) => item.id === reservationId);
+
+    if (index === -1) return { success: false };
+
+    const target = list[index];
+    const nowStr = new Date().toLocaleString("ko-KR", {
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+    const targetDate = options.proposedDate || target.date;
+    const proposalMsg = options.reasonText
+      ? options.reasonText
+      : `안녕하세요 ${target.customer} 고객님! 요청해주신 추가 시술(쏙오프/연장/아트 등)을 꼼꼼히 진행해 드리기 위해 약 20~30분의 추가 시술 시간이 필요합니다. 기존 예약 시간(${target.time}) 뒤에 예약이 이어져 있어, [${targetDate} ${options.proposedTime}]으로 시간을 조정해 드려도 괜찮으실까요? 편하신 시간에 맞춰 안내해 드리겠습니다.`;
+
+    const updated: Reservation = {
+      ...target,
+      status: "owner-review",
+      note: `[대안 시간 제안중: ${targetDate} ${options.proposedTime}] ${target.note ? `${target.note}` : ""}`.trim(),
+    };
+
+    list[index] = updated;
+    localStorage.setItem(RESERVATIONS_KEY, JSON.stringify(list));
+    window.dispatchEvent(new Event(RESERVATIONS_EVENT));
+
+    // [6단계] 원장님 상단 알림 센터 알림 추가
+    try {
+      addAdminNotification({
+        type: "rescheduled",
+        title: "고객 대안 시간 제안 발송",
+        description: `${updated.customer} 님께 [${targetDate} ${options.proposedTime}] 시간 변경 조율 메시지를 전송했습니다.`,
+        link: "/admin/conversations",
+        customerName: updated.customer,
+        customerPhone: updated.customerPhone,
+        customerTier: (updated as any).customerTier || "regular",
+        reservationId: updated.id,
+      });
+    } catch {}
+
+    // Asynchronously sync to Supabase DB
+    updateReservationInSupabase(updated).catch(() => {});
+
+    // 연동된 고객 대화에 대안 시간 제안 메시지 추가
+    try {
+      const rawConv = localStorage.getItem(CONVERSATIONS_KEY);
+      const convList: CustomerConversation[] = rawConv ? JSON.parse(rawConv) : [];
+      const convIndex = convList.findIndex(
+        (c) =>
+          c.id === target.conversationId ||
+          c.reservationId === target.id ||
+          (c.customer === target.customer &&
+            (!c.customerPhone || c.customerPhone === target.customerPhone)),
+      );
+
+      if (convIndex >= 0) {
+        const c = convList[convIndex];
+        const msgObj: CustomerChatMessage = {
+          id: `sys-time-proposal-${Date.now()}`,
+          role: "assistant",
+          content: proposalMsg,
+          timestamp: nowStr,
+        };
+
+        convList[convIndex] = {
+          ...c,
+          status: "owner-review",
+          statusLabel: "시간조율중",
+          lastMessage: `[시간 제안] ${targetDate} ${options.proposedTime} 조율 요청`,
+          timestamp: "방금 전",
+          messages: [...(c.messages || []), msgObj],
+        };
+
+        localStorage.setItem(CONVERSATIONS_KEY, JSON.stringify(convList));
+        window.dispatchEvent(new Event(CONVERSATIONS_EVENT));
+        upsertConversationToSupabase(convList[convIndex]).catch(() => {});
+      }
+    } catch (err) {
+      console.warn("Failed to update linked conversation on proposal:", err);
+    }
+
+    return { success: true, reservation: updated, proposalMessage: proposalMsg };
+  } catch (e) {
+    console.error("Failed to propose alternative time", e);
+    return { success: false };
+  }
+}
+
 export interface CancellationPolicyResult {
   canCancelFree: boolean;
   hoursRemaining: number;

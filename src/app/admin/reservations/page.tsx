@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { StatusPill } from "@/components/StatusPill";
 import { ReservationCalendar } from "@/components/admin/ReservationCalendar";
 import { ReminderModal } from "@/components/admin/ReminderModal";
+import { SpecialRequestApprovalModal } from "@/components/admin/SpecialRequestApprovalModal";
 import {
   formatPrice,
   statusLabel,
@@ -63,6 +64,7 @@ export default function Reservations() {
   const [filter, setFilter] = useState<"all" | ReservationStatus>("all");
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [selectedReminderReservation, setSelectedReminderReservation] = useState<Reservation | null>(null);
+  const [selectedApprovalReservation, setSelectedApprovalReservation] = useState<Reservation | null>(null);
 
   // Sync customer reservations: 로컬스토리지 우선 로딩 + Supabase DB & Realtime 실시간 동기화
   useEffect(() => {
@@ -502,8 +504,24 @@ export default function Reservations() {
                         </div>
                       )}
 
-                      {/* Action Button */}
-                      {isReview && (
+                      {/* [7단계 액션] 체크온 특이사항 분석 & 스마트 승인 파이프라인 버튼 */}
+                      {(isReview || !!extractCoreReservationNote(r.note)) &&
+                        r.status !== "done" &&
+                        r.status !== "failed" && (
+                          <div className="pl-2">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedApprovalReservation(r)}
+                              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white px-3.5 py-2 text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
+                              title="체크온 특이사항 분석 및 시간/요금 스마트 승인"
+                            >
+                              <Sparkles className="h-3.5 w-3.5" />
+                              <span>⚡ 특이사항 승인</span>
+                            </button>
+                          </div>
+                        )}
+
+                      {isReview && !extractCoreReservationNote(r.note) && (
                         <div className="pl-2">
                           <button
                             type="button"
@@ -512,7 +530,7 @@ export default function Reservations() {
                                 ...r,
                                 status: "confirmed",
                                 depositStatus: "paid",
-                                note: r.note ? `${r.note} (대표님 승인 완료)` : "대표님 승인 완료",
+                                note: r.note ? `${r.note} (원장 승인 완료)` : "원장 승인 완료",
                               };
                               handleUpdateReservation(updated);
                               toast.success(`${r.customer} 고객님의 예약이 확정되었습니다.`);
@@ -559,21 +577,32 @@ export default function Reservations() {
                   {/* Bottom Callout Note (특이사항 / 전달사항 메모 - 핵심만 추출) */}
                   {extractCoreReservationNote(r.note) && (
                     <div
-                      className={`mt-3 flex items-start gap-2.5 rounded-xl p-2.5 sm:p-3 text-xs border ${
+                      className={`mt-3 flex items-start justify-between gap-2.5 rounded-xl p-2.5 sm:p-3 text-xs border ${
                         isReview
                           ? "bg-amber-100/70 dark:bg-amber-950/40 border-amber-300/80 dark:border-amber-700/80 text-amber-900 dark:text-amber-100"
                           : "bg-zinc-50 dark:bg-zinc-800/50 border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300"
                       }`}
                     >
-                      <AlertCircle
-                        className={`h-4 w-4 shrink-0 mt-0.5 ${isReview ? "text-amber-600 dark:text-amber-400" : "text-zinc-500"}`}
-                      />
-                      <div className="min-w-0 flex-1 leading-relaxed">
-                        <strong className="font-bold mr-1.5">
-                          {isReview ? "확인 필요 사항:" : "고객 요청 / 특이사항:"}
-                        </strong>
-                        <span>{extractCoreReservationNote(r.note)}</span>
+                      <div className="flex items-start gap-2.5 min-w-0 flex-1 leading-relaxed">
+                        <AlertCircle
+                          className={`h-4 w-4 shrink-0 mt-0.5 ${isReview ? "text-amber-600 dark:text-amber-400" : "text-zinc-500"}`}
+                        />
+                        <div>
+                          <strong className="font-bold mr-1.5">
+                            {isReview ? "확인 필요 사항:" : "고객 요청 / 특이사항:"}
+                          </strong>
+                          <span>{extractCoreReservationNote(r.note)}</span>
+                        </div>
                       </div>
+                      {r.status !== "done" && r.status !== "failed" && (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedApprovalReservation(r)}
+                          className="shrink-0 text-[10px] font-bold text-amber-800 dark:text-amber-200 bg-amber-200/80 dark:bg-amber-900/80 px-2 py-1 rounded-lg hover:bg-amber-300/80 transition-colors cursor-pointer"
+                        >
+                          요약 분석보기 →
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>
@@ -594,6 +623,16 @@ export default function Reservations() {
         isOpen={!!selectedReminderReservation}
         onClose={() => setSelectedReminderReservation(null)}
         reservation={selectedReminderReservation}
+      />
+
+      {/* [7단계] 체크온 특이사항 분석 & 승인 파이프라인 모달 */}
+      <SpecialRequestApprovalModal
+        isOpen={!!selectedApprovalReservation}
+        onClose={() => setSelectedApprovalReservation(null)}
+        reservation={selectedApprovalReservation}
+        onApproveSuccess={(updated) => {
+          handleUpdateReservation(updated);
+        }}
       />
     </div>
   );

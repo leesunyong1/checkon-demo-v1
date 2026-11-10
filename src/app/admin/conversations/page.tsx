@@ -42,6 +42,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { fetchConversationsFromSupabase, subscribeRealtimeConversations } from "@/lib/supabase-db";
 import { ReminderModal } from "@/components/admin/ReminderModal";
+import { SpecialRequestApprovalModal } from "@/components/admin/SpecialRequestApprovalModal";
 
 function ConversationsContent() {
   const { user } = useAuth();
@@ -62,6 +63,8 @@ function ConversationsContent() {
   const [linkCopied, setLinkCopied] = useState(false);
   // [5단계] 노쇼 방지 알림톡 / 리마인더 모달
   const [selectedReminderReservation, setSelectedReminderReservation] = useState<Reservation | null>(null);
+  // [7단계] 체크온 특이사항 분석 & 승인 파이프라인 모달
+  const [selectedApprovalReservation, setSelectedApprovalReservation] = useState<Reservation | null>(null);
 
   useEffect(() => {
     if (filterParam) {
@@ -708,6 +711,21 @@ function ConversationsContent() {
                           <span>알림톡</span>
                         </button>
                       )}
+                      {/* [7단계] 특이사항 분석 & 스마트 승인 버튼 */}
+                      {activeCustom.status !== "done" && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const res = getReservationForConv(activeCustom);
+                            if (res) setSelectedApprovalReservation(res);
+                          }}
+                          className="inline-flex items-center gap-1 text-[0.6875rem] font-bold text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 px-2.5 py-1 rounded-lg hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors cursor-pointer"
+                          title="체크온 특이사항 분석 & 소요 시간/요금 스마트 승인"
+                        >
+                          <Sparkles className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                          <span>특이사항 승인</span>
+                        </button>
+                      )}
                       {activeCustom.status !== "done" && (
                         <button
                           type="button"
@@ -835,14 +853,25 @@ function ConversationsContent() {
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+                  <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto flex-wrap">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const res = getReservationForConv(activeCustom);
+                        if (res) setSelectedApprovalReservation(res);
+                      }}
+                      className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs shadow-xs transition-all cursor-pointer flex items-center gap-1.5 active:scale-95"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>⚡ 특이사항 요약 &amp; 스마트 승인</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => handleUpdateStatus(activeCustom.id, "done")}
-                      className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xs transition-all cursor-pointer flex items-center gap-1 active:scale-95"
+                      className="px-3 py-1.5 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-zinc-100 text-zinc-700 dark:text-zinc-300 font-semibold text-xs transition-all cursor-pointer flex items-center gap-1"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
-                      <span>확인 완료 처리</span>
+                      <span>확인 완료</span>
                     </button>
                   </div>
                 </div>
@@ -940,6 +969,18 @@ function ConversationsContent() {
         isOpen={!!selectedReminderReservation}
         onClose={() => setSelectedReminderReservation(null)}
         reservation={selectedReminderReservation}
+      />
+
+      {/* [7단계] 체크온 특이사항 분석 & 승인 파이프라인 모달 */}
+      <SpecialRequestApprovalModal
+        isOpen={!!selectedApprovalReservation}
+        onClose={() => setSelectedApprovalReservation(null)}
+        reservation={selectedApprovalReservation}
+        onApproveSuccess={() => {
+          // Sync conversations
+          const list = getCustomerConversations(shop.slug);
+          setCustomerConvs(list);
+        }}
       />
     </div>
   );

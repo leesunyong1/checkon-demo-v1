@@ -51,10 +51,8 @@ export function SpecialRequestApprovalModal({
   reservation,
   onApproveSuccess,
 }: SpecialRequestApprovalModalProps) {
-  if (!isOpen || !reservation) return null;
-
   const analysis: ParsedSpecialRequest = useMemo(() => {
-    return parseSpecialRequest(reservation);
+    return parseSpecialRequest(reservation || {});
   }, [reservation]);
 
   // Adjustments state
@@ -62,20 +60,21 @@ export function SpecialRequestApprovalModal({
     analysis.recommendedDurationMinutes || 60,
   );
   const [includeExtraPrice, setIncludeExtraPrice] = useState<boolean>(analysis.totalExtraPrice > 0);
-  const [waiveDeposit, setWaiveDeposit] = useState<boolean>(reservation.depositStatus === "waived");
+  const [waiveDeposit, setWaiveDeposit] = useState<boolean>(reservation?.depositStatus === "waived");
   const [approvalNote, setApprovalNote] = useState<string>("");
 
   // Alternative proposal state
   const [showAlternativePanel, setShowAlternativePanel] = useState(false);
   const [proposedTime, setProposedTime] = useState<string>(() => {
-    return addMinutesToTimeString(reservation.time || "14:00", 30);
+    return addMinutesToTimeString(reservation?.time || "14:00", 30);
   });
-  const [proposedDate, setProposedDate] = useState<string>(reservation.date || "9월 30일");
+  const [proposedDate, setProposedDate] = useState<string>(reservation?.date || "9월 30일");
   const [customProposalMsg, setCustomProposalMsg] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Sync state whenever reservation changes
   useEffect(() => {
+    if (!isOpen || !reservation) return;
     setSelectedDuration(analysis.recommendedDurationMinutes || 60);
     setIncludeExtraPrice(analysis.totalExtraPrice > 0);
     setWaiveDeposit(reservation.depositStatus === "waived");
@@ -87,16 +86,19 @@ export function SpecialRequestApprovalModal({
     setProposedTime(addMinutesToTimeString(reservation.time || "14:00", 30));
     setProposedDate(reservation.date || "9월 30일");
     setShowAlternativePanel(false);
-  }, [reservation, analysis]);
+  }, [isOpen, reservation, analysis]);
 
   // Calculate real-time end time based on selected duration
   const calculatedEndTime = useMemo(() => {
-    return addMinutesToTimeString(reservation.time || "14:00", selectedDuration);
-  }, [reservation.time, selectedDuration]);
+    return addMinutesToTimeString(reservation?.time || "14:00", selectedDuration);
+  }, [reservation?.time, selectedDuration]);
 
   // Calculate final total price
   const extraPriceAmount = includeExtraPrice ? analysis.totalExtraPrice : 0;
-  const finalPrice = reservation.price + extraPriceAmount;
+  const finalPrice = (reservation?.price || 0) + extraPriceAmount;
+
+  // Render check AFTER all hooks have executed
+  if (!isOpen || !reservation) return null;
 
   // Handle Action 1: Approve with recommended (or custom) extended duration
   const handleApproveWithExtension = () => {

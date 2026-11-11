@@ -59,3 +59,4 @@ export default async function LookupPage({
     </Suspense>
   );
 }
+

@@ -51,12 +51,13 @@ function ConversationsContent() {
   const searchParams = useSearchParams();
   const filterParam = searchParams.get("filter") as
     "all" | "owner-review" | "ai-coordinating" | "done" | null;
+  const idParam = searchParams.get("id");
 
   const [statusFilter, setStatusFilter] = useState<
     "all" | "owner-review" | "ai-coordinating" | "done"
   >(filterParam || "all");
   const [customerConvs, setCustomerConvs] = useState<CustomerConversation[]>([]);
-  const [activeId, setActiveId] = useState<string>("");
+  const [activeId, setActiveId] = useState<string>(idParam || "");
   const [searchQuery, setSearchQuery] = useState("");
   const [showDemoPreview, setShowDemoPreview] = useState(false);
   const [replyText, setReplyText] = useState("");
@@ -72,13 +73,19 @@ function ConversationsContent() {
     }
   }, [filterParam]);
 
+  useEffect(() => {
+    if (idParam) {
+      setActiveId(idParam);
+    }
+  }, [idParam]);
+
   // Sync real customer conversations: 로컬스토리지 우선 로딩 + Supabase DB & Realtime 실시간 동기화
   useEffect(() => {
     const sync = () => {
       const list = getCustomerConversations(shop.slug);
       setCustomerConvs(list);
       if (list.length > 0) {
-        setActiveId((prev) => prev || list[0].id);
+        setActiveId((prev) => idParam || prev || list[0].id);
       }
     };
 

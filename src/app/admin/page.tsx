@@ -51,46 +51,6 @@ import {
 } from "@/lib/demo-data";
 import { AnalyticsDashboard } from "@/components/admin/AnalyticsDashboard";
 
-// Demo inquiries matching reference table
-const recentInquiries = [
-  {
-    id: "inq-1",
-    customer: "김민지",
-    preview: "내일 예약하고 싶어요",
-    time: "10:24",
-    status: "완료",
-    statusType: "done",
-    avatar: "김",
-  },
-  {
-    id: "inq-2",
-    customer: "허수진",
-    preview: "젤네일 + 제거 가능한가요?",
-    time: "10:18",
-    status: "조율중",
-    statusType: "coordinating",
-    avatar: "허",
-  },
-  {
-    id: "inq-3",
-    customer: "박서연",
-    preview: "5시에 예약 가능한가요?",
-    time: "10:12",
-    status: "확인필요",
-    statusType: "review",
-    avatar: "박",
-  },
-  {
-    id: "inq-4",
-    customer: "정하은",
-    preview: "첫 방문 할인 되나요?",
-    time: "10:05",
-    status: "대기중",
-    statusType: "idle",
-    avatar: "정",
-  },
-];
-
 // 3단계 시간대별 감성 멘트 생성 함수
 function getDynamicGreeting(shopName: string, isRegistered: boolean) {
   const hour = new Date().getHours();
@@ -159,6 +119,82 @@ export default function Overview() {
   const monthRevenueTotal = useMemo(() => {
     return allReservationsForAnalytics.reduce((acc: number, r: Reservation) => acc + (r.price || 50000), 0);
   }, [allReservationsForAnalytics]);
+
+  // [최근 문의 실시간 연동] 실제 고객 대화(customerConvs)가 있으면 우선 연동, 없으면 데모 대화(conversations)와 완전 연동
+  const displayInquiries = useMemo(() => {
+    const hasRealConvs = isRegistered && customerConvs.length > 0;
+    if (hasRealConvs) {
+      return customerConvs.map((c) => {
+        const isDone = c.status === "done" || c.status === "confirmed";
+        const isReview = c.status === "owner-review";
+        const isCoordinating = c.status === "ai-coordinating";
+        const isCoordinated = c.status === "coordinated";
+
+        let statusLabel = c.statusLabel || "조율중";
+        let statusType: "done" | "review" | "coordinating" | "idle" = "coordinating";
+
+        if (isDone) {
+          statusLabel = c.status === "confirmed" ? "예약확정" : "완료";
+          statusType = "done";
+        } else if (isReview) {
+          statusLabel = "확인필요";
+          statusType = "review";
+        } else if (isCoordinated) {
+          statusLabel = "조율완료";
+          statusType = "done";
+        } else if (isCoordinating) {
+          statusLabel = "체크온 조율중";
+          statusType = "coordinating";
+        }
+
+        return {
+          id: c.id,
+          customer: c.customer || "고객",
+          preview:
+            c.lastMessage ||
+            (c.summary?.menuName
+              ? `${c.summary.menuName} 상담 진행 중`
+              : "고객 문의 대화 진행 중"),
+          time: c.timestamp || "방금",
+          status: statusLabel,
+          statusType,
+          avatar: (c.customer || "고").slice(0, 1),
+          href: `/admin/conversations?id=${c.id}`,
+        };
+      });
+    }
+
+    // 데모 모드: conversations (c1 이○○, c2 최○○, c3 정○○, c4 서○○) 완전 연동
+    return conversations.map((c) => {
+      let statusLabel = "조율중";
+      let statusType: "done" | "review" | "coordinating" | "idle" = "coordinating";
+
+      if (c.status === "owner-review") {
+        statusLabel = "확인필요";
+        statusType = "review";
+      } else if (c.status === "done" || c.status === "coordinated") {
+        statusLabel = c.status === "done" ? "완료" : "조율완료";
+        statusType = "done";
+      } else if (c.status === "failed") {
+        statusLabel = "마감안내";
+        statusType = "idle";
+      } else {
+        statusLabel = "체크온 조율중";
+        statusType = "coordinating";
+      }
+
+      return {
+        id: c.id,
+        customer: c.customer,
+        preview: c.preview,
+        time: c.updatedAt,
+        status: statusLabel,
+        statusType,
+        avatar: c.customer.slice(0, 1),
+        href: `/admin/conversations?id=${c.id}`,
+      };
+    });
+  }, [isRegistered, customerConvs]);
 
   // Sync today's reservations & customer conversations
   useEffect(() => {
@@ -636,8 +672,8 @@ export default function Overview() {
           </div>
         </div>
 
-        {/* Reservations Schedule List - Intuitive Timeline Card UI */}
-        <div className="space-y-3">
+        {/* Reservations Schedule List - Intuitive Timeline Card UI with Scrollbar */}
+        <div className="space-y-3 max-h-[520px] sm:max-h-[580px] overflow-y-auto pr-1.5 custom-scrollbar">
           {filteredSchedule.map((r) => {
             const isReview = r.status === "owner-review";
             const isCoordinating = r.status === "ai-coordinating";
@@ -865,22 +901,27 @@ export default function Overview() {
 
       {/* 2. Secondary Grid: Left Recent Inquiries vs Right Needs Attention Card */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Recent Inquiries (최근 문의 Table) */}
-        <div className="rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] p-5 sm:p-6 shadow-2xs lg:col-span-7">
-          <div className="flex items-center justify-between border-b border-[#E5E7EB] dark:border-zinc-800 pb-4">
-            <h2 className="text-base sm:text-lg font-bold text-[#111111] dark:text-white">
-              최근 문의
-            </h2>
+        {/* Recent Inquiries (최근 문의 Table) with Scrollbar */}
+        <div className="rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] p-5 sm:p-6 shadow-2xs lg:col-span-7 flex flex-col">
+          <div className="flex items-center justify-between border-b border-[#E5E7EB] dark:border-zinc-800 pb-4 shrink-0">
+            <div className="flex items-center gap-2">
+              <h2 className="text-base sm:text-lg font-bold text-[#111111] dark:text-white">
+                최근 문의
+              </h2>
+              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">
+                {displayInquiries.length}건
+              </span>
+            </div>
             <Link
               href="/admin/conversations"
-              className="text-xs font-medium text-[#6B7280] dark:text-zinc-400 hover:text-[#111111] dark:hover:text-white flex items-center gap-1 transition-colors"
+              className="text-xs font-semibold text-[#10B981] hover:text-emerald-700 dark:hover:text-emerald-400 flex items-center gap-1 transition-colors px-2 py-1 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
             >
-              전체 보기 <ArrowRight className="h-3.5 w-3.5" />
+              전체 대화창 <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
 
-          <div className="mt-1">
-            {isRegistered && todayList.length === 0 ? (
+          <div className="mt-2 flex-1">
+            {isRegistered && customerConvs.length === 0 ? (
               <div className="py-12 text-center text-xs text-zinc-500">
                 <MessageSquare className="h-7 w-7 mx-auto mb-2 text-zinc-300 dark:text-zinc-600" />
                 <p className="font-semibold text-zinc-700 dark:text-zinc-300">
@@ -892,65 +933,45 @@ export default function Overview() {
                 </p>
               </div>
             ) : (
-              <div className="divide-y divide-[#F3F4F6] dark:divide-zinc-800">
-                {(isRegistered
-                  ? todayList.map((r) => ({
-                      id: r.id,
-                      customer: r.customer,
-                      preview: `${r.menu} 예약 신청 (${r.time})`,
-                      time: r.time,
-                      status:
-                        r.status === "done"
-                          ? "완료"
-                          : r.status === "owner-review"
-                            ? "확인필요"
-                            : "조율중",
-                      statusType:
-                        r.status === "done"
-                          ? "done"
-                          : r.status === "owner-review"
-                            ? "review"
-                            : "coordinating",
-                      avatar: r.customer.slice(0, 1),
-                    }))
-                  : recentInquiries
-                ).map((inq) => (
-                  <div
+              <div className="max-h-[380px] sm:max-h-[420px] overflow-y-auto pr-1 divide-y divide-[#F3F4F6] dark:divide-zinc-800 custom-scrollbar">
+                {displayInquiries.map((inq) => (
+                  <Link
                     key={inq.id}
-                    className="flex items-center justify-between py-3.5 hover:bg-zinc-50/60 dark:hover:bg-zinc-800/40 rounded-xl px-2 transition-colors"
+                    href={inq.href}
+                    className="flex items-center justify-between py-3.5 px-2 hover:bg-zinc-50/80 dark:hover:bg-zinc-800/50 rounded-xl transition-all group cursor-pointer"
                   >
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#111111] dark:bg-white text-xs font-bold text-white dark:text-zinc-900 shadow-2xs">
+                    <div className="flex items-center gap-3 min-w-0 pr-3">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#111111] dark:bg-white text-xs font-bold text-white dark:text-zinc-900 shadow-2xs group-hover:scale-105 transition-transform">
                         {inq.avatar}
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <p className="text-sm font-semibold text-[#111111] dark:text-zinc-100">
+                          <p className="text-sm font-semibold text-[#111111] dark:text-zinc-100 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
                             {inq.customer}
                           </p>
                           <span className="text-[11px] text-[#9CA3AF] dark:text-zinc-500 tabular-nums">
                             {inq.time}
                           </span>
                         </div>
-                        <p className="text-xs text-[#6B7280] dark:text-zinc-400 truncate max-w-[200px] sm:max-w-xs">
+                        <p className="text-xs text-[#6B7280] dark:text-zinc-400 truncate max-w-[200px] sm:max-w-xs md:max-w-md">
                           {inq.preview}
                         </p>
                       </div>
                     </div>
 
-                    <div>
+                    <div className="shrink-0 flex items-center gap-2">
                       {inq.statusType === "done" && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 px-2.5 py-0.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
                           {inq.status}
                         </span>
                       )}
                       {inq.statusType === "coordinating" && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 dark:bg-blue-950/40 px-2.5 py-0.5 text-xs font-medium text-blue-700 dark:text-blue-400">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 px-2.5 py-0.5 text-xs font-bold text-blue-700 dark:text-blue-400">
                           {inq.status}
                         </span>
                       )}
                       {inq.statusType === "review" && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-950/40 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 px-2.5 py-0.5 text-xs font-bold text-amber-800 dark:text-amber-300 animate-pulse">
                           {inq.status}
                         </span>
                       )}
@@ -959,8 +980,9 @@ export default function Overview() {
                           {inq.status}
                         </span>
                       )}
+                      <ChevronRight className="h-4 w-4 text-zinc-400 group-hover:text-foreground group-hover:translate-x-0.5 transition-all" />
                     </div>
-                  </div>
+                  </Link>
                 ))}
               </div>
             )}

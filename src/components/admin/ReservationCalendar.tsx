@@ -20,11 +20,16 @@ import {
   Flame,
   FileText,
   Bell,
+  Phone,
+  Plus,
+  ListOrdered,
 } from "lucide-react";
 import { toast } from "sonner";
 import { StatusPill } from "@/components/StatusPill";
 import { ReminderModal } from "@/components/admin/ReminderModal";
 import { SpecialRequestApprovalModal } from "@/components/admin/SpecialRequestApprovalModal";
+import { DailyTimetableGrid } from "@/components/admin/DailyTimetableGrid";
+import { ManualBookingModal } from "@/components/admin/ManualBookingModal";
 import {
   formatPrice,
   statusLabel,
@@ -84,6 +89,20 @@ export function ReservationCalendar({
   // [7단계] 체크온 특이사항 분석 & 승인 파이프라인 대상 예약
   const [selectedApprovalReservation, setSelectedApprovalReservation] =
     useState<Reservation | null>(null);
+
+  // [신규] 캘린더 뷰 모드 토글: "calendar" (월간 캘린더) vs "timetable" (일일 세로 시간표)
+  const [viewMode, setViewMode] = useState<"calendar" | "timetable">("calendar");
+
+  // [신규] 전화/방문 수기 예약 모달 상태
+  const [isManualBookingOpen, setIsManualBookingOpen] = useState(false);
+  const [manualBookingTime, setManualBookingTime] = useState("14:00");
+  const [manualBookingDate, setManualBookingDate] = useState("2026-09-30");
+
+  const handleOpenManualBooking = (targetTime = "14:00") => {
+    setManualBookingTime(targetTime);
+    setManualBookingDate(selectedDate);
+    setIsManualBookingOpen(true);
+  };
 
   // [4단계] 원장님 커스텀 차단 스케줄 상태 및 실시간 동기화
   const [blockedSlots, setBlockedSlots] = useState<BlockedSlot[]>([]);
@@ -403,40 +422,62 @@ export function ReservationCalendar({
           </div>
         </div>
 
-        {/* Month Summary Chips & Weekend Guide */}
+        {/* View Mode Switcher & Quick Actions */}
         <div className="flex flex-wrap items-center gap-2">
-          {/* Weekend & Holiday Legend */}
-          <div className="hidden sm:flex items-center gap-2 mr-1 px-2.5 py-1 rounded-full bg-zinc-100/70 dark:bg-zinc-800/50 text-[0.6875rem] text-zinc-500 dark:text-zinc-400">
-            <span className="flex items-center gap-1">
-              <span className="h-2 w-2 rounded-full bg-blue-500" />
-              토요일
-            </span>
-            <span className="flex items-center gap-1">
-              <span className="h-2 w-2 rounded-full bg-rose-500" />
-              일·공휴일
-            </span>
+          {/* View Mode Toggle: Calendar vs Timetable */}
+          <div className="inline-flex rounded-xl bg-zinc-100 dark:bg-zinc-800 p-0.5 border border-zinc-200 dark:border-zinc-700 text-xs font-semibold">
+            <button
+              type="button"
+              onClick={() => setViewMode("calendar")}
+              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
+                viewMode === "calendar"
+                  ? "bg-white dark:bg-zinc-900 text-foreground font-bold shadow-2xs"
+                  : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+              }`}
+            >
+              <CalendarIcon className="h-3.5 w-3.5" />
+              <span>월간 달력</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("timetable")}
+              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
+                viewMode === "timetable"
+                  ? "bg-white dark:bg-zinc-900 text-foreground font-bold shadow-2xs"
+                  : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+              }`}
+            >
+              <Clock className="h-3.5 w-3.5 text-emerald-600" />
+              <span>일일 타임테이블 (시간표)</span>
+            </button>
           </div>
 
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border/80 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/60 px-3 py-1 text-xs font-medium text-body">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
-            완료 <strong className="font-bold text-foreground">{currentMonthStats.done}</strong>
-          </span>
-          {currentMonthStats.ownerReview > 0 && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 px-3 py-1 text-xs font-medium text-amber-800 dark:text-amber-300 animate-pulse">
-              <span className="h-2 w-2 rounded-full bg-amber-500" />
-              확인 필요 <strong className="font-bold">{currentMonthStats.ownerReview}</strong>
-            </span>
-          )}
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border/80 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/60 px-3 py-1 text-xs font-medium text-body">
-            <span className="h-2 w-2 rounded-full bg-blue-500" />
-            조율 중{" "}
-            <strong className="font-bold text-foreground">{currentMonthStats.coordinating}</strong>
-          </span>
+          {/* Quick Manual Booking Button */}
+          <button
+            type="button"
+            onClick={() => handleOpenManualBooking("14:00")}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-1.5 text-xs font-bold transition-all shadow-xs cursor-pointer"
+          >
+            <Phone className="h-3.5 w-3.5" />
+            <span>+ 전화/방문 수기 등록</span>
+          </button>
         </div>
       </div>
 
-      {/* 2. Main Calendar Grid & Day Details Split View */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      {viewMode === "timetable" ? (
+        /* [신규] 원장님 당일 세로형 타임테이블 뷰 */
+        <DailyTimetableGrid
+          date={selectedDate}
+          onDateChange={setSelectedDate}
+          reservations={reservations}
+          blockedSlots={blockedSlots}
+          onOpenManualBooking={handleOpenManualBooking}
+          onOpenReminderModal={(r) => setSelectedReminderReservation(r)}
+          onOpenApprovalModal={(r) => setSelectedApprovalReservation(r)}
+        />
+      ) : (
+        /* 기존 2. Main Calendar Grid & Day Details Split View */
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Full Interactive Calendar Grid (8 cols on lg) */}
         <div className="lg:col-span-8 rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-[#121215] shadow-2xs">
           {/* Weekday Row: Distinct styling for Sunday(Red) and Saturday(Blue) */}
@@ -1279,6 +1320,7 @@ export function ReservationCalendar({
           </div>
         </div>
       </div>
+    )}
 
       {/* [5단계] 노쇼 방지 알림톡 / 문자 리마인더 모달 */}
       <ReminderModal
@@ -1294,6 +1336,17 @@ export function ReservationCalendar({
         reservation={selectedApprovalReservation}
         onApproveSuccess={(updated) => {
           onUpdateReservation?.(updated);
+        }}
+      />
+
+      {/* [신규] 전화 / 워크인 손님 원클릭 수기 예약 등록 모달 */}
+      <ManualBookingModal
+        isOpen={isManualBookingOpen}
+        onClose={() => setIsManualBookingOpen(false)}
+        defaultDate={manualBookingDate}
+        defaultTime={manualBookingTime}
+        onSaveSuccess={(newRes) => {
+          onUpdateReservation?.(newRes);
         }}
       />
     </div>

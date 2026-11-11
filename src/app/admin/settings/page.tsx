@@ -25,9 +25,30 @@ import {
   ChevronUp,
   CalendarX,
   AlertCircle,
+  Plus,
+  Edit3,
+  Trash2,
+  Eye,
+  EyeOff,
+  Flame,
+  RotateCcw,
+  Tag,
+  Scissors,
 } from "lucide-react";
-import { useShopProfile, sanitizeShopSlug, getShopBookingUrl } from "@/lib/shop-store";
+import {
+  useShopProfile,
+  sanitizeShopSlug,
+  getShopBookingUrl,
+  type ShopMenuItem,
+  addShopMenuItem,
+  updateShopMenuItem,
+  deleteShopMenuItem,
+  toggleMenuItemSoldOut,
+  toggleMenuItemHidden,
+  resetShopMenuItemsToDefault,
+} from "@/lib/shop-store";
 import { useAuth } from "@/lib/auth-store";
+import { MenuItemEditModal } from "@/components/admin/MenuItemEditModal";
 
 interface DepositSettings {
   enabled: boolean;
@@ -146,6 +167,73 @@ export default function Settings() {
 
   // 6. 휴무일 다중 선택 (월~일 중복 체크 가능, 1인 샵 유동적 휴무 지원)
   const [closedDays, setClosedDays] = useState<string[]>(shop.closedDays || ["일"]);
+
+  // 7. [9단계] 시술 메뉴 관리 state & 핸들러
+  const [isMenuModalOpen, setIsMenuModalOpen] = useState(false);
+  const [editingMenuItem, setEditingMenuItem] = useState<ShopMenuItem | null>(null);
+  const [menuFilterCategory, setMenuFilterCategory] = useState<string>("전체");
+  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+
+  const menuList: ShopMenuItem[] = shop.menuItems && shop.menuItems.length > 0 ? shop.menuItems : [];
+  const existingCategories = Array.from(
+    new Set(menuList.map((m) => m.category || "기본 시술")),
+  ).filter(Boolean);
+
+  const filteredMenuItems =
+    menuFilterCategory === "전체"
+      ? menuList
+      : menuList.filter((m) => (m.category || "기본 시술") === menuFilterCategory);
+
+  const handleOpenAddMenu = () => {
+    setEditingMenuItem(null);
+    setIsMenuModalOpen(true);
+  };
+
+  const handleOpenEditMenu = (item: ShopMenuItem) => {
+    setEditingMenuItem(item);
+    setIsMenuModalOpen(true);
+  };
+
+  const handleSaveMenuItem = (item: Omit<ShopMenuItem, "id"> | ShopMenuItem) => {
+    if ("id" in item && item.id) {
+      updateShopMenuItem(item.id, item, user?.uid);
+      toast.success(`'${item.name}' 시술 정보가 수정되었습니다.`);
+    } else {
+      addShopMenuItem(item, user?.uid);
+      toast.success(`'${item.name}' 신규 시술이 등록되었습니다!`);
+    }
+  };
+
+  const handleDeleteMenu = (id: string, name: string) => {
+    deleteShopMenuItem(id, user?.uid);
+    setDeleteConfirmId(null);
+    toast.success(`'${name}' 시술이 삭제되었습니다.`);
+  };
+
+  const handleToggleSoldOut = (id: string, name: string) => {
+    const next = toggleMenuItemSoldOut(id, user?.uid);
+    toast.success(
+      next
+        ? `'${name}' 시술이 [품절 (예약 불가)] 처리되었습니다.`
+        : `'${name}' 시술이 판매 재개되었습니다.`,
+    );
+  };
+
+  const handleToggleHidden = (id: string, name: string) => {
+    const next = toggleMenuItemHidden(id, user?.uid);
+    toast.success(
+      next
+        ? `'${name}' 시술이 고객 예약창에서 [숨김] 처리되었습니다.`
+        : `'${name}' 시술이 고객 예약창에 다시 노출됩니다.`,
+    );
+  };
+
+  const handleResetMenus = () => {
+    if (confirm("정말 기본 추천 메뉴 목록으로 초기화하시겠습니까?")) {
+      resetShopMenuItemsToDefault(user?.uid);
+      toast.success("기본 메뉴 목록으로 복원되었습니다.");
+    }
+  };
 
   // 이달의 스페셜 이벤트 설정
   const [hasEvent, setHasEvent] = useState(true);
@@ -880,37 +968,265 @@ export default function Settings() {
         </div>
       </div>
 
-      {/* Menu Management Section */}
-      <div className="rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 sm:p-7 shadow-2xs">
-        <div className="flex items-center justify-between border-b border-[#E5E7EB] dark:border-zinc-800 pb-3">
-          <h2 className="text-base font-bold text-[#111111] dark:text-zinc-100">
-            메뉴 및 시술 항목
-          </h2>
-          <Button
-            variant="plain"
-            className="h-8 rounded-full border border-[#E5E7EB] dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3.5 text-xs font-medium text-[#111111] dark:text-zinc-200 transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] hover:bg-zinc-100 dark:hover:bg-zinc-700 hover:border-zinc-400 dark:hover:border-zinc-500 hover:text-[#111111] dark:hover:text-white"
-          >
-            + 메뉴 추가
-          </Button>
+      {/* [9단계] 원장님 시술 메뉴·가격·소요시간(분) 실시간 관리 에디터 */}
+      <div className="rounded-2xl border border-[#E5E7EB] dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 sm:p-7 shadow-2xs space-y-5">
+        {/* Header & Main Actions */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#E5E7EB] dark:border-zinc-800 pb-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                <Scissors className="h-4 w-4" />
+              </div>
+              <h2 className="text-base font-bold text-[#111111] dark:text-zinc-100">
+                시술 메뉴·가격·소요시간 관리
+              </h2>
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-0.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/60">
+                총 {menuList.length}개 메뉴
+              </span>
+            </div>
+            <p className="text-xs text-[#6B7280] dark:text-zinc-400">
+              신메뉴 추가, 시술 시간(분) 및 가격 변경, 품절/숨김을 관리합니다. 수정 즉시 고객 예약창 및 체크온 슬롯 계산 엔진에 0초 실시간 반영됩니다.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleResetMenus}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-700 px-3 py-2 text-xs font-semibold text-zinc-600 dark:text-zinc-300 transition-colors shadow-2xs cursor-pointer"
+              title="업종별 기본 추천 메뉴 목록으로 복원"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">추천 기본 메뉴로 복원</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleOpenAddMenu}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 text-xs font-bold transition-all shadow-xs cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>새 시술 메뉴 추가</span>
+            </button>
+          </div>
         </div>
 
-        <ul className="divide-y divide-[#F3F4F6] dark:divide-zinc-800 mt-1">
-          {menuItems.map((m) => (
-            <li key={m.name} className="flex items-center justify-between py-3.5">
-              <span className="text-sm font-semibold text-[#111111] dark:text-zinc-100">
-                {m.name}
-              </span>
-              <div className="text-right">
-                <p className="text-sm font-bold tabular-nums text-[#111111] dark:text-zinc-100">
-                  {formatPrice(m.price)}
-                </p>
-                <p className="text-xs text-[#6B7280] dark:text-zinc-400 tabular-nums">
-                  {m.minutes}분 소요
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
+        {/* Quick Summary Pill Bar */}
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-semibold">
+            정상 판매:{" "}
+            <strong className="text-emerald-600 dark:text-emerald-400">
+              {menuList.filter((m) => !m.isSoldOut && !m.isHidden).length}개
+            </strong>
+          </span>
+          <span className="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 font-semibold border border-rose-200/50 dark:border-rose-900/40">
+            품절(예약불가): <strong>{menuList.filter((m) => m.isSoldOut).length}개</strong>
+          </span>
+          <span className="px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800/80 text-zinc-500 font-semibold">
+            숨김 보관: <strong>{menuList.filter((m) => m.isHidden).length}개</strong>
+          </span>
+          <span className="px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 font-semibold border border-amber-200/50 dark:border-amber-900/40">
+            대표/인기: <strong>{menuList.filter((m) => m.isPopular).length}개</strong>
+          </span>
+        </div>
+
+        {/* Category Filter Tabs */}
+        {existingCategories.length > 0 && (
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+            {["전체", ...existingCategories].map((cat) => {
+              const count =
+                cat === "전체"
+                  ? menuList.length
+                  : menuList.filter((m) => (m.category || "기본 시술") === cat).length;
+              const isActive = menuFilterCategory === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setMenuFilterCategory(cat)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer border ${
+                    isActive
+                      ? "bg-[#111111] dark:bg-emerald-500 text-white dark:text-zinc-950 border-[#111111] dark:border-emerald-500 shadow-2xs font-bold"
+                      : "bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-700 hover:border-zinc-400"
+                  }`}
+                >
+                  {cat} ({count})
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Menu Cards List */}
+        {filteredMenuItems.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-zinc-200 dark:border-zinc-800 p-8 text-center space-y-3 bg-zinc-50/50 dark:bg-zinc-900/40">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-zinc-200 dark:bg-zinc-800 text-zinc-500 mx-auto">
+              <Scissors className="h-5 w-5" />
+            </div>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              선택한 카테고리에 등록된 메뉴가 없습니다.
+            </p>
+            <button
+              type="button"
+              onClick={handleOpenAddMenu}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 text-white px-4 py-2 text-xs font-bold shadow-xs cursor-pointer hover:bg-emerald-500"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>새 시술 메뉴 추가하기</span>
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            {filteredMenuItems.map((item) => {
+              const isDeleteMode = deleteConfirmId === item.id;
+              return (
+                <div
+                  key={item.id}
+                  className={`rounded-2xl border p-4 sm:p-5 flex flex-col justify-between gap-3.5 transition-all duration-200 ${
+                    item.isSoldOut
+                      ? "border-rose-200 dark:border-rose-900/50 bg-rose-50/30 dark:bg-rose-950/20"
+                      : item.isHidden
+                        ? "border-zinc-300 dark:border-zinc-800 bg-zinc-100/60 dark:bg-zinc-800/40 opacity-75"
+                        : "border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-emerald-500/50 shadow-2xs"
+                  }`}
+                >
+                  {/* Top Item Info */}
+                  <div className="space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[0.6875rem] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-md border border-emerald-200/60 dark:border-emerald-800/60">
+                          {item.category || "기본 시술"}
+                        </span>
+                        {item.isPopular && (
+                          <span className="inline-flex items-center gap-0.5 text-[0.6875rem] font-bold text-amber-800 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/60 px-2 py-0.5 rounded-md border border-amber-300/60 dark:border-amber-800/60">
+                            <Flame className="h-3 w-3 text-amber-600" />
+                            인기/대표
+                          </span>
+                        )}
+                        {item.isSoldOut && (
+                          <span className="inline-flex items-center gap-0.5 text-[0.6875rem] font-bold text-rose-700 dark:text-rose-300 bg-rose-100 dark:bg-rose-950/60 px-2 py-0.5 rounded-md border border-rose-300/60">
+                            <AlertCircle className="h-3 w-3 text-rose-600" />
+                            품절 (예약 불가)
+                          </span>
+                        )}
+                        {item.isHidden && (
+                          <span className="inline-flex items-center gap-0.5 text-[0.6875rem] font-bold text-zinc-600 dark:text-zinc-400 bg-zinc-200/80 dark:bg-zinc-800 px-2 py-0.5 rounded-md">
+                            <EyeOff className="h-3 w-3" />
+                            고객 숨김
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Right quick price & duration badge */}
+                      <div className="text-right shrink-0">
+                        <p className="text-base font-extrabold text-[#111111] dark:text-white tabular-nums">
+                          {formatPrice(item.price)}
+                        </p>
+                        <p className="text-xs font-semibold text-blue-600 dark:text-blue-400 flex items-center justify-end gap-1">
+                          <Clock className="h-3 w-3" />
+                          <span>{item.durationMinutes}분 소요</span>
+                        </p>
+                      </div>
+                    </div>
+
+                    <h3 className="text-sm font-bold text-[#111111] dark:text-white">
+                      {item.name}
+                    </h3>
+
+                    {item.description && (
+                      <p className="text-xs text-[#6B7280] dark:text-zinc-400 leading-relaxed line-clamp-2">
+                        {item.description}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Bottom Action Buttons */}
+                  <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2">
+                    {/* State Toggles (Sold Out, Hidden) */}
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleSoldOut(item.id, item.name)}
+                        className={`px-2.5 py-1 rounded-lg text-[0.6875rem] font-bold transition-colors cursor-pointer border ${
+                          item.isSoldOut
+                            ? "bg-rose-600 text-white border-rose-600 shadow-2xs"
+                            : "bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-700 hover:border-rose-400"
+                        }`}
+                        title={item.isSoldOut ? "클릭 시 판매 재개" : "클릭 시 품절 처리"}
+                      >
+                        {item.isSoldOut ? "품절 해제 (판매)" : "품절 토글"}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleToggleHidden(item.id, item.name)}
+                        className={`px-2.5 py-1 rounded-lg text-[0.6875rem] font-bold transition-colors cursor-pointer border ${
+                          item.isHidden
+                            ? "bg-zinc-700 text-white border-zinc-700 shadow-2xs"
+                            : "bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-700 hover:border-zinc-400"
+                        }`}
+                        title={item.isHidden ? "클릭 시 고객 예약창 노출" : "클릭 시 고객 예약창에서 숨김"}
+                      >
+                        {item.isHidden ? "노출로 복구" : "숨김"}
+                      </button>
+                    </div>
+
+                    {/* Edit & Delete Controls */}
+                    <div className="flex items-center gap-1.5 ml-auto">
+                      {isDeleteMode ? (
+                        <div className="flex items-center gap-1 animate-in fade-in duration-150">
+                          <span className="text-[0.6875rem] font-bold text-rose-600 mr-1">
+                            삭제할까요?
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteMenu(item.id, item.name)}
+                            className="px-2 py-1 rounded-md bg-rose-600 text-white text-[0.6875rem] font-bold hover:bg-rose-500 shadow-2xs cursor-pointer"
+                          >
+                            확인
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteConfirmId(null)}
+                            className="px-2 py-1 rounded-md bg-zinc-200 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-[0.6875rem] font-semibold cursor-pointer"
+                          >
+                            취소
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEditMenu(item)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:border-emerald-500 hover:text-emerald-600 text-xs font-semibold transition-colors cursor-pointer"
+                          >
+                            <Edit3 className="h-3 w-3" />
+                            <span>수정</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteConfirmId(item.id)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-400 hover:border-rose-400 hover:text-rose-600 text-xs font-semibold transition-colors cursor-pointer"
+                            title="시술 메뉴 삭제"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Real-time Calculation Tip */}
+        <div className="rounded-xl bg-blue-50/60 dark:bg-blue-950/20 p-3 border border-blue-200/60 dark:border-blue-900/40 text-xs text-blue-900 dark:text-blue-300 flex items-start gap-2">
+          <Sparkles className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
+          <p className="leading-relaxed">
+            <strong>0초 실시간 슬롯 연동:</strong> 시술 시간(분)을 변경하면 고객 예약 화면의 슬롯 계산 엔진이 즉시 해당 시간에 맞추어 연속 슬롯(30분/60분/90분/120분) 배정을 자동 재계산합니다.
+          </p>
+        </div>
       </div>
 
       {/* Monthly Event & Promotion Section */}
@@ -986,6 +1302,18 @@ export default function Settings() {
           {saved ? "설정이 저장되었습니다 ✓" : "설정 저장하기"}
         </Button>
       </div>
+
+      {/* [9단계] 시술 메뉴 추가 / 수정 모달 */}
+      <MenuItemEditModal
+        isOpen={isMenuModalOpen}
+        onClose={() => {
+          setIsMenuModalOpen(false);
+          setEditingMenuItem(null);
+        }}
+        onSave={handleSaveMenuItem}
+        initialItem={editingMenuItem}
+        existingCategories={existingCategories}
+      />
     </div>
   );
 }

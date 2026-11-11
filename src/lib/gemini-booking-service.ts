@@ -50,6 +50,8 @@ export interface SendChatInput {
       durationMinutes: number;
       description?: string;
       category?: string;
+      isSoldOut?: boolean;
+      isHidden?: boolean;
     }>;
   };
 }
@@ -78,9 +80,10 @@ export function buildSystemPrompt(shopInfo?: SendChatInput["shopInfo"]): string 
   );
 
   const menuListStr = menuList
+    .filter((m) => !(m as any).isHidden)
     .map(
       (m) =>
-        `- ${m.name}: ${m.price.toLocaleString()}원 (예상 소요 ${m.durationMinutes}분)${m.description ? ` / ${m.description}` : ""}`,
+        `- ${m.name}: ${m.price.toLocaleString()}원 (예상 소요 ${m.durationMinutes}분)${(m as any).isSoldOut ? " [현재 품절/예약 마감]" : ""}${m.description ? ` / ${m.description}` : ""}`,
     )
     .join("\n");
 

@@ -30,6 +30,9 @@ export interface ShopMenuItem {
   durationMinutes: number;
   description: string;
   category?: string; // 카테고리 (예: 페이스 케어, 바디 관리, 왁싱, 손 젤, 발 패디 등)
+  isSoldOut?: boolean; // [9단계] 품절 여부 (고객 화면에서 '품절' 뱃지 표시 및 예약 선택 불가)
+  isHidden?: boolean; // [9단계] 숨김 여부 (고객 화면 목록에서 노출 제외)
+  isPopular?: boolean; // [9단계] 인기/대표 시술 뱃지 (고객 화면 상단 강조)
 }
 
 export interface DepositSettings {
@@ -835,6 +838,93 @@ export function setStoredShopProfile(updates: Partial<ShopProfile>, userUid?: st
     console.error("Failed to save shop profile", e);
     return { ...DEFAULT_SHOP_PROFILE, ...updates };
   }
+}
+
+/**
+ * [9단계 핵심] 원장님 시술 메뉴 추가
+ */
+export function addShopMenuItem(
+  item: Omit<ShopMenuItem, "id">,
+  userUid?: string,
+): ShopMenuItem {
+  const current = getStoredShopProfile(userUid);
+  const newItem: ShopMenuItem = {
+    ...item,
+    id: `menu-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+  };
+  const updatedList = [...(current.menuItems || []), newItem];
+  setStoredShopProfile({ menuItems: updatedList }, userUid);
+  return newItem;
+}
+
+/**
+ * [9단계 핵심] 원장님 시술 메뉴 수정 (이름, 가격, 소요시간(분), 설명, 카테고리, 품절, 숨김)
+ */
+export function updateShopMenuItem(
+  id: string,
+  updates: Partial<ShopMenuItem>,
+  userUid?: string,
+): ShopMenuItem | null {
+  const current = getStoredShopProfile(userUid);
+  const list = current.menuItems || [];
+  const index = list.findIndex((m) => m.id === id);
+  if (index === -1) return null;
+
+  const updatedItem = { ...list[index], ...updates };
+  const updatedList = [...list];
+  updatedList[index] = updatedItem;
+
+  setStoredShopProfile({ menuItems: updatedList }, userUid);
+  return updatedItem;
+}
+
+/**
+ * [9단계 핵심] 원장님 시술 메뉴 삭제
+ */
+export function deleteShopMenuItem(id: string, userUid?: string): boolean {
+  const current = getStoredShopProfile(userUid);
+  const list = current.menuItems || [];
+  const filtered = list.filter((m) => m.id !== id);
+  if (filtered.length === list.length) return false;
+
+  setStoredShopProfile({ menuItems: filtered }, userUid);
+  return true;
+}
+
+/**
+ * [9단계 핵심] 메뉴 품절(Sold-Out) 원클릭 토글
+ */
+export function toggleMenuItemSoldOut(id: string, userUid?: string): boolean {
+  const current = getStoredShopProfile(userUid);
+  const list = current.menuItems || [];
+  const item = list.find((m) => m.id === id);
+  if (!item) return false;
+
+  const nextState = !item.isSoldOut;
+  updateShopMenuItem(id, { isSoldOut: nextState }, userUid);
+  return nextState;
+}
+
+/**
+ * [9단계 핵심] 메뉴 고객 노출 숨김(Hidden) 원클릭 토글
+ */
+export function toggleMenuItemHidden(id: string, userUid?: string): boolean {
+  const current = getStoredShopProfile(userUid);
+  const list = current.menuItems || [];
+  const item = list.find((m) => m.id === id);
+  if (!item) return false;
+
+  const nextState = !item.isHidden;
+  updateShopMenuItem(id, { isHidden: nextState }, userUid);
+  return nextState;
+}
+
+/**
+ * [9단계] 기본 메뉴 템플릿으로 복원 (업종별 추천 메뉴 복구)
+ */
+export function resetShopMenuItemsToDefault(userUid?: string): ShopMenuItem[] {
+  setStoredShopProfile({ menuItems: DEFAULT_MENU_ITEMS }, userUid);
+  return DEFAULT_MENU_ITEMS;
 }
 
 /**

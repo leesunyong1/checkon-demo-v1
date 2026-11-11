@@ -34,6 +34,7 @@ import {
   ShoppingBag,
   HelpCircle,
   Ticket,
+  Flame,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -113,12 +114,17 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
   // Chat interactive date tab state
   const [chatActiveDateTab, setChatActiveDateTab] = useState<"today" | "tomorrow">("today");
 
-  // Selected treatment menu
-  const menuList: ShopMenuItem[] =
+  // Selected treatment menu (filter out isHidden for customers)
+  const rawMenuList: ShopMenuItem[] =
     shop.menuItems && shop.menuItems.length > 0 ? shop.menuItems : DEFAULT_MENU_ITEMS;
-  const [selectedMenu, setSelectedMenu] = useState<ShopMenuItem>(
-    menuList[0] || DEFAULT_MENU_ITEMS[0],
-  );
+  const menuList = useMemo(() => {
+    const visible = rawMenuList.filter((m) => !m.isHidden);
+    return visible.length > 0 ? visible : rawMenuList;
+  }, [rawMenuList]);
+
+  const [selectedMenu, setSelectedMenu] = useState<ShopMenuItem>(() => {
+    return menuList.find((m) => !m.isSoldOut) || menuList[0] || DEFAULT_MENU_ITEMS[0];
+  });
 
   // 실시간 예약 이벤트 구독 (다른 고객이나 탭에서 예약 발생 시 즉시 감지하여 슬롯 동기화)
   const [reservationsVersion, setReservationsVersion] = useState(0);
@@ -576,13 +582,15 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
 
   // Sync menu when shop profile loads
   useEffect(() => {
-    if (shop?.menuItems && shop.menuItems.length > 0) {
+    if (menuList && menuList.length > 0) {
       setSelectedMenu((prev) => {
-        const found = shop.menuItems.find((m) => m.id === prev.id);
-        return found || shop.menuItems[0];
+        const found = menuList.find((m) => m.id === prev.id && !m.isSoldOut);
+        if (found) return found;
+        const firstAvailable = menuList.find((m) => !m.isSoldOut);
+        return firstAvailable || menuList[0];
       });
     }
-  }, [shop?.menuItems]);
+  }, [menuList]);
 
   // Real-time live typing extraction: immediately updates the summary card as the customer types!
   const [isTypingDetected, setIsTypingDetected] = useState(false);
@@ -999,6 +1007,10 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
 
   // Handle menu item click and immediately sync with AI consultation
   const handleSelectMenu = (item: ShopMenuItem) => {
+    if (item.isSoldOut) {
+      toast.error(`'${item.name}' 시술은 현재 품절(예약 마감) 상태입니다.`);
+      return;
+    }
     setSelectedMenu(item);
     setBookingMode("ai");
     const updatedSummaryPart = {
@@ -2643,15 +2655,19 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {displayedMenuList.map((item) => {
                 const isSelected = selectedMenu.id === item.id;
+                const isSoldOut = !!item.isSoldOut;
                 return (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => handleSelectMenu(item)}
-                    className={`p-4 rounded-2xl border text-left transition-all duration-200 cursor-pointer flex flex-col justify-between hover:scale-[1.01] active:scale-[0.99] ${
-                      isSelected
-                        ? "border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/30 ring-2 ring-emerald-500/20 shadow-xs"
-                        : "border-zinc-200 dark:border-zinc-800 bg-zinc-50/40 dark:bg-zinc-800/40 hover:border-zinc-300 dark:hover:border-zinc-700 hover:shadow-xs"
+                    disabled={isSoldOut}
+                    className={`p-4 rounded-2xl border text-left transition-all duration-200 flex flex-col justify-between ${
+                      isSoldOut
+                        ? "border-zinc-200 dark:border-zinc-800 bg-zinc-100/70 dark:bg-zinc-800/50 opacity-60 cursor-not-allowed"
+                        : isSelected
+                          ? "border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/30 ring-2 ring-emerald-500/20 shadow-xs cursor-pointer hover:scale-[1.01] active:scale-[0.99]"
+                          : "border-zinc-200 dark:border-zinc-800 bg-zinc-50/40 dark:bg-zinc-800/40 hover:border-zinc-300 dark:hover:border-zinc-700 hover:shadow-xs cursor-pointer hover:scale-[1.01] active:scale-[0.99]"
                     }`}
                   >
                     <div>
@@ -2662,7 +2678,19 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                               {item.category}
                             </span>
                           )}
-                          <span className="font-bold text-sm text-[#111111] dark:text-white">
+                          {item.isPopular && (
+                            <span className="inline-flex items-center gap-0.5 text-[0.625rem] font-bold text-amber-800 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/60 px-2 py-0.5 rounded-md border border-amber-300/60">
+                              <Flame className="h-3 w-3 text-amber-600" />
+                              인기/대표
+                            </span>
+                          )}
+                          {isSoldOut && (
+                            <span className="inline-flex items-center gap-0.5 text-[0.625rem] font-bold text-rose-700 dark:text-rose-300 bg-rose-100 dark:bg-rose-950/60 px-2 py-0.5 rounded-md border border-rose-300/60">
+                              <AlertCircle className="h-3 w-3 text-rose-600" />
+                              품절 (예약 불가)
+                            </span>
+                          )}
+                          <span className={`font-bold text-sm ${isSoldOut ? "text-zinc-500 line-through" : "text-[#111111] dark:text-white"}`}>
                             {item.name}
                           </span>
                         </div>
@@ -2671,7 +2699,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                             <Clock className="h-3 w-3" />
                             {item.durationMinutes}분
                           </span>
-                          {isSelected && (
+                          {isSelected && !isSoldOut && (
                             <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-white text-[0.625rem]">
                               <Check className="h-3.5 w-3.5" />
                             </span>
@@ -2685,8 +2713,10 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                       )}
                     </div>
                     <div className="mt-3 pt-2 border-t border-zinc-200/50 dark:border-zinc-700/50 flex items-center justify-between">
-                      <span className="text-xs text-zinc-500 dark:text-zinc-400">시술 금액</span>
-                      <span className="text-sm font-extrabold text-emerald-700 dark:text-emerald-400">
+                      <span className="text-xs text-zinc-500 dark:text-zinc-400">
+                        {isSoldOut ? "예약 마감" : "시술 금액"}
+                      </span>
+                      <span className={`text-sm font-extrabold ${isSoldOut ? "text-zinc-400 line-through" : "text-emerald-700 dark:text-emerald-400"}`}>
                         {item.price.toLocaleString()}원
                       </span>
                     </div>

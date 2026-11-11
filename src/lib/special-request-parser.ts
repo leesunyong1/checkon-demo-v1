@@ -349,3 +349,4 @@ export function parseSpecialRequest(reservation: Partial<Reservation>): ParsedSp
     requiresApproval,
   };
 }
+

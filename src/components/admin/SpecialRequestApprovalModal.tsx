@@ -61,12 +61,8 @@ export function SpecialRequestApprovalModal({
   const [selectedDuration, setSelectedDuration] = useState<number>(
     analysis.recommendedDurationMinutes || 60,
   );
-  const [includeExtraPrice, setIncludeExtraPrice] = useState<boolean>(
-    analysis.totalExtraPrice > 0,
-  );
-  const [waiveDeposit, setWaiveDeposit] = useState<boolean>(
-    reservation.depositStatus === "waived",
-  );
+  const [includeExtraPrice, setIncludeExtraPrice] = useState<boolean>(analysis.totalExtraPrice > 0);
+  const [waiveDeposit, setWaiveDeposit] = useState<boolean>(reservation.depositStatus === "waived");
   const [approvalNote, setApprovalNote] = useState<string>("");
 
   // Alternative proposal state
@@ -116,12 +112,9 @@ export function SpecialRequestApprovalModal({
       });
 
       if (res.success && res.reservation) {
-        toast.success(
-          `🎉 ${reservation.customer} 고객님의 예약이 승인 및 확정되었습니다!`,
-          {
-            description: `시술 시간 ${selectedDuration}분 (${reservation.time} ~ ${calculatedEndTime}) · ${formatPrice(finalPrice)}`,
-          },
-        );
+        toast.success(`🎉 ${reservation.customer} 고객님의 예약이 승인 및 확정되었습니다!`, {
+          description: `시술 시간 ${selectedDuration}분 (${reservation.time} ~ ${calculatedEndTime}) · ${formatPrice(finalPrice)}`,
+        });
         onApproveSuccess?.(res.reservation);
         onClose();
       } else {
@@ -539,8 +532,7 @@ export function SpecialRequestApprovalModal({
                   onClick={() => setShowAlternativePanel(true)}
                   className="text-xs font-bold text-amber-700 dark:text-amber-400 hover:underline cursor-pointer flex items-center gap-1"
                 >
-                  <Clock className="h-3 w-3" />
-                  뒤 예약 겹침? 대안 시간 제안하기 →
+                  <Clock className="h-3 w-3" />뒤 예약 겹침? 대안 시간 제안하기 →
                 </button>
               )}
             </div>
@@ -584,9 +576,7 @@ export function SpecialRequestApprovalModal({
               className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-500 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold text-xs shadow-md transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50"
             >
               <CheckCircle2 className="h-4 w-4 shrink-0" />
-              <span>
-                ✓ 승인 &amp; 시간 자동 연장 ({selectedDuration}분 적용)
-              </span>
+              <span>✓ 승인 &amp; 시간 자동 연장 ({selectedDuration}분 적용)</span>
             </button>
           </div>
         </div>

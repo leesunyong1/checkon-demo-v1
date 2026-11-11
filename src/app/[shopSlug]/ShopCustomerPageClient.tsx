@@ -33,6 +33,7 @@ import {
   AlertTriangle,
   ShoppingBag,
   HelpCircle,
+  Ticket,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -1361,6 +1362,13 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
 
               {/* Quick Contact Buttons */}
               <div className="flex flex-wrap items-center gap-2 pt-2">
+                <Link
+                  href={`/${shop.slug}/lookup`}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-50/80 dark:bg-emerald-950/40 hover:bg-emerald-100/80 dark:hover:bg-emerald-900/50 px-3.5 py-2 text-xs font-bold text-emerald-800 dark:text-emerald-300 transition-colors shadow-2xs"
+                >
+                  <Ticket className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <span>내 예약 조회 🎫</span>
+                </Link>
                 {shop.phone && (
                   <a
                     href={`tel:${shop.phone}`}
@@ -1444,7 +1452,14 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                 )}
               </div>
 
-              <div className="flex justify-end gap-2">
+              <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                <Link
+                  href={`/${shop.slug}/lookup?phone=${encodeURIComponent(confirmedReservation.customerPhone || "")}`}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500 bg-white dark:bg-zinc-800 hover:bg-emerald-50 dark:hover:bg-zinc-700 text-emerald-700 dark:text-emerald-300 px-4 py-2.5 text-xs font-bold transition-all shadow-xs"
+                >
+                  <Ticket className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                  <span>실시간 모바일 예약증 확인 🎫</span>
+                </Link>
                 <button
                   type="button"
                   onClick={() => setBookingConfirmed(false)}

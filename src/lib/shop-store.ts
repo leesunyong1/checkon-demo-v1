@@ -599,22 +599,28 @@ export function generateReminderTemplate(
   const shopPhone = reservation.shopPhone || "02-555-0199";
   const menuName = reservation.treatment || reservation.menu || "기본 시술";
   const depositText = reservation.depositAmount ? `${reservation.depositAmount}원` : "20,000원";
+  const phoneParam = reservation.customerPhone ? `?phone=${encodeURIComponent(reservation.customerPhone)}` : "";
   const bookingUrl =
     typeof window !== "undefined" && reservation.shopSlug
       ? `${window.location.origin}/${reservation.shopSlug}`
       : `https://checkon.kr/${reservation.shopSlug || "nail-flow"}`;
+  const lookupUrl =
+    typeof window !== "undefined" && reservation.shopSlug
+      ? `${window.location.origin}/${reservation.shopSlug}/lookup${phoneParam}`
+      : `https://checkon.kr/${reservation.shopSlug || "nail-flow"}/lookup${phoneParam}`;
 
   if (type === "confirmed") {
     return {
       title: `[체크온] ${shopName} 예약이 최종 확정되었습니다 🎉`,
       body: `[체크온 예약 확정 안내]\n${reservation.customer} 고객님, ${shopName} 예약이 안전하게 최종 확정되었습니다!\n\n• 방문 일시: ${reservation.date} ${reservation.time}\n• 예약 시술: ${menuName}\n• 예약금 확인: ${depositText} (입금 완료)\n• 매장 주소: ${shopAddress}\n• 주차 안내: 매장 건물 뒤편 무료 주차 가능 (만차 시 인근 공영주차장)\n\n📌 안내사항\n• 1:1 맞춤 예약제로 운영되오니 원활한 시술을 위해 예약 시간을 꼭 지켜주시기 바랍니다.\n• 예약 변경 및 취소는 예약 일시 24시간 전까지 체크온 링크를 통해 100% 무료로 가능합니다.`,
       actions: [
+        { label: "🎫 실시간 모바일 예약증 확인", url: lookupUrl, type: "link" },
         {
           label: "📍 매장 길찾기 / 주차 안내",
           url: `https://map.kakao.com/link/search/${encodeURIComponent(shopAddress)}`,
           type: "link",
         },
-        { label: "📅 내 예약 일정 확인 및 변경", url: bookingUrl, type: "link" },
+        { label: "📅 내 예약 일정 변경/취소", url: lookupUrl, type: "link" },
       ],
     };
   }
@@ -624,12 +630,13 @@ export function generateReminderTemplate(
       title: `[체크온] 내일 예약 방문 안내 (D-1) ⏰`,
       body: `[체크온 방문 D-1 알림]\n${reservation.customer} 고객님, 내일 ${shopName} 방문 예정일입니다!\n\n• 방문 일시: 내일 ${reservation.time} (${reservation.date})\n• 시술 내용: ${menuName}\n• 매장 위치: ${shopAddress}\n• 주차 정보: 매장 건물 뒤편 전용 주차장\n\n💡 원장님 안내 팁:\n쏙오프(기존 젤 제거)나 연장이 필요하신 경우, 방문 시 원장님께 편하게 말씀해 주시면 더욱 만족스러운 시술을 도와드립니다.\n\n⚠️ 일정 변경 필요 시:\n예약 24시간 전까지는 위약금 없이 일정 변경이 가능합니다. 방문이 어려우실 경우 지금 바로 일정을 조정해 주세요!`,
       actions: [
+        { label: "🎫 내 모바일 예약증 보기", url: lookupUrl, type: "link" },
         {
           label: "📍 매장 오시는 길 보기",
           url: `https://map.kakao.com/link/search/${encodeURIComponent(shopAddress)}`,
           type: "link",
         },
-        { label: "⚡ 예약 일정 변경하기", url: bookingUrl, type: "link" },
+        { label: "⚡ 일정 변경 및 취소", url: lookupUrl, type: "link" },
       ],
     };
   }
@@ -639,6 +646,7 @@ export function generateReminderTemplate(
     title: `[체크온] 오늘 방문 리마인더 (D-Day) 🚗`,
     body: `[체크온 오늘 출발 리마인더]\n${reservation.customer} 고객님, 오늘 ${reservation.time}에 뵙겠습니다!\n\n• 예약 시간: 오늘 ${reservation.time}\n• 매장 주소: ${shopAddress}\n• 매장 전화: ${shopPhone}\n\n🚨 노쇼 및 지각 예방 안내:\n• 100% 1:1 집중 시술로 진행되어, 15분 이상 지각 시 다음 고객님을 위해 당일 시술이 제한되거나 취소될 수 있습니다.\n• 교통 정체 등으로 지각이 예상되실 경우, 매장으로 미리 꼭 연락 부탁드립니다!`,
     actions: [
+      { label: "🎫 오늘 방문 모바일 예약증", url: lookupUrl, type: "link" },
       {
         label: "🚗 빠른 길찾기 (카카오맵)",
         url: `https://map.kakao.com/link/search/${encodeURIComponent(shopAddress)}`,

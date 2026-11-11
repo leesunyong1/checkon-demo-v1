@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   Calendar,
   ArrowRight,
@@ -19,6 +19,8 @@ import {
   Copy,
   ExternalLink,
   Store,
+  BarChart3,
+  TrendingUp,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -36,6 +38,7 @@ import {
 import { fetchReservationsFromSupabase, subscribeRealtimeReservations } from "@/lib/supabase-db";
 import {
   todayReservations,
+  upcomingReservations,
   conversations,
   formatPrice,
   getReservationTags,
@@ -46,6 +49,7 @@ import {
   getTagBadgeClass,
   type Reservation,
 } from "@/lib/demo-data";
+import { AnalyticsDashboard } from "@/components/admin/AnalyticsDashboard";
 
 // Demo inquiries matching reference table
 const recentInquiries = [
@@ -138,6 +142,23 @@ export default function Overview() {
   const [scheduleFilter, setScheduleFilter] = useState<"all" | "memo" | "owner-review">("all");
   const [confirmed, setConfirmed] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
+
+  // [10단계] 메인 탭 전환: 오늘 예약 스케줄 vs 실시간 매출 & 경영 분석
+  const [activeMainTab, setActiveMainTab] = useState<"schedule" | "analytics">("schedule");
+
+  // All combined reservations for analytics
+  const allReservationsForAnalytics = useMemo(() => {
+    return [...todayList, ...upcomingReservations];
+  }, [todayList]);
+
+  // Today & Month revenue calculations for top mini bar
+  const todayRevenueTotal = useMemo(() => {
+    return todayList.reduce((acc: number, r: Reservation) => acc + (r.price || 50000), 0);
+  }, [todayList]);
+
+  const monthRevenueTotal = useMemo(() => {
+    return allReservationsForAnalytics.reduce((acc: number, r: Reservation) => acc + (r.price || 50000), 0);
+  }, [allReservationsForAnalytics]);
 
   // Sync today's reservations & customer conversations
   useEffect(() => {
@@ -395,8 +416,71 @@ export default function Overview() {
         </div>
       )}
 
-      {/* 3 Metric Stat Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-6">
+      {/* 2.5. [10단계] 실시간 매출 & 경영 지표 퀵 서머리 바 + 메인 탭 스위처 */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-2xs">
+        {/* Left: Live Revenue Chips */}
+        <div className="flex flex-wrap items-center gap-3 text-xs">
+          <div className="flex items-center gap-1.5">
+            <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="text-zinc-500 dark:text-zinc-400">오늘 확정 매출:</span>
+            <strong className="text-sm font-extrabold text-[#111111] dark:text-white tabular-nums">
+              {formatPrice(todayRevenueTotal)}
+            </strong>
+            <span className="text-[0.6875rem] text-zinc-400 font-medium">({todayList.length}건 확정)</span>
+          </div>
+
+          <span className="text-zinc-300 dark:text-zinc-700 hidden sm:inline">|</span>
+
+          <div className="flex items-center gap-1.5">
+            <TrendingUp className="h-3.5 w-3.5 text-emerald-600" />
+            <span className="text-zinc-500 dark:text-zinc-400">이번 달 누적:</span>
+            <strong className="text-sm font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">
+              {formatPrice(monthRevenueTotal)}
+            </strong>
+          </div>
+        </div>
+
+        {/* Right: Main View Tabs */}
+        <div className="inline-flex rounded-xl bg-zinc-100 dark:bg-zinc-800 p-1 border border-zinc-200 dark:border-zinc-700 text-xs font-semibold">
+          <button
+            type="button"
+            onClick={() => setActiveMainTab("schedule")}
+            className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
+              activeMainTab === "schedule"
+                ? "bg-white dark:bg-zinc-900 text-foreground font-bold shadow-2xs"
+                : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+            }`}
+          >
+            <Calendar className="h-3.5 w-3.5 text-emerald-600" />
+            <span>오늘 예약 스케줄 ({todayList.length}건)</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveMainTab("analytics")}
+            className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
+              activeMainTab === "analytics"
+                ? "bg-white dark:bg-zinc-900 text-foreground font-bold shadow-2xs"
+                : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+            }`}
+          >
+            <BarChart3 className="h-3.5 w-3.5 text-blue-600" />
+            <span>경영 분석 & 매출 대시보드 📊</span>
+          </button>
+        </div>
+      </div>
+
+      {activeMainTab === "analytics" ? (
+        /* [10단계] 실시간 매출 & 경영 분석 대시보드 뷰 */
+        <AnalyticsDashboard
+          reservations={allReservationsForAnalytics}
+          shopName={shop.name}
+          menuItems={shop.menuItems}
+        />
+      ) : (
+        /* 기본: 예약 스케줄 및 실시간 현황 뷰 */
+        <>
+          {/* 3 Metric Stat Cards */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-6">
         {/* Card 1: 완료 */}
         <Link
           href="/admin/reservations"
@@ -1029,6 +1113,8 @@ export default function Overview() {
           </div>
         </div>
       </div>
-    </div>
+    </>
+  )}
+</div>
   );
 }

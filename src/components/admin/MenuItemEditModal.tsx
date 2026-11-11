@@ -152,23 +152,23 @@ export function MenuItemEditModal({
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200 overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-2 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
       <div
-        className="w-full max-w-lg rounded-3xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-2xl overflow-hidden my-auto animate-in zoom-in-95 duration-200"
+        className="w-full max-w-lg rounded-t-3xl sm:rounded-3xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200"
         role="dialog"
         aria-modal="true"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 px-5 py-4 bg-zinc-50/50 dark:bg-zinc-900/50">
+        <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 px-4 py-3.5 sm:px-5 sm:py-4 bg-zinc-50/50 dark:bg-zinc-900/50 shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
               <Sparkles className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-base font-extrabold text-[#111111] dark:text-white">
+              <h2 className="text-sm sm:text-base font-extrabold text-[#111111] dark:text-white">
                 {isEditing ? "시술 메뉴 수정" : "새 시술 메뉴 등록"}
               </h2>
-              <p className="text-[0.6875rem] text-[#6B7280] dark:text-zinc-400">
+              <p className="text-[0.6875rem] text-[#6B7280] dark:text-zinc-400 line-clamp-1">
                 수정 즉시 고객 예약 화면 및 슬롯 계산 엔진에 0초 실시간 반영됩니다.
               </p>
             </div>
@@ -182,8 +182,9 @@ export function MenuItemEditModal({
           </button>
         </div>
 
-        {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4">
+        {/* Form Body - Scrollable */}
+        <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden">
+          <div className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1">
           {/* 1. Menu Name */}
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center justify-between">
@@ -196,7 +197,7 @@ export function MenuItemEditModal({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="예: 이달의 아트 (10월 스페셜), 기본 손 젤"
-              className="h-10 w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3.5 text-xs font-bold text-foreground focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+              className="h-10 w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3.5 text-sm sm:text-xs font-bold text-foreground focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
             />
           </div>
 
@@ -215,7 +216,7 @@ export function MenuItemEditModal({
                     setCategory(cat);
                     setCustomCategory("");
                   }}
-                  className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer border ${
+                  className={`min-h-[32px] px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer border active:scale-95 ${
                     category === cat
                       ? "bg-emerald-600 text-white border-emerald-600 shadow-2xs font-bold"
                       : "bg-zinc-50 dark:bg-zinc-800/80 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700 hover:border-zinc-400"
@@ -227,7 +228,7 @@ export function MenuItemEditModal({
               <button
                 type="button"
                 onClick={() => setCategory("direct")}
-                className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer border ${
+                className={`min-h-[32px] px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer border active:scale-95 ${
                   category === "direct"
                     ? "bg-emerald-600 text-white border-emerald-600 shadow-2xs font-bold"
                     : "bg-zinc-50 dark:bg-zinc-800/80 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700 hover:border-zinc-400"
@@ -243,7 +244,7 @@ export function MenuItemEditModal({
                 value={customCategory}
                 onChange={(e) => setCustomCategory(e.target.value)}
                 placeholder="새 카테고리 이름 입력 (예: 웨딩 스페셜)"
-                className="mt-1.5 h-9 w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 text-xs font-medium text-foreground focus:border-emerald-500 focus:outline-none"
+                className="mt-1.5 h-10 w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 text-sm sm:text-xs font-medium text-foreground focus:border-emerald-500 focus:outline-none"
               />
             )}
           </div>
@@ -271,7 +272,7 @@ export function MenuItemEditModal({
                   onChange={(e) =>
                     setDurationMinutes(parseInt(e.target.value, 10) || 60)
                   }
-                  className="h-9 w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 text-xs font-bold text-foreground focus:border-emerald-500 focus:outline-none"
+                  className="h-10 w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 text-sm sm:text-xs font-bold text-foreground focus:border-emerald-500 focus:outline-none"
                 />
                 <span className="text-xs font-bold text-zinc-500 shrink-0">분</span>
               </div>
@@ -283,7 +284,7 @@ export function MenuItemEditModal({
                     key={p.value}
                     type="button"
                     onClick={() => setDurationMinutes(p.value)}
-                    className={`text-[0.625rem] px-2 py-0.5 rounded-md font-semibold transition-colors cursor-pointer border ${
+                    className={`min-h-[28px] text-xs sm:text-[0.625rem] px-2.5 py-1 rounded-md font-semibold transition-colors cursor-pointer border active:scale-95 ${
                       durationMinutes === p.value
                         ? "bg-blue-600 text-white border-blue-600 font-bold"
                         : "bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-700 hover:border-zinc-400"
@@ -313,7 +314,7 @@ export function MenuItemEditModal({
                   value={priceInput}
                   onChange={(e) => handlePriceChange(e.target.value)}
                   placeholder="예: 50,000"
-                  className="h-9 w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 text-xs font-bold text-foreground focus:border-emerald-500 focus:outline-none"
+                  className="h-10 w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 text-sm sm:text-xs font-bold text-foreground focus:border-emerald-500 focus:outline-none"
                 />
                 <span className="text-xs font-bold text-zinc-500 shrink-0">원</span>
               </div>
@@ -325,7 +326,7 @@ export function MenuItemEditModal({
                     key={amt}
                     type="button"
                     onClick={() => handleAddPrice(amt)}
-                    className="text-[0.625rem] px-2 py-0.5 rounded-md font-semibold bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700 hover:border-emerald-500 hover:text-emerald-600 transition-colors cursor-pointer"
+                    className="min-h-[28px] text-xs sm:text-[0.625rem] px-2.5 py-1 rounded-md font-semibold bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700 hover:border-emerald-500 hover:text-emerald-600 active:scale-95 transition-colors cursor-pointer"
                   >
                     +{amt.toLocaleString()}원
                   </button>
@@ -408,19 +409,20 @@ export function MenuItemEditModal({
               </button>
             </div>
           </div>
+          </div>
 
-          {/* Action Buttons */}
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-100 dark:border-zinc-800">
+          {/* Sticky Bottom Action Buttons for Easy One-Thumb Submit on Mobile */}
+          <div className="p-3.5 sm:px-6 sm:py-3.5 border-t border-zinc-100 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md sticky bottom-0 shrink-0 flex items-center justify-end gap-2 safe-area-bottom">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-zinc-200 dark:border-zinc-700 px-4 py-2 text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+              className="min-h-[44px] flex-1 sm:flex-none rounded-xl border border-zinc-200 dark:border-zinc-700 px-4 py-2 text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 active:scale-95 transition-all cursor-pointer"
             >
               취소
             </button>
             <button
               type="submit"
-              className="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2 text-xs font-bold transition-all shadow-xs cursor-pointer"
+              className="min-h-[44px] flex-[2] sm:flex-none rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white px-5 py-2 text-xs font-bold transition-all shadow-xs cursor-pointer flex items-center justify-center gap-1.5"
             >
               {isEditing ? "수정 내용 저장 ✓" : "새 메뉴 등록 ✓"}
             </button>

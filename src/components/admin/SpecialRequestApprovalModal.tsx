@@ -179,29 +179,29 @@ export function SpecialRequestApprovalModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-2 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-2xl transition-all flex flex-col">
+      <div className="relative w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-2xl transition-all flex flex-col animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200">
         {/* Header */}
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md px-5 py-4">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md px-4 py-3 sm:px-5 sm:py-4">
           <div className="flex items-center gap-2.5">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-xs">
               <Sparkles className="h-5 w-5" />
             </span>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold text-foreground">
-                  체크온 특이사항 분석 & 승인 파이프라인
+                <h2 className="text-sm sm:text-base font-bold text-foreground">
+                  체크온 특이사항 분석 & 승인
                 </h2>
                 <span className="text-[10px] font-extrabold uppercase tracking-wider bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-300 dark:border-emerald-800">
                   스마트 승인
                 </span>
               </div>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-                고객의 요청 메모와 특이사항을 분석하여 소요 시간과 슬롯을 안전하게 자동 연장합니다.
+              <p className="text-[0.6875rem] sm:text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 line-clamp-1">
+                고객 메모와 특이사항을 분석하여 소요 시간과 슬롯을 안전하게 자동 연장합니다.
               </p>
             </div>
           </div>
@@ -543,18 +543,18 @@ export function SpecialRequestApprovalModal({
               value={approvalNote}
               onChange={(e) => setApprovalNote(e.target.value)}
               placeholder="예: 타샵 쏙오프 및 찢어진 손톱 보수 확인 완료"
-              className="w-full rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50/50 dark:bg-zinc-800/60 px-3.5 py-2 text-xs text-foreground placeholder:text-zinc-400 focus:outline-none focus:border-emerald-500 transition-colors"
+              className="w-full rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50/50 dark:bg-zinc-800/60 px-3.5 py-2.5 text-sm sm:text-xs text-foreground placeholder:text-zinc-400 focus:outline-none focus:border-emerald-500 transition-colors"
             />
           </div>
         </div>
 
-        {/* Modal Footer: 1-Click Fast Action Buttons */}
-        <div className="sticky bottom-0 z-10 flex flex-col sm:flex-row items-center justify-between gap-2.5 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50/90 dark:bg-zinc-900/90 backdrop-blur-md px-5 py-4">
+        {/* Modal Footer: 1-Click Fast Action Buttons with Safe-Area & Touch Target */}
+        <div className="sticky bottom-0 z-10 flex flex-col sm:flex-row items-center justify-between gap-2.5 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50/95 dark:bg-zinc-900/95 backdrop-blur-md px-4 py-3 sm:px-5 sm:py-4 safe-area-bottom">
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 sm:flex-none px-3.5 py-2 rounded-xl border border-zinc-300 dark:border-zinc-700 text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer transition-colors"
+              className="min-h-[44px] flex-1 sm:flex-none px-3.5 py-2 rounded-xl border border-zinc-300 dark:border-zinc-700 text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 active:scale-95 cursor-pointer transition-colors"
             >
               닫기
             </button>
@@ -562,10 +562,10 @@ export function SpecialRequestApprovalModal({
               type="button"
               disabled={isSubmitting}
               onClick={handleApproveWithDefaultDuration}
-              className="flex-1 sm:flex-none px-3.5 py-2 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-zinc-100 text-zinc-700 dark:text-zinc-300 text-xs font-bold cursor-pointer transition-all active:scale-95 disabled:opacity-50"
+              className="min-h-[44px] flex-[1.5] sm:flex-none px-3.5 py-2 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-zinc-100 text-zinc-700 dark:text-zinc-300 text-xs font-bold cursor-pointer transition-all active:scale-95 disabled:opacity-50"
               title="시간 연장 없이 기본 소요 시간으로 확정 승인"
             >
-              기본 시간으로 승인 ({analysis.baseDurationMinutes}분)
+              기본 시간 승인 ({analysis.baseDurationMinutes}분)
             </button>
           </div>
 
@@ -575,7 +575,7 @@ export function SpecialRequestApprovalModal({
               type="button"
               disabled={isSubmitting}
               onClick={handleApproveWithExtension}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-500 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold text-xs shadow-md transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50"
+              className="min-h-[46px] w-full sm:w-auto px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-500 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold text-xs shadow-md transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50"
             >
               <CheckCircle2 className="h-4 w-4 shrink-0" />
               <span>✓ 승인 &amp; 시간 자동 연장 ({selectedDuration}분 적용)</span>

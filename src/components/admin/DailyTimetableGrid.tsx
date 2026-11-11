@@ -146,26 +146,37 @@ export function DailyTimetableGrid({
     (r) => r.status === "owner-review",
   ).length;
 
+  const formattedDateLabel = useMemo(() => {
+    if (!date) return "2026.09.30 (화)";
+    const parts = date.split("-").map(Number);
+    if (parts.length === 3 && !isNaN(parts[0])) {
+      const d = new Date(parts[0], parts[1] - 1, parts[2]);
+      const dayNames = ["일", "월", "화", "수", "목", "금", "토"];
+      return `${parts[0]}.${String(parts[1]).padStart(2, "0")}.${String(parts[2]).padStart(2, "0")} (${dayNames[d.getDay()]})`;
+    }
+    return date;
+  }, [date]);
+
   return (
     <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-2xs overflow-hidden">
       {/* 1. Timetable Top Bar */}
-      <div className="p-4 sm:p-5 border-b border-zinc-100 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-zinc-50/50 dark:bg-zinc-900/50">
-        <div className="flex items-center gap-3">
+      <div className="p-3.5 sm:p-5 border-b border-zinc-100 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-zinc-50/50 dark:bg-zinc-900/50">
+        <div className="flex items-center justify-between sm:justify-start gap-3">
           <div className="flex items-center gap-1.5">
-            <span className="flex h-3 w-3 rounded-full bg-emerald-500 animate-pulse" />
-            <h3 className="text-base font-extrabold text-[#111111] dark:text-white flex items-center gap-1.5">
+            <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse" />
+            <h3 className="text-sm sm:text-base font-extrabold text-[#111111] dark:text-white flex items-center gap-1.5">
               <Clock className="h-4 w-4 text-emerald-600" />
               당일 세로형 타임테이블
             </h3>
           </div>
           <span className="text-xs font-bold text-zinc-600 dark:text-zinc-300 bg-zinc-200/70 dark:bg-zinc-800 px-2.5 py-1 rounded-lg">
-            2026.09.30 (화)
+            {formattedDateLabel}
           </span>
         </div>
 
         {/* Day Stats & Action */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-2 text-xs font-semibold mr-1">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <div className="flex items-center justify-between sm:justify-start gap-2 text-xs font-semibold mr-1 flex-wrap">
             <span className="text-zinc-500">
               확정: <strong className="text-foreground">{doneCount}건</strong>
             </span>
@@ -182,7 +193,7 @@ export function DailyTimetableGrid({
           <button
             type="button"
             onClick={() => onOpenManualBooking("14:00")}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-1.5 text-xs font-bold transition-all shadow-xs cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white px-3.5 py-2 sm:py-1.5 text-xs font-bold transition-all shadow-xs cursor-pointer min-h-[38px] sm:min-h-0"
           >
             <Phone className="h-3.5 w-3.5" />
             <span>+ 전화/방문 수기 등록</span>
@@ -367,26 +378,39 @@ export function DailyTimetableGrid({
                     <span className="text-[0.6875rem]">예약 불가</span>
                   </div>
                 ) : (
-                  /* Case 5: Empty Slot (Available for Booking) */
-                  <div className="h-10 rounded-xl border border-dashed border-zinc-200 dark:border-zinc-800 hover:border-emerald-500/60 hover:bg-emerald-50/20 dark:hover:bg-emerald-950/10 px-3 flex items-center justify-between text-xs text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition-all">
-                    <span className="font-mono text-[0.6875rem]">
-                      예약 가능 빈 슬롯
-                    </span>
+                  /* Case 5: Empty Slot (Available for Booking) - Mobile One-Touch Friendly */
+                  <div
+                    onClick={() => onOpenManualBooking(slotTime)}
+                    className="min-h-[46px] rounded-xl border border-dashed border-zinc-200 dark:border-zinc-800 hover:border-emerald-500/60 hover:bg-emerald-50/30 dark:hover:bg-emerald-950/20 active:bg-emerald-50/50 dark:active:bg-emerald-950/30 px-3 py-1 flex items-center justify-between text-xs text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition-all cursor-pointer active:scale-[0.99]"
+                    title="터치하여 수기 예약 등록"
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span className="flex h-2 w-2 rounded-full bg-emerald-500/40" />
+                      <span className="font-mono text-xs sm:text-[0.6875rem] text-zinc-500 dark:text-zinc-400">
+                        예약 가능 빈 슬롯
+                      </span>
+                    </div>
 
-                    {/* Quick Action buttons on hover */}
-                    <div className="flex items-center gap-1.5 opacity-80 group-hover:opacity-100 transition-opacity">
+                    {/* Action buttons (Visible on touch & hover) */}
+                    <div className="flex items-center gap-1.5">
                       <button
                         type="button"
-                        onClick={() => onOpenManualBooking(slotTime)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[0.6875rem] font-bold shadow-2xs transition-colors cursor-pointer"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onOpenManualBooking(slotTime);
+                        }}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs sm:text-[0.6875rem] font-bold shadow-2xs transition-all cursor-pointer"
                       >
-                        <Plus className="h-3 w-3" />
-                        <span>수기 예약 등록</span>
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>수기 등록</span>
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleQuickBlock(slotTime)}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:border-zinc-400 text-zinc-600 dark:text-zinc-400 text-[0.6875rem] font-semibold transition-colors cursor-pointer"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleQuickBlock(slotTime);
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:border-zinc-400 active:scale-95 text-zinc-600 dark:text-zinc-400 text-xs sm:text-[0.6875rem] font-semibold transition-all cursor-pointer"
                         title="이 슬롯 1시간 차단"
                       >
                         <Lock className="h-3 w-3" />
@@ -403,3 +427,4 @@ export function DailyTimetableGrid({
     </div>
   );
 }
+

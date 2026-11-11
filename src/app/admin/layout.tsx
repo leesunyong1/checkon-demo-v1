@@ -588,10 +588,51 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <div className="flex-1 px-5 py-8 sm:px-10 sm:py-10 max-w-7xl w-full mx-auto">
+        <div className="flex-1 px-4 py-6 sm:px-10 sm:py-10 pb-28 lg:pb-10 max-w-7xl w-full mx-auto">
           {children}
         </div>
       </main>
+
+      {/* Mobile Fixed Bottom Navigation Bar - One-thumb touch for salon owners */}
+      <nav
+        aria-label="모바일 하단 내비게이션"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#111111]/95 dark:bg-[#09090b]/95 backdrop-blur-lg border-t border-white/10 px-2 py-1.5 flex items-center justify-around safe-area-bottom shadow-2xl"
+      >
+        {navItems.map((item) => {
+          const isActive = item.exact
+            ? pathname === item.href
+            : pathname.startsWith(item.href);
+          const Icon = item.icon;
+          const isConversation = item.href === "/admin/conversations";
+
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition-all duration-150 active:scale-90 relative ${
+                isActive
+                  ? "text-emerald-400 font-bold"
+                  : "text-zinc-400 hover:text-white"
+              }`}
+            >
+              <div className="relative">
+                <Icon className={`h-5 w-5 ${isActive ? "text-emerald-400 scale-110" : ""}`} />
+                {isConversation && unreadReviewsCount > 0 && (
+                  <span className="absolute -top-1 -right-2 flex h-4 w-4 items-center justify-center rounded-full bg-amber-500 text-[0.5625rem] font-black text-black ring-2 ring-[#111111] animate-pulse">
+                    {unreadReviewsCount}
+                  </span>
+                )}
+              </div>
+              <span className={`text-[0.625rem] mt-1 tracking-tight ${isActive ? "font-bold text-white" : "font-medium"}`}>
+                {item.label}
+              </span>
+              {isActive && (
+                <span className="absolute bottom-0.5 h-1 w-4 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]" />
+              )}
+            </Link>
+          );
+        })}
+      </nav>
 
       {/* CheckOn Admin AI Assistant Floating Action Widget */}
       <AdminFloatingWidget />

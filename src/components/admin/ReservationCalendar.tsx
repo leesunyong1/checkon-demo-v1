@@ -423,13 +423,13 @@ export function ReservationCalendar({
         </div>
 
         {/* View Mode Switcher & Quick Actions */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
           {/* View Mode Toggle: Calendar vs Timetable */}
-          <div className="inline-flex rounded-xl bg-zinc-100 dark:bg-zinc-800 p-0.5 border border-zinc-200 dark:border-zinc-700 text-xs font-semibold">
+          <div className="inline-flex rounded-xl bg-zinc-100 dark:bg-zinc-800 p-0.5 border border-zinc-200 dark:border-zinc-700 text-xs font-semibold w-full sm:w-auto">
             <button
               type="button"
               onClick={() => setViewMode("calendar")}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`flex-1 sm:flex-none justify-center px-3 py-2 sm:py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 ${
                 viewMode === "calendar"
                   ? "bg-white dark:bg-zinc-900 text-foreground font-bold shadow-2xs"
                   : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
@@ -441,14 +441,14 @@ export function ReservationCalendar({
             <button
               type="button"
               onClick={() => setViewMode("timetable")}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`flex-1 sm:flex-none justify-center px-3 py-2 sm:py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 ${
                 viewMode === "timetable"
                   ? "bg-white dark:bg-zinc-900 text-foreground font-bold shadow-2xs"
                   : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
               }`}
             >
               <Clock className="h-3.5 w-3.5 text-emerald-600" />
-              <span>일일 타임테이블 (시간표)</span>
+              <span>일일 시간표</span>
             </button>
           </div>
 
@@ -456,7 +456,7 @@ export function ReservationCalendar({
           <button
             type="button"
             onClick={() => handleOpenManualBooking("14:00")}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-1.5 text-xs font-bold transition-all shadow-xs cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white px-3.5 py-2 sm:py-1.5 text-xs font-bold transition-all shadow-xs cursor-pointer min-h-[38px] sm:min-h-0"
           >
             <Phone className="h-3.5 w-3.5" />
             <span>+ 전화/방문 수기 등록</span>

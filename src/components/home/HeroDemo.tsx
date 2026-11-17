@@ -3,7 +3,6 @@ import {
   ChevronLeft,
   Phone,
   MoreHorizontal,
-  Sparkles,
   CheckCheck,
   Send,
   Plus,
@@ -341,7 +340,7 @@ export function HeroDemo() {
                   {/* Card Header (Kakao Alimtalk style) */}
                   <div className="flex items-center justify-between border-b border-border/70 bg-brand-soft/70 px-4 py-2.5">
                     <div className="flex items-center gap-1.5 text-[0.75rem] font-semibold text-foreground">
-                      <Sparkles className="h-3.5 w-3.5 text-brand" />
+                      <CheckCircle2 className="h-3.5 w-3.5 text-brand" />
                       <span>[카카오 알림톡] 예약 확정 안내</span>
                     </div>
                     <span className="rounded-full bg-[#10B981] px-2 py-0.5 text-[0.5625rem] font-semibold text-white">

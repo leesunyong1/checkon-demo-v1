@@ -6,7 +6,6 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import {
   Store,
-  Sparkles,
   CheckCircle2,
   Clock,
   Phone,
@@ -1326,7 +1325,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
 
               {/* Status pill on cover */}
               <div className="absolute top-4 right-4 flex items-center gap-1.5 rounded-full bg-black/60 backdrop-blur-md px-3 py-1 text-xs font-semibold text-white border border-white/20">
-                <span className="flex h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="flex h-2 w-2 rounded-full bg-emerald-400" />
                 <span>24시간 실시간 파트너 예약 가능</span>
               </div>
 
@@ -1485,16 +1484,16 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
 
           {/* ================= 2.5. 이달의 스페셜 이벤트 (MONTHLY EVENT BANNER) ================= */}
           {shop.hasEvent !== false && (shop.eventTitle || shop.eventDescription) && (
-            <div className="overflow-hidden rounded-3xl border border-emerald-500/30 bg-gradient-to-r from-emerald-500/10 via-emerald-500/5 to-teal-500/10 dark:from-emerald-950/40 dark:via-zinc-900 dark:to-teal-950/30 p-5 sm:p-6 shadow-xs relative">
+            <div className="overflow-hidden rounded-3xl border border-emerald-500/20 bg-emerald-50/70 dark:bg-emerald-950/20 p-5 sm:p-6 shadow-xs relative">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-start gap-3.5">
                   <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-600 text-white shrink-0 shadow-xs">
-                    <Gift className="h-6 w-6 animate-pulse" />
+                    <Gift className="h-6 w-6" />
                   </div>
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 text-white px-2.5 py-0.5 text-[0.6875rem] font-extrabold tracking-wide">
-                        <Sparkles className="h-3 w-3" />
+                        <Gift className="h-3 w-3" />
                         {shop.eventBadge || "이달의 스페셜 혜택"}
                       </span>
                       <span className="text-[0.6875rem] font-bold text-emerald-700 dark:text-emerald-400">
@@ -1534,7 +1533,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                     : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
                 }`}
               >
-                <Sparkles className="h-4 w-4 text-emerald-600 dark:text-emerald-400 animate-pulse" />
+                <MessageSquare className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                 <span>실시간 간편 예약</span>
                 <span className="text-[0.625rem] bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 font-extrabold px-1.5 py-0.5 rounded-full">
                   1:1 대화
@@ -1574,7 +1573,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                             <h3 className="text-sm font-bold text-[#111111] dark:text-white">
                               날짜 및 실시간 예약 가능 시간 선택
                             </h3>
-                            <span className="inline-block h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                            <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
                           </div>
                           <p className="text-[0.6875rem] text-zinc-500 dark:text-zinc-400 font-medium">
                             원하시는 날짜와 빈 시간대 버튼을 터치하시면 즉시 반영됩니다.
@@ -1778,7 +1777,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                               }
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xs cursor-pointer transition-all active:scale-95"
                             >
-                              <Sparkles className="h-3.5 w-3.5" />
+                              <MessageSquare className="h-3.5 w-3.5" />
                               <span>
                                 💬 파트너에게 {closedSlotNotice.time} 전후 대체 시간 조율 요청하기 ➜
                               </span>
@@ -1852,7 +1851,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
 
                     {/* 중복 예약 실시간 충돌 방지 및 대안 슬롯 원클릭 안내 카드 (캘린더 모드) */}
                     {conflictNotice && (
-                      <div className="rounded-2xl border border-rose-300 dark:border-rose-900/60 bg-gradient-to-r from-rose-50 via-amber-50 to-orange-50 dark:from-rose-950/40 dark:via-amber-950/30 dark:to-orange-950/30 p-3.5 space-y-2 animate-in slide-in-from-top-2 duration-200">
+                      <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/20 p-3.5 space-y-2 animate-in slide-in-from-top-2 duration-200">
                         <div className="flex items-start gap-2.5">
                           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400">
                             <AlertTriangle className="h-4 w-4" />
@@ -1891,9 +1890,9 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                                   `대안 시간인 ${conflictNotice.nextBestSlot}으로 변경되었습니다 ✨`,
                                 );
                               }}
-                              className="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs cursor-pointer active:scale-95 transition-all"
+                              className="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs cursor-pointer active:scale-95 transition-all"
                             >
-                              <Sparkles className="h-3.5 w-3.5" />
+                              <CheckCircle2 className="h-3.5 w-3.5" />
                               <span>⚡ {conflictNotice.nextBestSlot}으로 즉시 변경</span>
                             </button>
                           </div>
@@ -2015,14 +2014,14 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                 <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 pb-3 mb-3">
                   <div className="flex items-center gap-2.5">
                     <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shadow-2xs">
-                      <Sparkles className="h-4 w-4" />
+                      <MessageSquare className="h-4 w-4" />
                     </span>
                     <div>
                       <div className="flex items-center gap-1.5">
                         <h3 className="text-sm font-bold text-[#111111] dark:text-white">
                           {shop.name} 예약 전담 파트너 (체크온)
                         </h3>
-                        <span className="inline-block h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                        <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
                       </div>
                       <p className="text-[0.6875rem] text-emerald-600 dark:text-emerald-400 font-medium">
                         대화창에서 상담부터 자동예약까지 원스톱으로 처리됩니다
@@ -2053,7 +2052,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
 
                 {/* 2. Top Smart Action & Check Popup Bar (대화창 상단 스마트 체크 팝업) */}
                 {conflictNotice && (
-                  <div className="mb-3 rounded-2xl border border-rose-300 dark:border-rose-900/60 bg-gradient-to-r from-rose-50 via-amber-50 to-orange-50 dark:from-rose-950/40 dark:via-amber-950/30 dark:to-orange-950/30 p-3.5 sm:p-4 shadow-sm animate-in slide-in-from-top-2 duration-200">
+                  <div className="mb-3 rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/20 p-3.5 sm:p-4 shadow-sm animate-in slide-in-from-top-2 duration-200">
                     <div className="flex items-start gap-2.5">
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400">
                         <AlertTriangle className="h-4 w-4" />
@@ -2083,9 +2082,9 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                             <button
                               type="button"
                               onClick={() => handleApplyNextBestSlot(conflictNotice.nextBestSlot!)}
-                              className="inline-flex items-center gap-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-black px-3 py-1.5 rounded-xl shadow-xs active:scale-95 transition-all cursor-pointer"
+                              className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-xs active:scale-95 transition-all cursor-pointer"
                             >
-                              <Sparkles className="h-3.5 w-3.5" />
+                              <CheckCircle2 className="h-3.5 w-3.5" />
                               <span>⚡ {conflictNotice.nextBestSlot}으로 즉시 변경</span>
                             </button>
                           </div>
@@ -2126,11 +2125,11 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                   ) : confirmedReservation.status === "confirmed" ||
                     confirmedReservation.depositStatus === "paid" ? (
                     /* 예약금 입금 확인 완료 및 원장님 최종 확정 상태 */
-                    <div className="mb-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 border border-emerald-500/40 p-3.5 sm:p-4 text-white shadow-md animate-in fade-in space-y-2.5">
+                    <div className="mb-3 rounded-2xl bg-emerald-600 border border-emerald-500/60 p-3.5 sm:p-4 text-white shadow-md animate-in fade-in space-y-2.5">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2.5">
                           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/20 text-white shadow-xs">
-                            <Sparkles className="h-4 w-4" />
+                            <CheckCircle2 className="h-4 w-4" />
                           </span>
                           <div>
                             <strong className="font-extrabold text-xs sm:text-sm block">
@@ -2247,7 +2246,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                   )
                 ) : isReadyToConfirm ? (
                   /* State A: Final Reservation Ready to Confirm */
-                  <div className="mb-3 rounded-2xl border border-emerald-500/40 bg-gradient-to-r from-emerald-600 via-emerald-600 to-teal-600 text-white shadow-md transition-all overflow-hidden">
+                  <div className="mb-3 rounded-2xl border border-emerald-500/40 bg-emerald-600 text-white shadow-md transition-all overflow-hidden">
                     {/* Clickable Header Bar */}
                     <div
                       onClick={() => setIsTopPopupOpen((prev) => !prev)}
@@ -2255,7 +2254,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/20 text-white shadow-xs">
-                          <CheckCircle2 className="h-4 w-4 animate-pulse" />
+                          <CheckCircle2 className="h-4 w-4" />
                         </span>
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
@@ -2336,7 +2335,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                             handleConfirmReservation();
                             setIsTopPopupOpen(false); // 승인 후 위로 넘어가 닫힘!
                           }}
-                          className="w-full h-12 rounded-2xl text-white text-xs sm:text-sm font-bold shadow-md shadow-emerald-600/25 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
+                          className="w-full h-12 rounded-2xl text-white text-xs sm:text-sm font-bold shadow-md bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
                         >
                           <CheckCircle2 className="h-5 w-5" />
                           <span>🎉 이대로 최종 예약 확정하기</span>
@@ -2388,7 +2387,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                       <div className="p-3 sm:p-4 border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-800/40 space-y-2.5 animate-in slide-in-from-top-2 duration-200">
                         <div className="flex items-center justify-between gap-2 flex-wrap">
                           <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200 flex items-center gap-1">
-                            <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
+                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
                             시간대를 터치하시면 대화창에 바로 반영되며 자동으로 접힙니다
                           </span>
 
@@ -2597,9 +2596,9 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                     </button>
                   </div>
                   {isTypingDetected && (
-                    <div className="flex items-center gap-1.5 text-[0.6875rem] text-emerald-600 dark:text-emerald-400 font-semibold px-1 animate-pulse">
-                      <Sparkles className="h-3 w-3" />
-                      <span>⚡ 대화 내용에 맞춰 예약 가능 일정을 확인하고 있습니다...</span>
+                    <div className="flex items-center gap-1.5 text-[0.6875rem] text-emerald-600 dark:text-emerald-400 font-semibold px-1">
+                      <CheckCircle2 className="h-3 w-3" />
+                      <span>대화 내용에 맞춰 예약 가능 일정을 확인하고 있습니다...</span>
                     </div>
                   )}
                 </form>
@@ -2638,7 +2637,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                     <span>{cat}</span>
                     {activeCategory === cat ? (
                       <span
-                        className="nav-active-bar pointer-events-none absolute -bottom-0.5 left-1/2 h-[2.5px] rounded-full bg-gradient-to-r from-emerald-500 via-emerald-400 to-teal-400 shadow-[0_0_8px_rgba(16,185,129,0.7)]"
+                        className="nav-active-bar pointer-events-none absolute -bottom-0.5 left-1/2 h-[2.5px] rounded-full bg-emerald-500"
                         aria-hidden="true"
                       />
                     ) : (

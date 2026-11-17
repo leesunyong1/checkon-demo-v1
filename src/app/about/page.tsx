@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
-  Sparkles,
   Clock,
   ShieldCheck,
   CheckCircle2,
@@ -217,7 +216,7 @@ export default function AboutPage() {
                         STEP {step.step}
                       </span>
                       <span
-                        className={`h-2 w-2 rounded-full ${isActive ? "bg-brand animate-pulse" : "bg-transparent"}`}
+                        className={`h-2 w-2 rounded-full ${isActive ? "bg-brand" : "bg-transparent"}`}
                       />
                     </div>
                     <p
@@ -238,7 +237,7 @@ export default function AboutPage() {
                 {/* Left Description */}
                 <div className="lg:col-span-5 space-y-4">
                   <div className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand ring-1 ring-brand/20">
-                    <Sparkles className="h-3.5 w-3.5" />
+                    <CheckCircle2 className="h-3.5 w-3.5" />
                     <span>STEP {currentPipeline.step}</span>
                   </div>
                   <h3 className="text-xl sm:text-2xl font-bold text-foreground leading-snug break-keep">
@@ -314,7 +313,7 @@ export default function AboutPage() {
                       : "text-subtle hover:text-foreground"
                   }`}
                 >
-                  <Sparkles className="h-3.5 w-3.5" />
+                  <CheckCircle2 className="h-3.5 w-3.5" />
                   CheckOn 도입 후 (추천)
                 </button>
                 <button
@@ -551,7 +550,7 @@ export default function AboutPage() {
         <section className="py-20 sm:py-28 bg-zinc-50 dark:bg-[#0c0c0e]">
           <div className="mx-auto max-w-4xl px-5 sm:px-8 text-center">
             <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-600/20 mb-4">
-              <Sparkles className="h-3 w-3" />
+              <CheckCircle2 className="h-3 w-3" />
               <span>체험 및 시작</span>
             </div>
             <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-foreground break-keep">
@@ -568,7 +567,7 @@ export default function AboutPage() {
                 href="/experience"
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-brand px-8 text-sm font-semibold text-brand-foreground shadow-xs hover:bg-emerald-600 transition-all hover:scale-[1.03] active:scale-[0.98]"
               >
-                <Sparkles className="h-4 w-4" />
+                <CheckCircle2 className="h-4 w-4" />
                 파트너 예약 체험하기
               </Link>
               <Link

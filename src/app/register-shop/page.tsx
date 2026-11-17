@@ -8,7 +8,6 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import {
   Store,
-  Sparkles,
   CheckCircle2,
   Plus,
   Trash2,
@@ -373,7 +372,7 @@ export default function RegisterShopPage() {
           <div className="text-center space-y-3 mb-8">
             {user && (
               <div className="flex items-center justify-center gap-2 text-xs text-subtle">
-                <span className="inline-block h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
                 <span>
                   사업자 계정:{" "}
                   <strong className="text-foreground font-semibold">
@@ -866,7 +865,7 @@ export default function RegisterShopPage() {
                             <span className="text-[0.625rem] opacity-80">({count})</span>
                             {selectedCategoryFilter === cat ? (
                               <span
-                                className="nav-active-bar pointer-events-none absolute -bottom-0.5 left-1/2 h-[2.5px] rounded-full bg-gradient-to-r from-emerald-500 via-emerald-400 to-teal-400 shadow-[0_0_8px_rgba(16,185,129,0.7)]"
+                                className="nav-active-bar pointer-events-none absolute -bottom-0.5 left-1/2 h-[2.5px] rounded-full bg-emerald-600 dark:bg-emerald-500"
                                 aria-hidden="true"
                               />
                             ) : (

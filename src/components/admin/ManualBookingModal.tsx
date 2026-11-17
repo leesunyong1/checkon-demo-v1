@@ -11,7 +11,6 @@ import {
   Tag,
   Check,
   FileText,
-  Sparkles,
   Scissors,
   CheckCircle2,
 } from "lucide-react";

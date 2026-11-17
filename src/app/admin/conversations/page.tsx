@@ -26,7 +26,6 @@ import {
   Phone,
   Calendar,
   Clock,
-  Sparkles,
   CheckCircle2,
   Copy,
   ExternalLink,
@@ -373,7 +372,7 @@ function ConversationsContent() {
               onClick={() => setShowDemoPreview(true)}
               className="inline-flex items-center gap-2 rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/60 text-zinc-600 dark:text-zinc-300 px-3.5 py-2.5 text-xs font-medium hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
             >
-              <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+              <MessageSquare className="h-3.5 w-3.5 text-amber-500" />
               <span>예시 대화 샘플 미리보기</span>
             </button>
           </div>
@@ -477,7 +476,7 @@ function ConversationsContent() {
                 {ownerReviewCount}
               </span>
               {ownerReviewCount > 0 && statusFilter !== "owner-review" && (
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
               )}
             </button>
 
@@ -729,7 +728,7 @@ function ConversationsContent() {
                           className="inline-flex items-center gap-1 text-[0.6875rem] font-bold text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 px-2.5 py-1 rounded-lg hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors cursor-pointer"
                           title="체크온 특이사항 분석 & 소요 시간/요금 스마트 승인"
                         >
-                          <Sparkles className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                          <CheckCircle2 className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
                           <span>특이사항 승인</span>
                         </button>
                       )}
@@ -763,7 +762,7 @@ function ConversationsContent() {
                 <div className="mt-3.5 rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/30 p-3 text-xs space-y-1">
                   <div className="flex items-center justify-between font-bold text-emerald-900 dark:text-emerald-300">
                     <span className="flex items-center gap-1">
-                      <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
                       예약 조율 조건 요약
                     </span>
                     {activeCustom.summary.totalPrice && (
@@ -830,7 +829,7 @@ function ConversationsContent() {
                       <button
                         type="button"
                         onClick={() => handleConfirmDepositForConv(activeCustom)}
-                        className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs shadow-xs transition-all cursor-pointer flex items-center gap-1.5 active:scale-95"
+                        className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xs transition-all cursor-pointer flex items-center gap-1.5 active:scale-95"
                       >
                         <CheckCircle2 className="h-4 w-4" />
                         <span>💰 입금 확인 & 최종 확정</span>
@@ -867,9 +866,9 @@ function ConversationsContent() {
                         const res = getReservationForConv(activeCustom);
                         if (res) setSelectedApprovalReservation(res);
                       }}
-                      className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs shadow-xs transition-all cursor-pointer flex items-center gap-1.5 active:scale-95"
+                      className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xs transition-all cursor-pointer flex items-center gap-1.5 active:scale-95"
                     >
-                      <Sparkles className="h-3.5 w-3.5" />
+                      <CheckCircle2 className="h-3.5 w-3.5" />
                       <span>⚡ 특이사항 요약 &amp; 스마트 승인</span>
                     </button>
                     <button

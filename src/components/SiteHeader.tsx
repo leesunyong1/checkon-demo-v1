@@ -67,7 +67,7 @@ export function SiteHeader() {
                 {/* Animated elongated green bar indicator */}
                 {isActive ? (
                   <span
-                    className="nav-active-bar pointer-events-none absolute -bottom-0.5 left-1/2 h-[3.5px] rounded-full bg-gradient-to-r from-emerald-500 via-emerald-400 to-teal-400 shadow-[0_0_10px_rgba(16,185,129,0.7)]"
+                    className="nav-active-bar pointer-events-none absolute -bottom-0.5 left-1/2 h-[3px] rounded-full bg-emerald-600 dark:bg-emerald-500"
                     aria-hidden="true"
                   />
                 ) : (
@@ -193,7 +193,7 @@ export function SiteHeader() {
                   <div className="flex items-center gap-2.5">
                     {/* Animated vertical green bar for active mobile item */}
                     {isActive ? (
-                      <span className="h-5 w-1 rounded-full bg-gradient-to-b from-emerald-500 to-teal-400 shadow-[0_0_8px_#10B981] animate-in zoom-in-75 duration-300" />
+                      <span className="h-5 w-1 rounded-full bg-emerald-600 dark:bg-emerald-500 animate-in zoom-in-75 duration-300" />
                     ) : (
                       <span className="h-5 w-1 rounded-full bg-transparent transition-all group-hover:bg-emerald-500/30" />
                     )}

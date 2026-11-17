@@ -14,7 +14,6 @@ import {
 } from "@/lib/virtual-shop-data";
 import { useShopProfile } from "@/lib/shop-store";
 import {
-  Sparkles,
   Send,
   RotateCcw,
   Clock,

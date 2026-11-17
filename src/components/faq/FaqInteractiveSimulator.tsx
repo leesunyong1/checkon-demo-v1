@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Bot, User, Sparkles, ArrowRight, Check } from "lucide-react";
+import { Bot, User, Play, ArrowRight, Check } from "lucide-react";
 import { SIMULATOR_QUESTIONS } from "./faq-data";
 
 export function FaqInteractiveSimulator() {
@@ -31,7 +31,7 @@ export function FaqInteractiveSimulator() {
             원장님 전담 파트너 실시간 시뮬레이터
           </span>
           <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-[0.6875rem] font-medium text-brand ring-1 ring-brand/20">
-            <Sparkles className="h-3 w-3" />
+            <Play className="h-2.5 w-2.5 fill-current" />
             직접 눌러보기
           </span>
         </div>

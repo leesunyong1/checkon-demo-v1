@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import {
   X,
-  Sparkles,
   Clock,
   DollarSign,
   Tag,
@@ -162,7 +161,7 @@ export function MenuItemEditModal({
         <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 px-4 py-3.5 sm:px-5 sm:py-4 bg-zinc-50/50 dark:bg-zinc-900/50 shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
-              <Sparkles className="h-5 w-5" />
+              <Tag className="h-5 w-5" />
             </div>
             <div>
               <h2 className="text-sm sm:text-base font-extrabold text-[#111111] dark:text-white">

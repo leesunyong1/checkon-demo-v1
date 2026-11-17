@@ -3,7 +3,6 @@
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import {
-  Sparkles,
   Send,
   RotateCcw,
   Bot,
@@ -140,7 +139,7 @@ export function AdminAIAssistant() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white font-bold shadow-xs">
-              <Sparkles className="h-5 w-5" />
+              <Bot className="h-5 w-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -148,7 +147,7 @@ export function AdminAIAssistant() {
                   체크온 운영 파트너
                 </h2>
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 text-[0.6875rem] font-semibold text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-600/20">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#10B981] animate-pulse" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
                   실시간 조회 가능
                 </span>
               </div>

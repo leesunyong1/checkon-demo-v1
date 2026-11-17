@@ -9,7 +9,6 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
-  Sparkles,
   Clock,
   HeartHandshake,
   AlertCircle,

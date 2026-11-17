@@ -7,7 +7,7 @@ import {
   List as ListIcon,
   Check,
   AlertCircle,
-  Sparkles,
+  CheckCircle2,
   ArrowRight,
   Filter,
   FileText,
@@ -226,7 +226,7 @@ export default function Reservations() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start sm:items-center gap-3">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
-                <Sparkles className="h-5 w-5" />
+                <CalendarIcon className="h-5 w-5" />
               </span>
               <div>
                 <div className="flex items-center gap-2">
@@ -320,9 +320,9 @@ export default function Reservations() {
                 key={r.id}
                 className={`relative overflow-hidden rounded-2xl border transition-all duration-200 ${
                   isReview
-                    ? "border-amber-300 dark:border-amber-700/80 bg-gradient-to-r from-amber-500/[0.08] via-amber-500/[0.02] to-transparent bg-white dark:bg-[#121215] shadow-xs ring-1 ring-amber-400/30"
+                    ? "border-amber-300 dark:border-amber-700/80 bg-amber-50/50 dark:bg-amber-950/20 shadow-xs"
                     : isConfirmed
-                      ? "border-emerald-300 dark:border-emerald-800 bg-white dark:bg-[#121215] shadow-xs ring-1 ring-emerald-500/20"
+                      ? "border-emerald-300 dark:border-emerald-800 bg-white dark:bg-[#121215] shadow-xs"
                       : "border-border/80 dark:border-zinc-800 bg-white dark:bg-[#121215] hover:border-zinc-300 dark:hover:border-zinc-700 hover:shadow-xs"
                 }`}
               >
@@ -404,7 +404,7 @@ export default function Reservations() {
                               예약금 면제
                             </span>
                           ) : isDepositPending ? (
-                            <span className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[0.6875rem] font-bold bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300 dark:border-amber-800 animate-pulse">
+                            <span className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[0.6875rem] font-bold bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
                               💰 예약금({r.depositAmount || "20,000"}원) 입금대기
                             </span>
                           ) : null}
@@ -463,7 +463,7 @@ export default function Reservations() {
                           <button
                             type="button"
                             onClick={() => handleConfirmDeposit(r, false)}
-                            className="inline-flex items-center gap-1 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white px-3 py-1.5 text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
+                            className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
                             title="계좌 입금 확인 후 예약 최종 확정"
                           >
                             <Check className="h-3.5 w-3.5" />
@@ -512,10 +512,10 @@ export default function Reservations() {
                             <button
                               type="button"
                               onClick={() => setSelectedApprovalReservation(r)}
-                              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white px-3.5 py-2 text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
+                              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
                               title="체크온 특이사항 분석 및 시간/요금 스마트 승인"
                             >
-                              <Sparkles className="h-3.5 w-3.5" />
+                              <CheckCircle2 className="h-3.5 w-3.5" />
                               <span>⚡ 특이사항 승인</span>
                             </button>
                           </div>

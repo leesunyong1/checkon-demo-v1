@@ -15,7 +15,6 @@ import {
   X,
   ExternalLink,
   ChevronRight,
-  Sparkles,
 } from "lucide-react";
 import {
   type AdminNotification,
@@ -265,7 +264,7 @@ export function NotificationCenterDropdown({
           {/* Footer */}
           <div className="p-2.5 border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/70 flex items-center justify-between text-[10px] text-zinc-400">
             <span className="flex items-center gap-1">
-              <Sparkles className="h-3 w-3 text-emerald-500" />
+              <CheckCircle2 className="h-3 w-3 text-emerald-500" />
               <span>체크온 24시간 실시간 무인 모니터링 가동 중</span>
             </span>
             <button

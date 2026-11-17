@@ -10,7 +10,7 @@ import {
   AlertCircle,
   MessageSquare,
   ChevronRight,
-  Sparkles,
+
   Tag,
   Check,
   AlertTriangle,
@@ -337,7 +337,7 @@ export default function Overview() {
             <div className="flex items-start sm:items-center gap-3.5">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
                 {isTesterApproved ? (
-                  <Sparkles className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                  <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
                 ) : (
                   <AlertCircle className="h-5 w-5" />
                 )}
@@ -394,11 +394,11 @@ export default function Overview() {
 
       {/* Registered State: Unique Shop Booking Link Banner */}
       {isRegistered && (
-        <div className="relative overflow-hidden rounded-2xl border border-emerald-500/25 bg-gradient-to-r from-emerald-500/10 via-emerald-500/[0.04] to-transparent p-5 sm:p-6 dark:border-emerald-500/25 dark:bg-emerald-950/20 shadow-xs">
+        <div className="relative overflow-hidden rounded-2xl border border-emerald-500/20 bg-emerald-50/70 dark:bg-emerald-950/20 dark:border-emerald-500/20 p-5 sm:p-6 shadow-xs">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-1.5">
               <div className="flex items-center gap-2">
-                <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="flex h-2 w-2 rounded-full bg-emerald-500" />
                 <span className="text-xs font-bold text-emerald-800 dark:text-emerald-400 tracking-wide">
                   실시간 24시간 파트너 예약 연동 중
                 </span>
@@ -457,7 +457,7 @@ export default function Overview() {
         {/* Left: Live Revenue Chips */}
         <div className="flex flex-wrap items-center gap-3 text-xs">
           <div className="flex items-center gap-1.5">
-            <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="flex h-2 w-2 rounded-full bg-emerald-500" />
             <span className="text-zinc-500 dark:text-zinc-400">오늘 확정 매출:</span>
             <strong className="text-sm font-extrabold text-[#111111] dark:text-white tabular-nums">
               {formatPrice(todayRevenueTotal)}
@@ -571,7 +571,7 @@ export default function Overview() {
               <AlertCircle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" /> 확인 필요
             </span>
             <div className="flex items-center gap-1">
-              {needsOwner > 0 && <span className="h-2 w-2 rounded-full bg-amber-500 animate-pulse" />}
+              {needsOwner > 0 && <span className="h-2 w-2 rounded-full bg-amber-500" />}
               <ChevronRight className="h-4 w-4 text-[#9CA3AF] transition-transform group-hover:translate-x-1" />
             </div>
           </div>
@@ -685,7 +685,7 @@ export default function Overview() {
                 key={r.id}
                 className={`relative overflow-hidden rounded-2xl border transition-all duration-200 ${
                   isReview
-                    ? "border-amber-300 dark:border-amber-700/80 bg-gradient-to-r from-amber-500/[0.08] via-amber-500/[0.02] to-transparent bg-white dark:bg-[#121215] shadow-xs ring-1 ring-amber-400/30"
+                    ? "border-amber-300 dark:border-amber-700/80 bg-amber-50/50 dark:bg-amber-950/20 shadow-xs"
                     : "border-border/80 dark:border-zinc-800 bg-white dark:bg-[#121215] hover:border-zinc-300 dark:hover:border-zinc-700 hover:shadow-xs"
                 }`}
               >
@@ -971,7 +971,7 @@ export default function Overview() {
                         </span>
                       )}
                       {inq.statusType === "review" && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 px-2.5 py-0.5 text-xs font-bold text-amber-800 dark:text-amber-300 animate-pulse">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 px-2.5 py-0.5 text-xs font-bold text-amber-800 dark:text-amber-300">
                           {inq.status}
                         </span>
                       )}

@@ -12,7 +12,6 @@ import {
   UserCheck,
   UserX,
   ShieldAlert,
-  Sparkles,
   Tag,
   Plus,
   Edit3,
@@ -494,7 +493,7 @@ export default function CustomersPage() {
               <ShieldAlert className="h-4 w-4" />
               블랙리스트 관리
             </span>
-            <span className="h-2 w-2 rounded-full bg-rose-500 animate-pulse" />
+            <span className="h-2 w-2 rounded-full bg-rose-500" />
           </div>
           <p className="mt-2 text-2xl font-bold tracking-tight text-rose-700 dark:text-rose-300 tabular-nums">
             {stats.blacklisted}명
@@ -843,7 +842,7 @@ export default function CustomersPage() {
                 <div className="rounded-xl border border-emerald-200 dark:border-emerald-800/80 bg-emerald-50/40 dark:bg-emerald-950/20 p-4 space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
-                      <Sparkles className="h-4 w-4 text-[#10B981]" />
+                      <CheckCircle2 className="h-4 w-4 text-[#10B981]" />
                       체크온 고객 특이사항 요약 (자동 추출)
                     </span>
                     <span className="text-[0.625rem] text-emerald-600 font-semibold bg-emerald-100 dark:bg-emerald-900/60 px-2 py-0.5 rounded-full">

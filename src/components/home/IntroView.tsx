@@ -317,7 +317,7 @@ export function IntroView({ onEnter }: IntroViewProps) {
                         }`}
                       >
                         <span className="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-emerald-700">
-                          <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                          <span className="h-2 w-2 rounded-full bg-emerald-500" />
                           {ind.status}
                         </span>
                         <span className="mt-1.5 block text-xs sm:text-sm font-semibold leading-snug text-[#111111] break-keep">

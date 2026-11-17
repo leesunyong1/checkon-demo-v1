@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect } from "react";
 import {
   X,
-  Sparkles,
+  ClipboardCheck,
   Clock,
   CheckCircle2,
   AlertCircle,
@@ -188,8 +188,8 @@ export function SpecialRequestApprovalModal({
         {/* Header */}
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md px-4 py-3 sm:px-5 sm:py-4">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-xs">
-              <Sparkles className="h-5 w-5" />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-xs">
+              <ClipboardCheck className="h-5 w-5" />
             </span>
             <div>
               <div className="flex items-center gap-2">
@@ -340,7 +340,7 @@ export function SpecialRequestApprovalModal({
                     2. 시술 시간 변경 권장
                   </span>
                   {analysis.totalExtraMinutes > 0 && (
-                    <span className="text-[10px] bg-emerald-200 dark:bg-emerald-900 text-emerald-900 dark:text-emerald-100 px-1.5 py-0.2 rounded font-bold animate-pulse">
+                    <span className="text-[10px] bg-emerald-200 dark:bg-emerald-900 text-emerald-900 dark:text-emerald-100 px-1.5 py-0.2 rounded font-bold">
                       +{analysis.totalExtraMinutes}분 연장
                     </span>
                   )}
@@ -575,7 +575,7 @@ export function SpecialRequestApprovalModal({
               type="button"
               disabled={isSubmitting}
               onClick={handleApproveWithExtension}
-              className="min-h-[46px] w-full sm:w-auto px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-500 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold text-xs shadow-md transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50"
+              className="min-h-[46px] w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-sm transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50"
             >
               <CheckCircle2 className="h-4 w-4 shrink-0" />
               <span>✓ 승인 &amp; 시간 자동 연장 ({selectedDuration}분 적용)</span>

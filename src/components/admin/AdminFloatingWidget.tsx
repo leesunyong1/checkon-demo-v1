@@ -3,7 +3,6 @@
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import {
-  Sparkles,
   Bot,
   X,
   Send,
@@ -181,21 +180,21 @@ export function AdminFloatingWidget() {
           aria-label="체크온 운영 파트너 대화창"
           className="absolute bottom-18 right-0 mb-2 w-[calc(100vw-3rem)] sm:w-[420px] h-[580px] max-h-[82vh] rounded-3xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#121215] shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200"
         >
-          {/* Header (Indigo Gradient) */}
-          <div className="bg-gradient-to-r from-indigo-600 to-indigo-700 text-white px-5 py-4 flex items-center justify-between shrink-0 shadow-xs">
+          {/* Header (Clean Dark) */}
+          <div className="bg-[#111111] dark:bg-zinc-900 border-b border-white/10 text-white px-5 py-4 flex items-center justify-between shrink-0 shadow-xs">
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 p-1.5 text-white backdrop-blur-xs shadow-inner">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 p-1.5 text-white shadow-inner">
                 <LogoMark className="h-full w-full" inverted />
               </div>
               <div>
                 <div className="flex items-center gap-2">
                   <h3 className="text-sm font-bold tracking-tight">체크온 파트너</h3>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2 py-0.5 text-[0.625rem] font-semibold text-white">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[0.625rem] font-semibold text-zinc-300">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                     운영 지원 중
                   </span>
                 </div>
-                <p className="text-[0.6875rem] text-indigo-100 mt-0.5">
+                <p className="text-[0.6875rem] text-zinc-400 mt-0.5">
                   자연어로 매장 현황을 즉시 확인하세요
                 </p>
               </div>
@@ -366,7 +365,7 @@ export function AdminFloatingWidget() {
         type="button"
         aria-label="체크온 파트너 열기"
         onClick={() => setIsOpen(!isOpen)}
-        className="relative flex h-14 w-14 items-center justify-center rounded-full bg-indigo-600 hover:bg-indigo-700 text-white shadow-xl active:scale-95 transition-all duration-200 cursor-pointer group"
+        className="relative flex h-14 w-14 items-center justify-center rounded-full bg-[#111111] hover:bg-zinc-800 text-white shadow-xl border border-white/10 active:scale-95 transition-all duration-200 cursor-pointer group"
       >
         {isOpen ? (
           <X className="h-6 w-6 transition-transform duration-200 group-hover:rotate-90" />
@@ -379,7 +378,7 @@ export function AdminFloatingWidget() {
 
         {/* 대기/확인 필요 예약 알림 숫자 뱃지 */}
         {!isOpen && pendingCount > 0 && (
-          <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-rose-500 text-[0.6875rem] font-bold text-white shadow-xs ring-2 ring-white dark:ring-zinc-900 animate-pulse">
+          <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-rose-500 text-[0.6875rem] font-bold text-white shadow-xs ring-2 ring-white dark:ring-zinc-900">
             {pendingCount}
           </span>
         )}

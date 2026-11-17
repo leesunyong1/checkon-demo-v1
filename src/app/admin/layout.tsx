@@ -412,7 +412,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             </div>
             {shop.isRegistered ? (
               <span className="flex items-center gap-1 text-[0.625rem] text-emerald-400 font-bold shrink-0">
-                <span className="flex h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="flex h-2 w-2 rounded-full bg-emerald-400" />
                 <span>연동 중</span>
               </span>
             ) : (
@@ -468,7 +468,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 className={`group relative flex items-center justify-between rounded-xl px-4 py-3 text-sm font-medium transition-all duration-200 ease-out active:scale-[0.98] ${
                   isActive
                     ? isMasterItem
-                      ? "bg-gradient-to-r from-amber-600 to-amber-500 text-white font-bold shadow-md shadow-amber-950/30 translate-x-1"
+                      ? "bg-amber-600 text-white font-bold shadow-md shadow-amber-950/30 translate-x-1"
                       : "bg-[#10B981] text-white font-semibold shadow-md shadow-emerald-950/20 translate-x-1"
                     : isMasterItem
                       ? "text-amber-300 hover:bg-amber-400/10 hover:text-amber-200 hover:translate-x-1 border border-amber-400/20"
@@ -488,11 +488,11 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                   <span>{item.label}</span>
                 </div>
                 {item.href === "/admin/reservations" && unreadBookingsCount > 0 ? (
-                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-500 px-1.5 text-[0.625rem] font-bold text-white shadow-xs animate-bounce">
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-500 px-1.5 text-[0.625rem] font-bold text-white shadow-xs">
                     +{unreadBookingsCount}
                   </span>
                 ) : item.href === "/admin/conversations" && unreadReviewsCount > 0 ? (
-                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1.5 text-[0.625rem] font-bold text-white shadow-xs animate-pulse">
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1.5 text-[0.625rem] font-bold text-white shadow-xs">
                     ⚠️ {unreadReviewsCount}
                   </span>
                 ) : isMasterItem && !isActive ? (
@@ -500,7 +500,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                     MASTER
                   </span>
                 ) : isActive ? (
-                  <span className="h-1.5 w-1.5 rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.8)]" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-white" />
                 ) : null}
               </Link>
             );
@@ -618,7 +618,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               <div className="relative">
                 <Icon className={`h-5 w-5 ${isActive ? "text-emerald-400 scale-110" : ""}`} />
                 {isConversation && unreadReviewsCount > 0 && (
-                  <span className="absolute -top-1 -right-2 flex h-4 w-4 items-center justify-center rounded-full bg-amber-500 text-[0.5625rem] font-black text-black ring-2 ring-[#111111] animate-pulse">
+                  <span className="absolute -top-1 -right-2 flex h-4 w-4 items-center justify-center rounded-full bg-amber-500 text-[0.5625rem] font-black text-black ring-2 ring-[#111111]">
                     {unreadReviewsCount}
                   </span>
                 )}
@@ -627,7 +627,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 {item.label}
               </span>
               {isActive && (
-                <span className="absolute bottom-0.5 h-1 w-4 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]" />
+                <span className="absolute bottom-0.5 h-1 w-4 rounded-full bg-emerald-500" />
               )}
             </Link>
           );

@@ -14,7 +14,6 @@ import {
   CheckCircle2,
   AlertCircle,
   X,
-  Sparkles,
   ArrowRight,
   ChevronRight,
   Share2,
@@ -377,7 +376,7 @@ export default function LookupClientPage({ slug }: LookupClientPageProps) {
               </div>
               <button
                 type="submit"
-                className="h-11 px-6 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-95 shrink-0"
+                className="h-11 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-95 shrink-0"
               >
                 <Search className="h-4 w-4" />
                 <span>예약증 조회하기</span>
@@ -430,7 +429,7 @@ export default function LookupClientPage({ slug }: LookupClientPageProps) {
           {activeReservation ? (
             <div className="relative overflow-hidden rounded-3xl border-2 border-emerald-500/80 bg-white dark:bg-zinc-900 shadow-xl transition-all animate-in fade-in zoom-in-95 duration-200">
               {/* Ticket Top Ribbon */}
-              <div className="bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white px-5 sm:px-7 py-3 flex items-center justify-between text-xs">
+              <div className="bg-emerald-600 text-white px-5 sm:px-7 py-3 flex items-center justify-between text-xs">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="h-4 w-4" />
                   <span className="font-extrabold tracking-wider uppercase text-[11px]">
@@ -477,7 +476,7 @@ export default function LookupClientPage({ slug }: LookupClientPageProps) {
                           <strong className="text-sm font-extrabold text-amber-900 dark:text-amber-200">
                             예약금 입금 대기 중 ({activeReservation.depositAmount || "20,000"}원)
                           </strong>
-                          <span className="text-[10px] bg-amber-200 dark:bg-amber-900 text-amber-900 dark:text-amber-200 px-2 py-0.5 rounded font-extrabold animate-pulse">
+                          <span className="text-[10px] bg-amber-200 dark:bg-amber-900 text-amber-900 dark:text-amber-200 px-2 py-0.5 rounded font-extrabold">
                             입금 대기
                           </span>
                         </div>
@@ -527,7 +526,7 @@ export default function LookupClientPage({ slug }: LookupClientPageProps) {
                   </div>
                 ) : activeReservation.status === "done" ? (
                   <div className="rounded-2xl border border-zinc-300 dark:border-zinc-700 bg-zinc-100/80 dark:bg-zinc-800/50 p-4 text-zinc-700 dark:text-zinc-300 flex items-center gap-3">
-                    <Sparkles className="h-6 w-6 text-emerald-600" />
+                    <CheckCircle2 className="h-6 w-6 text-emerald-600" />
                     <div>
                       <strong className="text-sm font-bold text-foreground">시술이 완료되었습니다 ✨</strong>
                       <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">

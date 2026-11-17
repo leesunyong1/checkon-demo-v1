@@ -18,7 +18,7 @@ import {
   Clock,
   Coffee,
   HelpCircle,
-  Sparkles,
+  Save,
   ShieldCheck,
   Lock,
   ChevronDown,
@@ -442,7 +442,7 @@ export default function Settings() {
             onClick={handleSaveAll}
             className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-1.5 text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
           >
-            {saved ? <Check className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />}
+            {saved ? <Check className="h-3.5 w-3.5" /> : <Save className="h-3.5 w-3.5" />}
             <span>{saved ? "저장 완료" : "규칙 저장"}</span>
           </button>
         </div>
@@ -581,7 +581,7 @@ export default function Settings() {
               <div className="rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/60 dark:bg-amber-950/30 p-3 sm:p-4 space-y-2.5 animate-in fade-in duration-200">
                 <div className="flex items-center justify-between text-xs font-bold text-amber-950 dark:text-amber-200">
                   <span className="flex items-center gap-1.5">
-                    <Sparkles className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+                    <Clock className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
                     버퍼타임 적용 예시 (60분 시술 + 15분 버퍼)
                   </span>
                   <span className="text-[0.625rem] text-emerald-600 dark:text-emerald-400 font-semibold">
@@ -596,7 +596,7 @@ export default function Settings() {
                     <span className="text-[0.6875rem] font-bold">손님 시술 (60분)</span>
                   </div>
 
-                  <div className="col-span-2 bg-amber-500/25 border border-amber-400 text-amber-800 dark:text-amber-200 py-1.5 rounded flex flex-col items-center justify-center relative animate-pulse">
+                  <div className="col-span-2 bg-amber-500/25 border border-amber-400 text-amber-800 dark:text-amber-200 py-1.5 rounded flex flex-col items-center justify-center relative">
                     <span className="text-[0.5625rem] text-amber-600 dark:text-amber-400 font-mono">
                       15:00~15:15
                     </span>
@@ -1222,7 +1222,7 @@ export default function Settings() {
 
         {/* Real-time Calculation Tip */}
         <div className="rounded-xl bg-blue-50/60 dark:bg-blue-950/20 p-3 border border-blue-200/60 dark:border-blue-900/40 text-xs text-blue-900 dark:text-blue-300 flex items-start gap-2">
-          <Sparkles className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
+          <Clock className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
           <p className="leading-relaxed">
             <strong>0초 실시간 슬롯 연동:</strong> 시술 시간(분)을 변경하면 고객 예약 화면의 슬롯 계산 엔진이 즉시 해당 시간에 맞추어 연속 슬롯(30분/60분/90분/120분) 배정을 자동 재계산합니다.
           </p>

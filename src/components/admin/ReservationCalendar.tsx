@@ -8,7 +8,6 @@ import {
   Calendar as CalendarIcon,
   Clock,
   User,
-  Sparkles,
   CheckCircle2,
   AlertCircle,
   HelpCircle,
@@ -687,7 +686,7 @@ export function ReservationCalendar({
                             <span
                               className={`h-1.5 w-1.5 rounded-full shrink-0 ${
                                 isReview
-                                  ? "bg-amber-500 animate-pulse"
+                                  ? "bg-amber-500"
                                   : isCoordinating
                                     ? "bg-blue-500"
                                     : isDone
@@ -1121,7 +1120,7 @@ export function ReservationCalendar({
                         )}
                         {r.soakOff && (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-medium text-[0.6875rem]">
-                            <Sparkles className="h-3 w-3 text-zinc-400" />
+                            <Tag className="h-3 w-3 text-zinc-400" />
                             {r.soakOff}
                           </span>
                         )}
@@ -1194,7 +1193,7 @@ export function ReservationCalendar({
                           <button
                             type="button"
                             onClick={() => handleConfirmDeposit(r, false)}
-                            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white px-3 py-1.5 text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
+                            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
                             title="예약금 입금 확인 후 예약 최종 확정"
                           >
                             <Check className="h-3.5 w-3.5" />
@@ -1209,10 +1208,10 @@ export function ReservationCalendar({
                           <button
                             type="button"
                             onClick={() => setSelectedApprovalReservation(r)}
-                            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white px-3 py-1.5 text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
+                            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
                             title="체크온 특이사항 분석 & 시간 자동 연장 승인"
                           >
-                            <Sparkles className="h-3.5 w-3.5" />
+                            <CheckCircle2 className="h-3.5 w-3.5" />
                             <span>⚡ 특이사항 승인</span>
                           </button>
                         )}
@@ -1315,7 +1314,7 @@ export function ReservationCalendar({
 
           {/* Quick Tip Footer */}
           <div className="mt-4 pt-3 border-t border-[#E5E7EB] dark:border-zinc-800 text-[0.6875rem] text-[#6B7280] dark:text-zinc-400 flex items-center gap-1.5">
-            <Sparkles className="h-3.5 w-3.5 text-[#10B981] shrink-0" />
+            <CheckCircle2 className="h-3.5 w-3.5 text-[#10B981] shrink-0" />
             <span>체크온이 24시간 실시간으로 고객 일정을 자동 조율합니다.</span>
           </div>
         </div>

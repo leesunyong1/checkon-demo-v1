@@ -14,7 +14,6 @@ import {
   Phone,
   Mail,
   MessageSquare,
-  Sparkles,
   ExternalLink,
   UserCheck,
   XCircle,
@@ -257,7 +256,7 @@ export default function MasterDashboardPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-emerald-500" />
+              <UserCheck className="h-4 w-4 text-emerald-500" />
               <span>특정 사장님 계정 직접 즉시 승인</span>
             </h3>
             <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">

@@ -10,7 +10,6 @@ import {
   ArrowRight,
   ShieldCheck,
   ChevronDown,
-  Sparkles,
 } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -86,7 +85,7 @@ export default function Home() {
                   예약이 필요한
                   <br />
                   모든 순간,{" "}
-                  <span className="bg-linear-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent">
+                  <span className="text-emerald-600 dark:text-emerald-500">
                     체크온
                   </span>
                 </h1>
@@ -102,7 +101,7 @@ export default function Home() {
                     href="/beta"
                     className="inline-flex h-12 sm:h-13 w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-emerald-600 hover:bg-emerald-500 px-7 text-[0.9375rem] font-bold text-white transition-all duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] shadow-md hover:shadow-emerald-500/30 cursor-pointer"
                   >
-                    <Sparkles className="h-4 w-4" />
+                    <CheckCircle2 className="h-4 w-4" />
                     <span>베타테스터 모집</span>
                     <ArrowRight className="h-4 w-4" />
                   </Link>

@@ -14,7 +14,6 @@ import {
   Download,
   Filter,
   Flame,
-  Sparkles,
   BarChart3,
   ChevronRight,
   PieChart,
@@ -482,9 +481,9 @@ export function AnalyticsDashboard({
                   <div
                     className={`h-full rounded-full transition-all duration-500 ${
                       slot.pct >= 80
-                        ? "bg-gradient-to-r from-amber-500 to-rose-500"
+                        ? "bg-amber-500"
                         : slot.pct >= 50
-                          ? "bg-gradient-to-r from-emerald-500 to-teal-500"
+                          ? "bg-emerald-500"
                           : "bg-emerald-400 dark:bg-emerald-600"
                     }`}
                     style={{ width: `${Math.max(8, slot.pct)}%` }}

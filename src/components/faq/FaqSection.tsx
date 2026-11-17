@@ -6,7 +6,6 @@ import {
   Search,
   X,
   ChevronDown,
-  Sparkles,
   ThumbsUp,
   MessageCircleQuestion,
   ShieldCheck,
@@ -294,7 +293,7 @@ export function FaqSection({ isStandalonePage = false }: { isStandalonePage?: bo
                   <div className="border-t border-border/80 px-5 pb-6 pt-5 sm:px-6">
                     {/* Quick Highlight Box */}
                     <div className="flex items-start gap-2.5 rounded-xl border border-emerald-100 dark:border-emerald-950/60 bg-emerald-50/60 dark:bg-emerald-950/30 p-3.5 mb-4 text-xs sm:text-sm text-emerald-900 dark:text-emerald-200">
-                      <Sparkles className="h-4 w-4 shrink-0 text-brand mt-0.5" />
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-brand mt-0.5" />
                       <div>
                         <span className="font-semibold text-brand mr-1">핵심 요약:</span>
                         <span>{item.summary}</span>
@@ -404,7 +403,7 @@ export function FaqSection({ isStandalonePage = false }: { isStandalonePage?: bo
                 href="/experience"
                 className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-brand px-6 text-sm font-semibold text-brand-foreground shadow-xs hover:bg-emerald-600 transition-all hover:scale-[1.02] active:scale-[0.98]"
               >
-                <Sparkles className="h-4 w-4" />
+                <CheckCircle2 className="h-4 w-4" />
                 파트너 예약 체험하기
               </Link>
               <Link

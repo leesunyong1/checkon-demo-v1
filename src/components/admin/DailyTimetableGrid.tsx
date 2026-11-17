@@ -10,7 +10,6 @@ import {
   CheckCircle2,
   AlertCircle,
   Phone,
-  Sparkles,
   ChevronLeft,
   ChevronRight,
   Calendar,
@@ -163,7 +162,7 @@ export function DailyTimetableGrid({
       <div className="p-3.5 sm:p-5 border-b border-zinc-100 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-zinc-50/50 dark:bg-zinc-900/50">
         <div className="flex items-center justify-between sm:justify-start gap-3">
           <div className="flex items-center gap-1.5">
-            <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
             <h3 className="text-sm sm:text-base font-extrabold text-[#111111] dark:text-white flex items-center gap-1.5">
               <Clock className="h-4 w-4 text-emerald-600" />
               당일 세로형 타임테이블
@@ -310,7 +309,7 @@ export function DailyTimetableGrid({
                             }
                             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-[0.6875rem] font-bold shadow-2xs transition-colors cursor-pointer"
                           >
-                            <Sparkles className="h-3 w-3" />
+                            <CheckCircle2 className="h-3 w-3" />
                             <span>특이사항 승인</span>
                           </button>
                         )}
@@ -337,7 +336,7 @@ export function DailyTimetableGrid({
                   /* Case 2: Ongoing Treatment (Slot Occupied) */
                   <div className="h-9 rounded-xl border border-dashed border-emerald-300/60 dark:border-emerald-800/40 bg-emerald-50/15 dark:bg-emerald-950/10 px-3 flex items-center justify-between text-xs text-emerald-700 dark:text-emerald-400 font-medium">
                     <span className="flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-full bg-emerald-500/80 animate-pulse" />
+                      <span className="h-2 w-2 rounded-full bg-emerald-500/80" />
                       {ongoingReservation.customer} 님 시술 진행 중 ({ongoingReservation.menu})
                     </span>
                     <span className="text-[0.6875rem] text-zinc-400">

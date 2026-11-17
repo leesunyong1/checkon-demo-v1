@@ -257,7 +257,7 @@ export function parseSpecialRequest(reservation: Partial<Reservation>): ParsedSp
     items.push({
       id: "deposit-review",
       category: "deposit",
-      icon: "💰",
+      icon: "",
       title: "예약금 입금 확인",
       detail: "노쇼 방지 예약금(20,000원) 입금 확인 후 최종 승인",
       badgeClass:
@@ -325,7 +325,7 @@ export function parseSpecialRequest(reservation: Partial<Reservation>): ParsedSp
 
   // 요약 3: 추가 요금 및 시술 주의점
   if (totalExtraPrice > 0) {
-    top3KeySummary.push(`💰 예상 추가 요금: +${totalExtraPrice.toLocaleString()}원 (원클릭 합산 가능)`);
+    top3KeySummary.push(`예상 추가 요금: +${totalExtraPrice.toLocaleString()}원 (원클릭 합산 가능)`);
   } else if (cautionNotes.length > 0) {
     top3KeySummary.push(`⚠️ 시술 주의: ${cautionNotes[0]}`);
   } else {

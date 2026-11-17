@@ -468,8 +468,8 @@ export default function LookupClientPage({ slug }: LookupClientPageProps) {
                   activeReservation.depositStatus === "pending" ? (
                   <div className="rounded-2xl border border-amber-300 dark:border-amber-800 bg-amber-50/90 dark:bg-amber-950/40 p-4 text-amber-950 dark:text-amber-100 space-y-3">
                     <div className="flex items-start gap-3">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white shadow-xs text-sm">
-                        💰
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white shadow-xs">
+                        <CreditCard className="h-4 w-4" />
                       </span>
                       <div className="flex-1">
                         <div className="flex items-center gap-2">

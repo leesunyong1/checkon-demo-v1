@@ -326,8 +326,8 @@ export function ReservationCalendar({
       onUpdateReservation?.(res.reservation);
       toast.success(
         waived
-          ? `🎉 ${r.customer} 고객님의 예약이 면제 승인되어 최종 확정되었습니다!`
-          : `🎉 ${r.customer} 고객님의 예약금(${r.depositAmount || "20,000"}원) 입금이 확인되어 최종 확정되었습니다!`,
+          ? `${r.customer} 고객님의 예약이 면제 승인되어 최종 확정되었습니다.`
+          : `${r.customer} 고객님의 예약금(${r.depositAmount || "20,000"}원) 입금이 확인되어 최종 확정되었습니다.`,
         {
           description: `${r.time} · ${getReservationSummary(r)} (고객에게 확정 알림톡 발송 완료)`,
         },
@@ -1189,7 +1189,7 @@ export function ReservationCalendar({
                           title="예약금 입금 확인 후 예약 최종 확정"
                         >
                           <Check className="h-3.5 w-3.5 shrink-0" />
-                          <span className="whitespace-nowrap">💰 입금 확인 & 확정</span>
+                          <span className="whitespace-nowrap">입금 확인 & 확정</span>
                         </button>
                       )}
 
@@ -1203,13 +1203,6 @@ export function ReservationCalendar({
                           <Check className="h-3.5 w-3.5 shrink-0" />
                           <span className="whitespace-nowrap">예약 승인</span>
                         </button>
-                      )}
-
-                      {isConfirmed && (
-                        <div className="flex-1 min-w-[100px] flex items-center justify-center gap-1.5 py-1 px-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-bold whitespace-nowrap shrink-0">
-                          <Check className="h-3.5 w-3.5 shrink-0" />
-                          <span>최종 확정 완료</span>
-                        </div>
                       )}
 
                       {isCoordinating && (

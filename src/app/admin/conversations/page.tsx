@@ -774,7 +774,7 @@ function ConversationsContent() {
                       </span>
                     ) : (
                       <span className="text-amber-700 dark:text-amber-300 font-bold bg-amber-100 dark:bg-amber-950/60 px-1.5 py-0.2 rounded">
-                        💰 예약금 입금대기 ({activeCustom.depositAmount || "20,000"}원)
+                        예약금 입금대기 ({activeCustom.depositAmount || "20,000"}원)
                       </span>
                     )}
                   </div>
@@ -790,7 +790,7 @@ function ConversationsContent() {
                   <div className="mx-5 sm:mx-6 mt-3.5 p-3.5 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50/90 dark:bg-amber-950/40 text-amber-950 dark:text-amber-100 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs animate-in fade-in">
                     <div className="flex items-start gap-2.5">
                       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-500 text-white shadow-xs text-sm">
-                        💰
+                        <CheckCircle2 className="h-4 w-4" />
                       </span>
                       <div>
                         <div className="flex items-center gap-2">
@@ -814,7 +814,7 @@ function ConversationsContent() {
                         className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xs transition-all cursor-pointer flex items-center gap-1.5 active:scale-95"
                       >
                         <CheckCircle2 className="h-4 w-4" />
-                        <span>💰 입금 확인 & 최종 확정</span>
+                        <span>입금 확인 & 최종 확정</span>
                       </button>
                     </div>
                   </div>

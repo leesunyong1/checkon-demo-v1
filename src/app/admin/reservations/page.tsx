@@ -138,8 +138,8 @@ export default function Reservations() {
       handleUpdateReservation(res.reservation);
       toast.success(
         waived
-          ? `🎉 ${r.customer} 고객님의 예약이 면제 승인되어 최종 확정되었습니다!`
-          : `🎉 ${r.customer} 고객님의 예약금(${r.depositAmount || "20,000"}원) 입금이 확인되어 최종 확정되었습니다!`,
+          ? `${r.customer} 고객님의 예약이 면제 승인되어 최종 확정되었습니다.`
+          : `${r.customer} 고객님의 예약금(${r.depositAmount || "20,000"}원) 입금이 확인되어 최종 확정되었습니다.`,
         {
           description: `${r.date} ${r.time} · ${r.menu} (고객에게 확정 알림톡 발송 완료)`,
         },
@@ -424,7 +424,7 @@ export default function Reservations() {
                           {/* Deposit Status Pill (2단계) */}
                           {r.depositStatus === "paid" ? (
                             <span className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[0.6875rem] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 whitespace-nowrap shrink-0">
-                              💰 예약금 확인완료
+                              예약금 확인완료
                             </span>
                           ) : r.depositStatus === "waived" ? (
                             <span className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[0.6875rem] font-bold bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700 whitespace-nowrap shrink-0">
@@ -432,7 +432,7 @@ export default function Reservations() {
                             </span>
                           ) : isDepositPending ? (
                             <span className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[0.6875rem] font-bold bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300 dark:border-amber-800 whitespace-nowrap shrink-0">
-                              💰 예약금({r.depositAmount || "20,000"}원) 입금대기
+                              예약금({r.depositAmount || "20,000"}원) 입금대기
                             </span>
                           ) : null}
                         </div>
@@ -480,7 +480,7 @@ export default function Reservations() {
                               title="계좌 입금 확인 후 예약 최종 확정"
                             >
                               <Check className="h-3.5 w-3.5 shrink-0" />
-                              <span className="whitespace-nowrap">💰 입금 확인 & 확정</span>
+                              <span className="whitespace-nowrap">입금 확인 & 확정</span>
                             </button>
                             <button
                               type="button"
@@ -489,30 +489,6 @@ export default function Reservations() {
                               title="단골/지인 예약금 면제 후 확정"
                             >
                               <span className="whitespace-nowrap">면제 확정</span>
-                            </button>
-                          </div>
-                        )}
-
-                        {isConfirmed && (
-                          <div className="flex items-center gap-2 shrink-0">
-                            <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1 whitespace-nowrap shrink-0">
-                              <Check className="h-3.5 w-3.5 shrink-0" />
-                              최종 확정
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const updated: Reservation = {
-                                  ...r,
-                                  status: "done",
-                                  note: r.note ? `${r.note} (시술 완료)` : "시술 완료",
-                                };
-                                handleUpdateReservation(updated);
-                                toast.success(`${r.customer} 고객님의 시술이 완료 처리되었습니다.`);
-                              }}
-                              className="text-[0.6875rem] font-bold text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 px-2 py-1 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
-                            >
-                              시술 완료
                             </button>
                           </div>
                         )}

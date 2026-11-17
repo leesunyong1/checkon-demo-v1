@@ -42,10 +42,7 @@ export function AnalyticsDashboard({
     if (period === "all") return reservations;
     if (period === "today") {
       return reservations.filter(
-        (r) =>
-          r.date.includes("9월 30일") ||
-          r.date.includes("오늘") ||
-          r.isoDate === "2026-09-30",
+        (r) => r.date.includes("9월 30일") || r.date.includes("오늘") || r.isoDate === "2026-09-30",
       );
     }
     if (period === "week") {
@@ -72,22 +69,13 @@ export function AnalyticsDashboard({
     );
 
     // Total Revenue
-    const totalRevenue = validReservations.reduce(
-      (acc, r) => acc + (r.price || 50000),
-      0,
-    );
+    const totalRevenue = validReservations.reduce((acc, r) => acc + (r.price || 50000), 0);
 
     // Today's revenue
     const todayRes = reservations.filter(
-      (r) =>
-        r.date.includes("9월 30일") ||
-        r.date.includes("오늘") ||
-        r.isoDate === "2026-09-30",
+      (r) => r.date.includes("9월 30일") || r.date.includes("오늘") || r.isoDate === "2026-09-30",
     );
-    const todayRevenue = todayRes.reduce(
-      (acc, r) => acc + (r.price || 50000),
-      0,
-    );
+    const todayRevenue = todayRes.reduce((acc, r) => acc + (r.price || 50000), 0);
 
     // Average Order Value (AOV)
     const count = validReservations.length;
@@ -101,9 +89,7 @@ export function AnalyticsDashboard({
     });
 
     const uniqueCustomers = Object.keys(customerCounts);
-    const repeatCustomers = uniqueCustomers.filter(
-      (name) => (customerCounts[name] || 0) >= 2,
-    );
+    const repeatCustomers = uniqueCustomers.filter((name) => (customerCounts[name] || 0) >= 2);
     const repeatRate =
       uniqueCustomers.length > 0
         ? Math.round((repeatCustomers.length / uniqueCustomers.length) * 100)
@@ -198,10 +184,7 @@ export function AnalyticsDashboard({
   const segmentStats = useMemo(() => {
     const total = Math.max(1, reservations.length);
     const soakOffCount = reservations.filter(
-      (r) =>
-        r.soakOff &&
-        !r.soakOff.includes("제거 없음") &&
-        r.soakOff !== "없음",
+      (r) => r.soakOff && !r.soakOff.includes("제거 없음") && r.soakOff !== "없음",
     ).length;
     const memoCount = reservations.filter((r) => !!r.note).length;
     const regularCount = Math.round(total * (metrics.repeatRate / 100));
@@ -246,8 +229,7 @@ export function AnalyticsDashboard({
       ]);
 
       const csvContent =
-        "\uFEFF" +
-        [headers.join(","), ...rows.map((row) => row.join(","))].join("\n");
+        "\uFEFF" + [headers.join(","), ...rows.map((row) => row.join(","))].join("\n");
 
       const blob = new Blob([csvContent], {
         type: "text/csv;charset=utf-8;",
@@ -285,7 +267,8 @@ export function AnalyticsDashboard({
             </span>
           </div>
           <p className="text-xs text-[#6B7280] dark:text-zinc-400 mt-1">
-            원장님의 오늘 확정 매출, 객단가, 재방문율 및 골든 타임 슬롯 집중도를 실시간으로 투명하게 분석합니다.
+            원장님의 오늘 확정 매출, 객단가, 재방문율 및 골든 타임 슬롯 집중도를 실시간으로 투명하게
+            분석합니다.
           </p>
         </div>
 
@@ -340,13 +323,10 @@ export function AnalyticsDashboard({
           </div>
           <div>
             <p className="text-2xl sm:text-3xl font-extrabold text-[#111111] dark:text-white tabular-nums">
-              {formatPrice(
-                period === "today" ? metrics.todayRevenue : metrics.totalRevenue,
-              )}
+              {formatPrice(period === "today" ? metrics.todayRevenue : metrics.totalRevenue)}
             </p>
             <p className="text-[0.6875rem] text-[#6B7280] dark:text-zinc-400 mt-1">
-              총 {period === "today" ? metrics.todayCount : metrics.totalCount}건
-              예약 접수 완료
+              총 {period === "today" ? metrics.todayCount : metrics.totalCount}건 예약 접수 완료
             </p>
           </div>
         </div>
@@ -494,7 +474,10 @@ export function AnalyticsDashboard({
           </div>
 
           <div className="rounded-xl bg-zinc-50 dark:bg-zinc-800/50 p-3 text-xs text-zinc-600 dark:text-zinc-300 border border-zinc-200/60 dark:border-zinc-700/60 flex items-center justify-between">
-            <span>💡 <strong>운영 팁:</strong> 14:00~17:30 피크 타임 슬롯은 예약금 정책을 엄격히 적용하여 공백 슬롯을 방지하세요.</span>
+            <span>
+              💡 <strong>운영 팁:</strong> 14:00~17:30 피크 타임 슬롯은 예약금 정책을 엄격히
+              적용하여 공백 슬롯을 방지하세요.
+            </span>
           </div>
         </div>
 
@@ -582,4 +565,3 @@ export function AnalyticsDashboard({
     </div>
   );
 }
-

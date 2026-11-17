@@ -1,8 +1,6 @@
 "use client";
 
-import {
-  type Reservation,
-} from "./demo-data";
+import { type Reservation } from "./demo-data";
 import {
   getCustomerBookings,
   getReminderNotifications,
@@ -137,13 +135,15 @@ function triggerAutoNotification(res: Reservation, type: ReminderType): boolean 
         shopAddress: "서울 강남구 역삼로 123",
         date: res.date,
         time: res.time,
-        menu: (res as any).treatment || res.menu,
+        menu: res.menu,
         depositAmount: res.depositAmount,
         type,
       }),
     }).catch(() => {});
 
-    console.log(`[체크온 3단계 무인 자동 발송 성공] ${res.customer} 고객님 -> [${type}] 자동 발송 완료`);
+    console.log(
+      `[체크온 3단계 무인 자동 발송 성공] ${res.customer} 고객님 -> [${type}] 자동 발송 완료`,
+    );
 
     // [6단계] 2차 또는 3차 발송 시 원장님 알림 센터에 "리마인더 자동 발송 완료" 알림 추가
     if (type === "d-1" || type === "d-day") {
@@ -155,10 +155,12 @@ function triggerAutoNotification(res: Reservation, type: ReminderType): boolean 
           link: "/admin/reservations",
           customerName: res.customer,
           customerPhone: res.customerPhone,
-          customerTier: (res as any).customerTier || "regular",
+          customerTier: res.customerTier || "regular",
           reservationId: res.id,
         });
-      } catch {}
+      } catch {
+        /* ignore notification error */
+      }
     }
 
     return true;
@@ -167,4 +169,3 @@ function triggerAutoNotification(res: Reservation, type: ReminderType): boolean 
     return false;
   }
 }
-

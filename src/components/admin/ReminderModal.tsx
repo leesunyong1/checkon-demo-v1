@@ -17,10 +17,7 @@ import {
   Check,
 } from "lucide-react";
 import { toast } from "sonner";
-import {
-  type Reservation,
-  getReservationSummary,
-} from "@/lib/demo-data";
+import { type Reservation, getReservationSummary } from "@/lib/demo-data";
 import {
   type ReminderType,
   type ReminderChannel,
@@ -69,7 +66,7 @@ export function ReminderModal({ isOpen, onClose, reservation }: ReminderModalPro
       customer: reservation.customer,
       date: reservation.date,
       time: reservation.time,
-      treatment: (reservation as any).treatment || reservation.menu,
+      treatment: reservation.menu,
       customerPhone: reservation.customerPhone,
       depositAmount: reservation.depositAmount,
       shopName: shop?.name,
@@ -85,7 +82,9 @@ export function ReminderModal({ isOpen, onClose, reservation }: ReminderModalPro
     setIsSending(true);
     try {
       playNotificationSound();
-    } catch {}
+    } catch {
+      /* ignore audio error */
+    }
 
     setTimeout(() => {
       sendReminderNotification({
@@ -112,7 +111,7 @@ export function ReminderModal({ isOpen, onClose, reservation }: ReminderModalPro
           shopPhone: shop?.phone,
           date: reservation.date,
           time: reservation.time,
-          menu: (reservation as any).treatment || reservation.menu,
+          menu: reservation.menu,
           depositAmount: reservation.depositAmount,
           type: activeType,
           channel: activeChannel,
@@ -155,7 +154,8 @@ export function ReminderModal({ isOpen, onClose, reservation }: ReminderModalPro
                 </span>
               </div>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                {reservation.customer} 고객님 · {reservation.date} {reservation.time} ({reservation.menu})
+                {reservation.customer} 고객님 · {reservation.date} {reservation.time} (
+                {reservation.menu})
               </p>
             </div>
           </div>
@@ -180,7 +180,9 @@ export function ReminderModal({ isOpen, onClose, reservation }: ReminderModalPro
                 100% 전자동 무인 발송 시스템 작동 중
               </strong>
               <p className="text-[11px] text-emerald-800 dark:text-emerald-300 leading-relaxed">
-                원장님이 일일이 누르지 않아도, <strong>[1차 즉시 확정 ➜ 2차 전일 D-1 ➜ 3차 당일 2시간 전]</strong> 3단계 리마인더가 고객 휴대폰으로 시계태엽처럼 자동 발송됩니다.
+                원장님이 일일이 누르지 않아도,{" "}
+                <strong>[1차 즉시 확정 ➜ 2차 전일 D-1 ➜ 3차 당일 2시간 전]</strong> 3단계 리마인더가
+                고객 휴대폰으로 시계태엽처럼 자동 발송됩니다.
               </p>
             </div>
           </div>
@@ -353,7 +355,8 @@ export function ReminderModal({ isOpen, onClose, reservation }: ReminderModalPro
             </button>
 
             <p className="text-[11px] text-center text-zinc-500">
-              * 3단계 무인 스케줄러가 시간 맞춰 고객 폰으로 100% 자동 발송하며, 위 버튼은 고객이 문자를 분실했을 때 사용하는 재전송 기능입니다.
+              * 3단계 무인 스케줄러가 시간 맞춰 고객 폰으로 100% 자동 발송하며, 위 버튼은 고객이
+              문자를 분실했을 때 사용하는 재전송 기능입니다.
             </p>
           </div>
 
@@ -385,9 +388,7 @@ export function ReminderModal({ isOpen, onClose, reservation }: ReminderModalPro
                       <div className="flex items-center gap-2 min-w-0">
                         <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
                         <div className="min-w-0">
-                          <span className="font-bold text-zinc-900 dark:text-white">
-                            [{label}]
-                          </span>
+                          <span className="font-bold text-zinc-900 dark:text-white">[{label}]</span>
                           <span className="ml-1 text-zinc-500 truncate">
                             {r.customerName} ({r.channel === "kakao_alimtalk" ? "알림톡" : "문자"})
                           </span>

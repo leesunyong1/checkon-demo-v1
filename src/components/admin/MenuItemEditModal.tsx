@@ -67,10 +67,7 @@ export function MenuItemEditModal({
     if (initialItem) {
       setName(initialItem.name || "");
       const cat = initialItem.category || "손 젤네일";
-      if (
-        DEFAULT_CATEGORIES.includes(cat) ||
-        existingCategories.includes(cat)
-      ) {
+      if (DEFAULT_CATEGORIES.includes(cat) || existingCategories.includes(cat)) {
         setCategory(cat);
         setCustomCategory("");
       } else {
@@ -122,10 +119,7 @@ export function MenuItemEditModal({
     e.preventDefault();
     if (!name.trim()) return;
 
-    const finalCategory =
-      category === "direct"
-        ? customCategory.trim() || "기본 시술"
-        : category;
+    const finalCategory = category === "direct" ? customCategory.trim() || "기본 시술" : category;
 
     const itemData = {
       ...(initialItem?.id ? { id: initialItem.id } : {}),
@@ -184,230 +178,236 @@ export function MenuItemEditModal({
         {/* Form Body - Scrollable */}
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden">
           <div className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1">
-          {/* 1. Menu Name */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center justify-between">
-              <span>시술 메뉴명 *</span>
-              <span className="text-[0.6875rem] text-zinc-400 font-normal">필수</span>
-            </label>
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="예: 이달의 아트 (10월 스페셜), 기본 손 젤"
-              className="h-10 w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3.5 text-sm sm:text-xs font-bold text-foreground focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
-            />
-          </div>
+            {/* 1. Menu Name */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center justify-between">
+                <span>시술 메뉴명 *</span>
+                <span className="text-[0.6875rem] text-zinc-400 font-normal">필수</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="예: 이달의 아트 (10월 스페셜), 기본 손 젤"
+                className="h-10 w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3.5 text-sm sm:text-xs font-bold text-foreground focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+              />
+            </div>
 
-          {/* 2. Category */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
-              <Tag className="h-3.5 w-3.5 text-emerald-600" />
-              <span>카테고리 구분</span>
-            </label>
-            <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
-              {categoryOptions.map((cat) => (
+            {/* 2. Category */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
+                <Tag className="h-3.5 w-3.5 text-emerald-600" />
+                <span>카테고리 구분</span>
+              </label>
+              <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
+                {categoryOptions.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => {
+                      setCategory(cat);
+                      setCustomCategory("");
+                    }}
+                    className={`min-h-[32px] px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer border active:scale-95 ${
+                      category === cat
+                        ? "bg-emerald-600 text-white border-emerald-600 shadow-2xs font-bold"
+                        : "bg-zinc-50 dark:bg-zinc-800/80 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700 hover:border-zinc-400"
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
                 <button
-                  key={cat}
                   type="button"
-                  onClick={() => {
-                    setCategory(cat);
-                    setCustomCategory("");
-                  }}
+                  onClick={() => setCategory("direct")}
                   className={`min-h-[32px] px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer border active:scale-95 ${
-                    category === cat
+                    category === "direct"
                       ? "bg-emerald-600 text-white border-emerald-600 shadow-2xs font-bold"
                       : "bg-zinc-50 dark:bg-zinc-800/80 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700 hover:border-zinc-400"
                   }`}
                 >
-                  {cat}
+                  + 직접 입력
                 </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => setCategory("direct")}
-                className={`min-h-[32px] px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer border active:scale-95 ${
-                  category === "direct"
-                    ? "bg-emerald-600 text-white border-emerald-600 shadow-2xs font-bold"
-                    : "bg-zinc-50 dark:bg-zinc-800/80 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700 hover:border-zinc-400"
-                }`}
-              >
-                + 직접 입력
-              </button>
-            </div>
-
-            {category === "direct" && (
-              <input
-                type="text"
-                value={customCategory}
-                onChange={(e) => setCustomCategory(e.target.value)}
-                placeholder="새 카테고리 이름 입력 (예: 웨딩 스페셜)"
-                className="mt-1.5 h-10 w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 text-sm sm:text-xs font-medium text-foreground focus:border-emerald-500 focus:outline-none"
-              />
-            )}
-          </div>
-
-          {/* 3. Duration & Price (2 Columns) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            {/* Duration */}
-            <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/40 p-3.5 space-y-2">
-              <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center justify-between">
-                <span className="flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
-                  시술 시간(분) *
-                </span>
-                <span className="text-[0.6875rem] font-bold text-blue-600 dark:text-blue-400">
-                  {durationMinutes}분 소요
-                </span>
-              </label>
-
-              <div className="flex items-center gap-1.5">
-                <input
-                  type="number"
-                  min={15}
-                  step={5}
-                  value={durationMinutes}
-                  onChange={(e) =>
-                    setDurationMinutes(parseInt(e.target.value, 10) || 60)
-                  }
-                  className="h-10 w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 text-sm sm:text-xs font-bold text-foreground focus:border-emerald-500 focus:outline-none"
-                />
-                <span className="text-xs font-bold text-zinc-500 shrink-0">분</span>
               </div>
 
-              {/* Fast Duration Chips */}
-              <div className="flex flex-wrap gap-1 pt-0.5">
-                {COMMON_DURATION_PRESETS.map((p) => (
-                  <button
-                    key={p.value}
-                    type="button"
-                    onClick={() => setDurationMinutes(p.value)}
-                    className={`min-h-[28px] text-xs sm:text-[0.625rem] px-2.5 py-1 rounded-md font-semibold transition-colors cursor-pointer border active:scale-95 ${
-                      durationMinutes === p.value
-                        ? "bg-blue-600 text-white border-blue-600 font-bold"
-                        : "bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-700 hover:border-zinc-400"
-                    }`}
-                  >
-                    {p.label.split(" ")[0]}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Price */}
-            <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/40 p-3.5 space-y-2">
-              <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center justify-between">
-                <span className="flex items-center gap-1.5">
-                  <DollarSign className="h-3.5 w-3.5 text-emerald-600" />
-                  시술 가격 *
-                </span>
-                <span className="text-[0.6875rem] font-bold text-emerald-700 dark:text-emerald-400">
-                  {price.toLocaleString()}원
-                </span>
-              </label>
-
-              <div className="flex items-center gap-1.5">
+              {category === "direct" && (
                 <input
                   type="text"
-                  value={priceInput}
-                  onChange={(e) => handlePriceChange(e.target.value)}
-                  placeholder="예: 50,000"
-                  className="h-10 w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 text-sm sm:text-xs font-bold text-foreground focus:border-emerald-500 focus:outline-none"
+                  value={customCategory}
+                  onChange={(e) => setCustomCategory(e.target.value)}
+                  placeholder="새 카테고리 이름 입력 (예: 웨딩 스페셜)"
+                  className="mt-1.5 h-10 w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 text-sm sm:text-xs font-medium text-foreground focus:border-emerald-500 focus:outline-none"
                 />
-                <span className="text-xs font-bold text-zinc-500 shrink-0">원</span>
+              )}
+            </div>
+
+            {/* 3. Duration & Price (2 Columns) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              {/* Duration */}
+              <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/40 p-3.5 space-y-2">
+                <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center justify-between">
+                  <span className="flex items-center gap-1.5">
+                    <Clock className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
+                    시술 시간(분) *
+                  </span>
+                  <span className="text-[0.6875rem] font-bold text-blue-600 dark:text-blue-400">
+                    {durationMinutes}분 소요
+                  </span>
+                </label>
+
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    min={15}
+                    step={5}
+                    value={durationMinutes}
+                    onChange={(e) => setDurationMinutes(parseInt(e.target.value, 10) || 60)}
+                    className="h-10 w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 text-sm sm:text-xs font-bold text-foreground focus:border-emerald-500 focus:outline-none"
+                  />
+                  <span className="text-xs font-bold text-zinc-500 shrink-0">분</span>
+                </div>
+
+                {/* Fast Duration Chips */}
+                <div className="flex flex-wrap gap-1 pt-0.5">
+                  {COMMON_DURATION_PRESETS.map((p) => (
+                    <button
+                      key={p.value}
+                      type="button"
+                      onClick={() => setDurationMinutes(p.value)}
+                      className={`min-h-[28px] text-xs sm:text-[0.625rem] px-2.5 py-1 rounded-md font-semibold transition-colors cursor-pointer border active:scale-95 ${
+                        durationMinutes === p.value
+                          ? "bg-blue-600 text-white border-blue-600 font-bold"
+                          : "bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-700 hover:border-zinc-400"
+                      }`}
+                    >
+                      {p.label.split(" ")[0]}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              {/* Fast Price Add Chips */}
-              <div className="flex flex-wrap gap-1 pt-0.5">
-                {[5000, 10000, 50000].map((amt) => (
-                  <button
-                    key={amt}
-                    type="button"
-                    onClick={() => handleAddPrice(amt)}
-                    className="min-h-[28px] text-xs sm:text-[0.625rem] px-2.5 py-1 rounded-md font-semibold bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700 hover:border-emerald-500 hover:text-emerald-600 active:scale-95 transition-colors cursor-pointer"
-                  >
-                    +{amt.toLocaleString()}원
-                  </button>
-                ))}
+              {/* Price */}
+              <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/40 p-3.5 space-y-2">
+                <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center justify-between">
+                  <span className="flex items-center gap-1.5">
+                    <DollarSign className="h-3.5 w-3.5 text-emerald-600" />
+                    시술 가격 *
+                  </span>
+                  <span className="text-[0.6875rem] font-bold text-emerald-700 dark:text-emerald-400">
+                    {price.toLocaleString()}원
+                  </span>
+                </label>
+
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    value={priceInput}
+                    onChange={(e) => handlePriceChange(e.target.value)}
+                    placeholder="예: 50,000"
+                    className="h-10 w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 text-sm sm:text-xs font-bold text-foreground focus:border-emerald-500 focus:outline-none"
+                  />
+                  <span className="text-xs font-bold text-zinc-500 shrink-0">원</span>
+                </div>
+
+                {/* Fast Price Add Chips */}
+                <div className="flex flex-wrap gap-1 pt-0.5">
+                  {[5000, 10000, 50000].map((amt) => (
+                    <button
+                      key={amt}
+                      type="button"
+                      onClick={() => handleAddPrice(amt)}
+                      className="min-h-[28px] text-xs sm:text-[0.625rem] px-2.5 py-1 rounded-md font-semibold bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700 hover:border-emerald-500 hover:text-emerald-600 active:scale-95 transition-colors cursor-pointer"
+                    >
+                      +{amt.toLocaleString()}원
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
-          </div>
 
-          {/* 4. Description */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
-              <FileText className="h-3.5 w-3.5 text-zinc-500" />
-              <span>시술 상세 설명 (선택)</span>
-            </label>
-            <textarea
-              rows={2}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="예: 굳은살 정리 + 쉐입 + 컬러 2가지 무료 선택 + 탑젤 코팅"
-              className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 p-3 text-xs text-foreground placeholder:text-zinc-400 focus:border-emerald-500 focus:outline-none"
-            />
-          </div>
-
-          {/* 5. Toggles (Popular, Sold-Out, Hidden) */}
-          <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40 p-3.5 space-y-2.5">
-            <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200 block">
-              노출 & 판매 상태 제어
-            </span>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              {/* Popular */}
-              <button
-                type="button"
-                onClick={() => setIsPopular(!isPopular)}
-                className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between ${
-                  isPopular
-                    ? "border-amber-400 bg-amber-50/80 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 shadow-2xs"
-                    : "border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400"
-                }`}
-              >
-                <div className="flex items-center gap-1.5">
-                  <Flame className={`h-4 w-4 ${isPopular ? "text-amber-600" : "text-zinc-400"}`} />
-                  <span className="text-xs font-bold">인기/대표 시술</span>
-                </div>
-                {isPopular && <Check className="h-3.5 w-3.5 text-amber-600 shrink-0" />}
-              </button>
-
-              {/* Sold Out */}
-              <button
-                type="button"
-                onClick={() => setIsSoldOut(!isSoldOut)}
-                className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between ${
-                  isSoldOut
-                    ? "border-rose-400 bg-rose-50/80 dark:bg-rose-950/30 text-rose-900 dark:text-rose-200 shadow-2xs"
-                    : "border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400"
-                }`}
-              >
-                <div className="flex items-center gap-1.5">
-                  <AlertCircle className={`h-4 w-4 ${isSoldOut ? "text-rose-600" : "text-zinc-400"}`} />
-                  <span className="text-xs font-bold">품절 (예약 불가)</span>
-                </div>
-                {isSoldOut && <Check className="h-3.5 w-3.5 text-rose-600 shrink-0" />}
-              </button>
-
-              {/* Hidden */}
-              <button
-                type="button"
-                onClick={() => setIsHidden(!isHidden)}
-                className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between ${
-                  isHidden
-                    ? "border-zinc-500 bg-zinc-200/70 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 shadow-2xs"
-                    : "border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400"
-                }`}
-              >
-                <div className="flex items-center gap-1.5">
-                  <EyeOff className={`h-4 w-4 ${isHidden ? "text-zinc-700 dark:text-zinc-300" : "text-zinc-400"}`} />
-                  <span className="text-xs font-bold">고객 숨김 (보관)</span>
-                </div>
-                {isHidden && <Check className="h-3.5 w-3.5 text-zinc-700 dark:text-zinc-300 shrink-0" />}
-              </button>
+            {/* 4. Description */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
+                <FileText className="h-3.5 w-3.5 text-zinc-500" />
+                <span>시술 상세 설명 (선택)</span>
+              </label>
+              <textarea
+                rows={2}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="예: 굳은살 정리 + 쉐입 + 컬러 2가지 무료 선택 + 탑젤 코팅"
+                className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 p-3 text-xs text-foreground placeholder:text-zinc-400 focus:border-emerald-500 focus:outline-none"
+              />
             </div>
-          </div>
+
+            {/* 5. Toggles (Popular, Sold-Out, Hidden) */}
+            <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40 p-3.5 space-y-2.5">
+              <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200 block">
+                노출 & 판매 상태 제어
+              </span>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {/* Popular */}
+                <button
+                  type="button"
+                  onClick={() => setIsPopular(!isPopular)}
+                  className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between ${
+                    isPopular
+                      ? "border-amber-400 bg-amber-50/80 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 shadow-2xs"
+                      : "border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400"
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5">
+                    <Flame
+                      className={`h-4 w-4 ${isPopular ? "text-amber-600" : "text-zinc-400"}`}
+                    />
+                    <span className="text-xs font-bold">인기/대표 시술</span>
+                  </div>
+                  {isPopular && <Check className="h-3.5 w-3.5 text-amber-600 shrink-0" />}
+                </button>
+
+                {/* Sold Out */}
+                <button
+                  type="button"
+                  onClick={() => setIsSoldOut(!isSoldOut)}
+                  className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between ${
+                    isSoldOut
+                      ? "border-rose-400 bg-rose-50/80 dark:bg-rose-950/30 text-rose-900 dark:text-rose-200 shadow-2xs"
+                      : "border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400"
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5">
+                    <AlertCircle
+                      className={`h-4 w-4 ${isSoldOut ? "text-rose-600" : "text-zinc-400"}`}
+                    />
+                    <span className="text-xs font-bold">품절 (예약 불가)</span>
+                  </div>
+                  {isSoldOut && <Check className="h-3.5 w-3.5 text-rose-600 shrink-0" />}
+                </button>
+
+                {/* Hidden */}
+                <button
+                  type="button"
+                  onClick={() => setIsHidden(!isHidden)}
+                  className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between ${
+                    isHidden
+                      ? "border-zinc-500 bg-zinc-200/70 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 shadow-2xs"
+                      : "border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400"
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5">
+                    <EyeOff
+                      className={`h-4 w-4 ${isHidden ? "text-zinc-700 dark:text-zinc-300" : "text-zinc-400"}`}
+                    />
+                    <span className="text-xs font-bold">고객 숨김 (보관)</span>
+                  </div>
+                  {isHidden && (
+                    <Check className="h-3.5 w-3.5 text-zinc-700 dark:text-zinc-300 shrink-0" />
+                  )}
+                </button>
+              </div>
+            </div>
           </div>
 
           {/* Sticky Bottom Action Buttons for Easy One-Thumb Submit on Mobile */}
@@ -431,4 +431,3 @@ export function MenuItemEditModal({
     </div>
   );
 }
-

@@ -14,10 +14,6 @@ export async function GET() {
     });
   } catch (error) {
     Sentry.captureException(error);
-    return NextResponse.json(
-      { success: false, error: String(error) },
-      { status: 500 },
-    );
+    return NextResponse.json({ success: false, error: String(error) }, { status: 500 });
   }
 }
-

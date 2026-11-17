@@ -494,9 +494,7 @@ export function saveBlockedSlot(
     date: slot.date,
     isoDate:
       slot.isoDate ||
-      (slot.date.includes("10-01") || slot.date.includes("10월 1일")
-        ? "2026-10-01"
-        : "2026-09-30"),
+      (slot.date.includes("10-01") || slot.date.includes("10월 1일") ? "2026-10-01" : "2026-09-30"),
     startTime: slot.startTime,
     endTime: slot.endTime,
     reason: slot.reason || "개인 일정",
@@ -604,7 +602,9 @@ export function generateReminderTemplate(
   const shopPhone = reservation.shopPhone || "02-555-0199";
   const menuName = reservation.treatment || reservation.menu || "기본 시술";
   const depositText = reservation.depositAmount ? `${reservation.depositAmount}원` : "20,000원";
-  const phoneParam = reservation.customerPhone ? `?phone=${encodeURIComponent(reservation.customerPhone)}` : "";
+  const phoneParam = reservation.customerPhone
+    ? `?phone=${encodeURIComponent(reservation.customerPhone)}`
+    : "";
   const bookingUrl =
     typeof window !== "undefined" && reservation.shopSlug
       ? `${window.location.origin}/${reservation.shopSlug}`
@@ -686,7 +686,7 @@ export function sendReminderNotification(params: {
     customer: params.reservation.customer,
     date: params.reservation.date,
     time: params.reservation.time,
-    treatment: (params.reservation as any).treatment || (params.reservation as any).menu,
+    treatment: params.reservation.menu,
     customerPhone: params.reservation.customerPhone,
     depositAmount: params.reservation.depositAmount,
     shopName,
@@ -847,10 +847,7 @@ export function setStoredShopProfile(updates: Partial<ShopProfile>, userUid?: st
 /**
  * [9단계 핵심] 원장님 시술 메뉴 추가
  */
-export function addShopMenuItem(
-  item: Omit<ShopMenuItem, "id">,
-  userUid?: string,
-): ShopMenuItem {
+export function addShopMenuItem(item: Omit<ShopMenuItem, "id">, userUid?: string): ShopMenuItem {
   const current = getStoredShopProfile(userUid);
   const newItem: ShopMenuItem = {
     ...item,
@@ -956,20 +953,24 @@ export function saveCustomerBooking(
 
     // [6단계] 원장님 상단 알림 센터 실시간 알림 등록
     try {
+      const resBooking = cleanedBooking as Reservation;
       addAdminNotification({
         type: "new_booking",
         title: "새 예약 신청 접수",
-        description: `${(cleanedBooking as any).customer || "고객"} 님 (${(cleanedBooking as any).menu || "시술"} · ${(cleanedBooking as any).date} ${(cleanedBooking as any).time})`,
+        description: `${resBooking.customer || "고객"} 님 (${resBooking.menu || "시술"} · ${resBooking.date} ${resBooking.time})`,
         link: "/admin/reservations",
-        customerName: (cleanedBooking as any).customer,
-        customerPhone: (cleanedBooking as any).customerPhone,
-        customerTier: (cleanedBooking as any).customerTier || "new",
-        reservationId: (cleanedBooking as any).id,
+        customerName: resBooking.customer,
+        customerPhone: resBooking.customerPhone,
+        customerTier: resBooking.customerTier || "new",
+        reservationId: resBooking.id,
       });
-    } catch {}
+    } catch {
+      /* ignore notification error */
+    }
 
     // Asynchronously sync to Supabase DB
-    const targetSlug = ((cleanedBooking as Record<string, unknown>).shopSlug as string) || "momo-nail";
+    const targetSlug =
+      ((cleanedBooking as Record<string, unknown>).shopSlug as string) || "momo-nail";
     insertReservationToSupabase(cleanedBooking as Reservation, targetSlug).catch(() => {});
   } catch (e) {
     console.error("Failed to save customer booking", e);
@@ -1075,9 +1076,7 @@ export function confirmReservationDeposit(
 
     let target: Reservation | undefined = index >= 0 ? list[index] : undefined;
     if (!target) {
-      target = [...todayReservations, ...upcomingReservations].find(
-        (r) => r.id === reservationId,
-      );
+      target = [...todayReservations, ...upcomingReservations].find((r) => r.id === reservationId);
     }
 
     if (!target) return { success: false };
@@ -1136,10 +1135,12 @@ export function confirmReservationDeposit(
         link: "/admin/reservations",
         customerName: updated.customer,
         customerPhone: updated.customerPhone,
-        customerTier: (updated as any).customerTier || "regular",
+        customerTier: updated.customerTier || "regular",
         reservationId: updated.id,
       });
-    } catch {}
+    } catch {
+      /* ignore notification error */
+    }
 
     // Asynchronously sync to Supabase DB
     updateReservationInSupabase(updated).catch(() => {});
@@ -1216,9 +1217,7 @@ export function approveReservationWithAdjustment(
 
     let target: Reservation | undefined = index >= 0 ? list[index] : undefined;
     if (!target) {
-      target = [...todayReservations, ...upcomingReservations].find(
-        (r) => r.id === reservationId,
-      );
+      target = [...todayReservations, ...upcomingReservations].find((r) => r.id === reservationId);
     }
 
     if (!target) return { success: false };
@@ -1229,15 +1228,13 @@ export function approveReservationWithAdjustment(
       minute: "2-digit",
     });
 
-    const isWaived = options.waiveDeposit ?? (target.depositStatus === "waived");
+    const isWaived = options.waiveDeposit ?? target.depositStatus === "waived";
     const depositStatus = isWaived ? "waived" : "paid";
 
     const newDuration = options.durationMinutes
       ? `${options.durationMinutes}분`
       : target.duration || "60분";
-    const newPrice = options.extraPrice
-      ? target.price + options.extraPrice
-      : target.price;
+    const newPrice = options.extraPrice ? target.price + options.extraPrice : target.price;
 
     const mergedTags = options.tags
       ? cleanReservationTagsList([...(target.tags || []), ...options.tags])
@@ -1274,7 +1271,9 @@ export function approveReservationWithAdjustment(
         type: "confirmed",
         channel: "kakao_alimtalk",
       });
-    } catch {}
+    } catch {
+      /* ignore notification error */
+    }
 
     // [6단계] 원장님 상단 알림 센터 알림 추가
     try {
@@ -1285,10 +1284,12 @@ export function approveReservationWithAdjustment(
         link: "/admin/reservations",
         customerName: updated.customer,
         customerPhone: updated.customerPhone,
-        customerTier: (updated as any).customerTier || "regular",
+        customerTier: updated.customerTier || "regular",
         reservationId: updated.id,
       });
-    } catch {}
+    } catch {
+      /* ignore notification error */
+    }
 
     // Asynchronously sync to Supabase DB
     updateReservationInSupabase(updated).catch(() => {});
@@ -1359,9 +1360,7 @@ export function proposeAlternativeTimeForReservation(
 
     let target: Reservation | undefined = index >= 0 ? list[index] : undefined;
     if (!target) {
-      target = [...todayReservations, ...upcomingReservations].find(
-        (r) => r.id === reservationId,
-      );
+      target = [...todayReservations, ...upcomingReservations].find((r) => r.id === reservationId);
     }
 
     if (!target) return { success: false };
@@ -1400,10 +1399,12 @@ export function proposeAlternativeTimeForReservation(
         link: "/admin/conversations",
         customerName: updated.customer,
         customerPhone: updated.customerPhone,
-        customerTier: (updated as any).customerTier || "regular",
+        customerTier: updated.customerTier || "regular",
         reservationId: updated.id,
       });
-    } catch {}
+    } catch {
+      /* ignore notification error */
+    }
 
     // Asynchronously sync to Supabase DB
     updateReservationInSupabase(updated).catch(() => {});
@@ -1499,10 +1500,18 @@ export function calculateCancellationPolicy(
   ) {
     apptMonth = 9; // Oct
     apptDay = 1;
-  } else if (targetDate.includes("10-02") || targetDate.includes("10.02") || targetDate.includes("모레")) {
+  } else if (
+    targetDate.includes("10-02") ||
+    targetDate.includes("10.02") ||
+    targetDate.includes("모레")
+  ) {
     apptMonth = 9;
     apptDay = 2;
-  } else if (targetDate.includes("10-04") || targetDate.includes("10.04") || targetDate.includes("토")) {
+  } else if (
+    targetDate.includes("10-04") ||
+    targetDate.includes("10.04") ||
+    targetDate.includes("토")
+  ) {
     apptMonth = 9;
     apptDay = 4;
   }
@@ -1571,9 +1580,7 @@ export function cancelCustomerBooking(
 
     let target: Reservation | undefined = index >= 0 ? list[index] : undefined;
     if (!target) {
-      target = [...todayReservations, ...upcomingReservations].find(
-        (r) => r.id === reservationId,
-      );
+      target = [...todayReservations, ...upcomingReservations].find((r) => r.id === reservationId);
     }
 
     if (!target) return { success: false };
@@ -1591,7 +1598,8 @@ export function cancelCustomerBooking(
     );
 
     const isOwner = options?.cancelledBy === "owner";
-    const cancelReason = options?.reason || (isOwner ? "매장 원장님 사정 취소" : "고객 일정 변경 취소");
+    const cancelReason =
+      options?.reason || (isOwner ? "매장 원장님 사정 취소" : "고객 일정 변경 취소");
     const refundAmount = options?.skipPenalty ? policy.depositAmount : policy.refundAmount;
     const penaltyAmount = options?.skipPenalty ? 0 : policy.penaltyAmount;
 
@@ -1624,10 +1632,12 @@ export function cancelCustomerBooking(
         link: "/admin/reservations",
         customerName: target.customer,
         customerPhone: target.customerPhone,
-        customerTier: (target as any).customerTier || "regular",
+        customerTier: target.customerTier || "regular",
         reservationId: target.id,
       });
-    } catch {}
+    } catch {
+      /* ignore notification error */
+    }
 
     // Asynchronously sync to Supabase DB
     updateReservationInSupabase(updated).catch(() => {});
@@ -1700,9 +1710,7 @@ export function rescheduleCustomerBooking(
 
     let target: Reservation | undefined = index >= 0 ? list[index] : undefined;
     if (!target) {
-      target = [...todayReservations, ...upcomingReservations].find(
-        (r) => r.id === reservationId,
-      );
+      target = [...todayReservations, ...upcomingReservations].find((r) => r.id === reservationId);
     }
 
     if (!target) return { success: false };
@@ -1719,8 +1727,7 @@ export function rescheduleCustomerBooking(
       newDate.includes("10.01") ||
       newDate.includes("10/01") ||
       newDate.includes("내일");
-    const targetIsoDate =
-      options?.newIsoDate || (isTomorrow ? "2026-10-01" : "2026-09-30");
+    const targetIsoDate = options?.newIsoDate || (isTomorrow ? "2026-10-01" : "2026-09-30");
 
     const updated: Reservation = {
       ...target,
@@ -1761,10 +1768,12 @@ export function rescheduleCustomerBooking(
         link: "/admin/reservations",
         customerName: target.customer,
         customerPhone: target.customerPhone,
-        customerTier: (target as any).customerTier || "regular",
+        customerTier: target.customerTier || "regular",
         reservationId: target.id,
       });
-    } catch {}
+    } catch {
+      /* ignore notification error */
+    }
 
     // Asynchronously sync to Supabase DB
     updateReservationInSupabase(updated).catch(() => {});

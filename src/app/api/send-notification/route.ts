@@ -88,12 +88,9 @@ ${depositAmount ? `• 예약금 확인: ${depositAmount}원 (입금완료)\n` :
       customerPhone,
       sentAt: new Date().toISOString(),
     });
-  } catch (error: any) {
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
     console.error("자동 발송 API 오류:", error);
-    return NextResponse.json(
-      { success: false, error: error.message || "Unknown error" },
-      { status: 500 },
-    );
+    return NextResponse.json({ success: false, error: errorMessage }, { status: 500 });
   }
 }
-

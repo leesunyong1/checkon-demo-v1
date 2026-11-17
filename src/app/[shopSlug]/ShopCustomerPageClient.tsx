@@ -202,7 +202,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
 
       const [sh, sm] = b.startTime.split(":").map(Number);
       const [eh, em] = b.endTime.split(":").map(Number);
-      const dur = (eh * 60 + (em || 0)) - (sh * 60 + (sm || 0));
+      const dur = eh * 60 + (em || 0) - (sh * 60 + (sm || 0));
 
       const interval: BookedSlotInterval = {
         start: b.startTime,
@@ -218,6 +218,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
       if (isTomorrow) tomorrowList.push(interval);
     }
 
+    void reservationsVersion;
     return { today: todayList, tomorrow: tomorrowList };
   }, [reservationsVersion, shop.slug]);
 
@@ -407,9 +408,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
     if (!confirmedReservation?.id) return;
 
     const dayKey =
-      newDateStr.includes("10-01") ||
-      newDateStr.includes("10.01") ||
-      newDateStr.includes("내일")
+      newDateStr.includes("10-01") || newDateStr.includes("10.01") || newDateStr.includes("내일")
         ? "tomorrow"
         : "today";
 
@@ -419,13 +418,9 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
 
     // Filter out our own current booking from conflict check
     const bookedIntervals = (
-      dayKey === "tomorrow"
-        ? additionalBookedIntervals.tomorrow
-        : additionalBookedIntervals.today
+      dayKey === "tomorrow" ? additionalBookedIntervals.tomorrow : additionalBookedIntervals.today
     ).filter(
-      (b) =>
-        b.start !== confirmedReservation.time ||
-        b.customer !== confirmedReservation.customer,
+      (b) => b.start !== confirmedReservation.time || b.customer !== confirmedReservation.customer,
     );
 
     const check = checkSlotAvailability(dayKey, newTimeStr, durMin, {
@@ -652,8 +647,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
   const [isTopPopupOpen, setIsTopPopupOpen] = useState(false);
   const isReadyToConfirm =
     Boolean(summary.isComplete) ||
-    (Boolean(customerPhone || summary.customerPhone) &&
-      Boolean(selectedTime || summary.time));
+    (Boolean(customerPhone || summary.customerPhone) && Boolean(selectedTime || summary.time));
 
   // Auto-expand confirmation sheet when all conditions are met
   useEffect(() => {
@@ -813,7 +807,10 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
   }, [selectedTime]);
 
   // Handle customer message send with real API integration
-  const handleSendMessage = async (textToSend?: string, overrideSummary?: Partial<BookingSummaryData>) => {
+  const handleSendMessage = async (
+    textToSend?: string,
+    overrideSummary?: Partial<BookingSummaryData>,
+  ) => {
     const text = (textToSend ?? inputText).trim();
     if (!text || isLoading) return;
 
@@ -852,7 +849,9 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
       const nameMatch = textWithoutPhone.match(/[가-힣]{2,4}/);
       if (
         nameMatch &&
-        !["오늘", "내일", "저녁", "오후", "오전", "예약", "시술", "네일", "시간"].includes(nameMatch[0])
+        !["오늘", "내일", "저녁", "오후", "오전", "예약", "시술", "네일", "시간"].includes(
+          nameMatch[0],
+        )
       ) {
         nextCustomerName = nameMatch[0];
         setCustomerName(nameMatch[0]);
@@ -874,7 +873,8 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
             ...summary,
             ...overrideSummary,
             customerName: nextCustomerName || overrideSummary?.customerName || summary.customerName,
-            customerPhone: nextCustomerPhone || overrideSummary?.customerPhone || summary.customerPhone,
+            customerPhone:
+              nextCustomerPhone || overrideSummary?.customerPhone || summary.customerPhone,
           },
           shopInfo: {
             name: shop.name,
@@ -966,7 +966,8 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
         const effectiveName = response.summary?.customerName || customerName || "온라인 문의 고객";
         const effectivePhone = response.summary?.customerPhone || customerPhone || "";
         const isOwnerReview =
-          response.summary?.status === "owner-review" || Boolean(response.summary?.needsOwnerReview);
+          response.summary?.status === "owner-review" ||
+          Boolean(response.summary?.needsOwnerReview);
         const convStatus = response.summary?.isComplete
           ? "done"
           : isOwnerReview
@@ -1021,9 +1022,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
     const durMin = selectedMenu?.durationMinutes || summary.durationMinutes || 60;
 
     const bookedIntervals =
-      dayKey === "tomorrow"
-        ? additionalBookedIntervals.tomorrow
-        : additionalBookedIntervals.today;
+      dayKey === "tomorrow" ? additionalBookedIntervals.tomorrow : additionalBookedIntervals.today;
 
     const check = checkSlotAvailability(dayKey, slotTime, durMin, {
       bufferMinutes: shop.bufferTimeEnabled === false ? 0 : (shop.bufferTimeMinutes ?? 15),
@@ -1085,7 +1084,10 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
     toast.success(`'${item.name}' 시술이 선택되었습니다.`);
 
     // Automatically send message so the AI partner immediately recognizes the menu selection
-    handleSendMessage(`'${item.name}'(${item.price.toLocaleString()}원) 시술로 예약하고 싶어요`, updatedSummaryPart);
+    handleSendMessage(
+      `'${item.name}'(${item.price.toLocaleString()}원) 시술로 예약하고 싶어요`,
+      updatedSummaryPart,
+    );
 
     // Smoothly scroll up to the AI chat interface
     setTimeout(() => {
@@ -1164,9 +1166,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
         ? "tomorrow"
         : "today";
     const bookedIntervalsForDay =
-      dayKey === "tomorrow"
-        ? additionalBookedIntervals.tomorrow
-        : additionalBookedIntervals.today;
+      dayKey === "tomorrow" ? additionalBookedIntervals.tomorrow : additionalBookedIntervals.today;
 
     const slotCheck = checkSlotAvailability(dayKey, finalTime, finalDuration, {
       bufferMinutes: shop.bufferTimeEnabled === false ? 0 : (shop.bufferTimeMinutes ?? 15),
@@ -1256,7 +1256,9 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
       duration: `${finalDuration}분`,
       soakOff:
         summary.addons && summary.addons.length > 0 ? summary.addons.join(", ") : "해당 없음",
-      note: (customerMemo ? customerMemo.trim() : "") || (summary.notes && !summary.notes.includes("조율 완료") ? summary.notes.trim() : ""),
+      note:
+        (customerMemo ? customerMemo.trim() : "") ||
+        (summary.notes && !summary.notes.includes("조율 완료") ? summary.notes.trim() : ""),
       tags: getReservationTags({
         id: "",
         time: finalTime,
@@ -2232,7 +2234,8 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                           </a>
                         </div>
                         <p className="text-[10px] opacity-90">
-                          * 1:1 예약제 특성상 15분 이상 지각 시 시술 제한이 있을 수 있으니 예약 시간을 지켜주시기 바랍니다.
+                          * 1:1 예약제 특성상 15분 이상 지각 시 시술 제한이 있을 수 있으니 예약
+                          시간을 지켜주시기 바랍니다.
                         </p>
                       </div>
 
@@ -2334,7 +2337,9 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                             </span>
                           </div>
                           <p className="text-[11px] text-emerald-100 truncate mt-0.5">
-                            {summary.menuName || selectedMenu.name} · {selectedDate || summary.date} {selectedTime || summary.time} · {(summary.totalPrice || selectedMenu.price).toLocaleString()}원
+                            {summary.menuName || selectedMenu.name} · {selectedDate || summary.date}{" "}
+                            {selectedTime || summary.time} ·{" "}
+                            {(summary.totalPrice || selectedMenu.price).toLocaleString()}원
                           </p>
                         </div>
                       </div>
@@ -2344,7 +2349,11 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                           {isTopPopupOpen ? "접기 ▴" : "내용 확인 ▾"}
                         </span>
                         <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-white/20 text-white">
-                          {isTopPopupOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                          {isTopPopupOpen ? (
+                            <ChevronUp className="h-4 w-4" />
+                          ) : (
+                            <ChevronDown className="h-4 w-4" />
+                          )}
                         </span>
                       </div>
                     </div>
@@ -2354,36 +2363,51 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                       <div className="bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 p-4 sm:p-5 border-t border-emerald-500/30 space-y-3.5 animate-in slide-in-from-top-2 duration-200">
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
                           <div className="bg-zinc-50 dark:bg-zinc-800 p-2.5 rounded-xl border border-zinc-200/60 dark:border-zinc-700/60">
-                            <span className="text-[10px] text-zinc-400 font-medium block">예약 매장</span>
-                            <span className="font-bold text-zinc-900 dark:text-zinc-100 truncate block mt-0.5">{shop.name}</span>
+                            <span className="text-[10px] text-zinc-400 font-medium block">
+                              예약 매장
+                            </span>
+                            <span className="font-bold text-zinc-900 dark:text-zinc-100 truncate block mt-0.5">
+                              {shop.name}
+                            </span>
                           </div>
                           <div className="bg-zinc-50 dark:bg-zinc-800 p-2.5 rounded-xl border border-zinc-200/60 dark:border-zinc-700/60">
-                            <span className="text-[10px] text-zinc-400 font-medium block">시술 메뉴</span>
+                            <span className="text-[10px] text-zinc-400 font-medium block">
+                              시술 메뉴
+                            </span>
                             <span className="font-bold text-emerald-700 dark:text-emerald-400 truncate block mt-0.5">
                               {summary.menuName || selectedMenu.name}
                               {summary.addons?.length ? ` (+${summary.addons.join(", ")})` : ""}
                             </span>
                           </div>
                           <div className="bg-zinc-50 dark:bg-zinc-800 p-2.5 rounded-xl border border-zinc-200/60 dark:border-zinc-700/60">
-                            <span className="text-[10px] text-zinc-400 font-medium block">예약 일시</span>
+                            <span className="text-[10px] text-zinc-400 font-medium block">
+                              예약 일시
+                            </span>
                             <span className="font-bold text-emerald-700 dark:text-emerald-400 truncate block mt-0.5">
                               {selectedDate || summary.date} {selectedTime || summary.time}
                             </span>
                           </div>
                           <div className="bg-zinc-50 dark:bg-zinc-800 p-2.5 rounded-xl border border-zinc-200/60 dark:border-zinc-700/60">
-                            <span className="text-[10px] text-zinc-400 font-medium block">소요 시간</span>
+                            <span className="text-[10px] text-zinc-400 font-medium block">
+                              소요 시간
+                            </span>
                             <span className="font-semibold text-zinc-800 dark:text-zinc-200 block mt-0.5">
                               약 {summary.durationMinutes || selectedMenu.durationMinutes}분
                             </span>
                           </div>
                           <div className="bg-zinc-50 dark:bg-zinc-800 p-2.5 rounded-xl border border-zinc-200/60 dark:border-zinc-700/60">
-                            <span className="text-[10px] text-zinc-400 font-medium block">예약 고객</span>
+                            <span className="text-[10px] text-zinc-400 font-medium block">
+                              예약 고객
+                            </span>
                             <span className="font-bold text-zinc-900 dark:text-zinc-100 truncate block mt-0.5">
-                              {customerName || summary.customerName || "예약 고객"} 님 ({customerPhone || summary.customerPhone})
+                              {customerName || summary.customerName || "예약 고객"} 님 (
+                              {customerPhone || summary.customerPhone})
                             </span>
                           </div>
                           <div className="bg-zinc-50 dark:bg-zinc-800 p-2.5 rounded-xl border border-zinc-200/60 dark:border-zinc-700/60">
-                            <span className="text-[10px] text-zinc-400 font-medium block">결제 예상액</span>
+                            <span className="text-[10px] text-zinc-400 font-medium block">
+                              결제 예상액
+                            </span>
                             <span className="font-extrabold text-emerald-700 dark:text-emerald-400 truncate block mt-0.5">
                               {(summary.totalPrice || selectedMenu.price).toLocaleString()}원
                             </span>
@@ -2392,7 +2416,10 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
 
                         {depositSettings.enabled && (
                           <div className="p-2.5 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/30 text-[11px] text-amber-900 dark:text-amber-200">
-                            <span>예약금 안내: <strong>{depositSettings.amount}원</strong> ({depositSettings.account})</span>
+                            <span>
+                              예약금 안내: <strong>{depositSettings.amount}원</strong> (
+                              {depositSettings.account})
+                            </span>
                           </div>
                         )}
 
@@ -2433,7 +2460,11 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                             </span>
                           </div>
                           <p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate mt-0.5">
-                            선택: <strong className="text-emerald-700 dark:text-emerald-400 font-bold">{selectedMenu.name}</strong> · {selectedDate || summary.date} {selectedTime || summary.time}
+                            선택:{" "}
+                            <strong className="text-emerald-700 dark:text-emerald-400 font-bold">
+                              {selectedMenu.name}
+                            </strong>{" "}
+                            · {selectedDate || summary.date} {selectedTime || summary.time}
                           </p>
                         </div>
                       </div>
@@ -2494,7 +2525,8 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                                 ? selectedDate.includes("09-30") || selectedDate.includes("오늘")
                                 : selectedDate.includes("10-01") || selectedDate.includes("내일");
                             const isSelected =
-                              isCurrentDate && (selectedTime === slot.time || summary.time === slot.time);
+                              isCurrentDate &&
+                              (selectedTime === slot.time || summary.time === slot.time);
 
                             return (
                               <button
@@ -2511,7 +2543,9 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                                     : "bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border-zinc-200 dark:border-zinc-700 hover:border-emerald-500 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/30"
                                 }`}
                               >
-                                <span className="text-xs sm:text-sm font-bold tracking-tight">{slot.time}</span>
+                                <span className="text-xs sm:text-sm font-bold tracking-tight">
+                                  {slot.time}
+                                </span>
                                 <span
                                   className={`text-[9px] font-bold px-1.5 py-0.2 rounded-full ${
                                     isSelected
@@ -2591,7 +2625,8 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
 
                 {/* 5. Dynamic Quick Prompt Chips */}
                 <div className="py-2 border-t border-zinc-100 dark:border-zinc-800 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                  {(summary.isComplete || ((customerPhone || summary.customerPhone) && (selectedTime || summary.time))
+                  {(summary.isComplete ||
+                  ((customerPhone || summary.customerPhone) && (selectedTime || summary.time))
                     ? [
                         "🎉 이대로 예약 확정할게요",
                         "다른 시간대로 변경할게요",
@@ -2757,7 +2792,9 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                               품절 (예약 불가)
                             </span>
                           )}
-                          <span className={`font-bold text-sm ${isSoldOut ? "text-zinc-500 line-through" : "text-[#111111] dark:text-white"}`}>
+                          <span
+                            className={`font-bold text-sm ${isSoldOut ? "text-zinc-500 line-through" : "text-[#111111] dark:text-white"}`}
+                          >
                             {item.name}
                           </span>
                         </div>
@@ -2783,7 +2820,9 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                       <span className="text-xs text-zinc-500 dark:text-zinc-400">
                         {isSoldOut ? "예약 마감" : "시술 금액"}
                       </span>
-                      <span className={`text-sm font-extrabold ${isSoldOut ? "text-zinc-400 line-through" : "text-emerald-700 dark:text-emerald-400"}`}>
+                      <span
+                        className={`text-sm font-extrabold ${isSoldOut ? "text-zinc-400 line-through" : "text-emerald-700 dark:text-emerald-400"}`}
+                      >
                         {item.price.toLocaleString()}원
                       </span>
                     </div>
@@ -2861,7 +2900,8 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                       </p>
                       {!policy.canCancelFree && (
                         <div className="mt-1 pt-1.5 border-t border-rose-200/60 dark:border-rose-800/60 text-[10px] text-rose-700 dark:text-rose-300">
-                          💡 당일 취소 대신 <strong>[일정 무료 변경]</strong>을 이용하시면 예약금 소멸 없이 일정을 조정하실 수 있습니다.
+                          💡 당일 취소 대신 <strong>[일정 무료 변경]</strong>을 이용하시면 예약금
+                          소멸 없이 일정을 조정하실 수 있습니다.
                         </div>
                       )}
                     </div>
@@ -2924,7 +2964,8 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
 
               <div className="space-y-3.5 text-xs">
                 <p className="text-zinc-600 dark:text-zinc-400">
-                  원하시는 새 일자와 시간대를 선택해 주세요. 기존 시간대는 즉시 반환되며 새 일정으로 확정됩니다.
+                  원하시는 새 일자와 시간대를 선택해 주세요. 기존 시간대는 즉시 반환되며 새 일정으로
+                  확정됩니다.
                 </p>
 
                 {/* Date Tabs */}
@@ -2956,15 +2997,23 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                 {/* Time Slot Grid */}
                 <div className="space-y-1.5">
                   <label className="font-bold text-zinc-700 dark:text-zinc-300">
-                    변경 가능한 실시간 슬롯 ({rescheduleDateTab === "today" ? todayAvailableSlots.length : tomorrowAvailableSlots.length}개 가능)
+                    변경 가능한 실시간 슬롯 (
+                    {rescheduleDateTab === "today"
+                      ? todayAvailableSlots.length
+                      : tomorrowAvailableSlots.length}
+                    개 가능)
                   </label>
                   <div className="grid grid-cols-4 gap-2 max-h-56 overflow-y-auto p-1">
-                    {(rescheduleDateTab === "today" ? todayAvailableSlots : tomorrowAvailableSlots).map((slot) => (
+                    {(rescheduleDateTab === "today"
+                      ? todayAvailableSlots
+                      : tomorrowAvailableSlots
+                    ).map((slot) => (
                       <button
                         key={slot}
                         type="button"
                         onClick={() => {
-                          const targetDateStr = rescheduleDateTab === "today" ? "2026-09-30 (화)" : "2026-10-01 (수)";
+                          const targetDateStr =
+                            rescheduleDateTab === "today" ? "2026-09-30 (화)" : "2026-10-01 (수)";
                           handleConfirmReschedule(targetDateStr, slot);
                         }}
                         className="py-2.5 px-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 hover:border-emerald-500 font-extrabold text-xs text-zinc-900 dark:text-white transition-all cursor-pointer active:scale-95"

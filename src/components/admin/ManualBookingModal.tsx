@@ -490,15 +490,17 @@ export function ManualBookingModal({
                   예약금 상태
                 </label>
                 <div className="flex items-center gap-1 text-xs flex-wrap">
-                  {[
-                    { id: "waived", label: "현장 결제 / 면제" },
-                    { id: "paid", label: "입금 완료" },
-                    { id: "pending", label: "입금 대기" },
-                  ].map((s) => (
+                  {(
+                    [
+                      { id: "waived", label: "현장 결제 / 면제" },
+                      { id: "paid", label: "입금 완료" },
+                      { id: "pending", label: "입금 대기" },
+                    ] as const
+                  ).map((s) => (
                     <button
                       key={s.id}
                       type="button"
-                      onClick={() => setDepositStatus(s.id as any)}
+                      onClick={() => setDepositStatus(s.id)}
                       className={`min-h-[28px] px-2.5 py-1 rounded-lg text-xs sm:text-[0.6875rem] font-semibold transition-colors cursor-pointer border active:scale-95 ${
                         depositStatus === s.id
                           ? "bg-emerald-600 text-white border-emerald-600 font-bold"

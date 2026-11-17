@@ -86,11 +86,7 @@ export function DailyTimetableGrid({
   const dayReservations = useMemo(() => {
     return reservations.filter((r) => {
       if (date === "2026-09-30" || date.includes("9월 30일")) {
-        return (
-          r.date.includes("9월 30일") ||
-          r.date.includes("오늘") ||
-          r.isoDate === "2026-09-30"
-        );
+        return r.date.includes("9월 30일") || r.date.includes("오늘") || r.isoDate === "2026-09-30";
       }
       return r.isoDate === date || r.date.includes(date);
     });
@@ -100,11 +96,7 @@ export function DailyTimetableGrid({
   const dayBlockedSlots = useMemo(() => {
     return blockedSlots.filter((b) => {
       if (date === "2026-09-30" || date.includes("9월 30일")) {
-        return (
-          b.date.includes("9월 30일") ||
-          b.isoDate === "2026-09-30" ||
-          !b.isoDate
-        );
+        return b.date.includes("9월 30일") || b.isoDate === "2026-09-30" || !b.isoDate;
       }
       return b.isoDate === date || b.date.includes(date);
     });
@@ -134,14 +126,9 @@ export function DailyTimetableGrid({
   };
 
   // Day total metrics
-  const dayTotalRevenue = dayReservations.reduce(
-    (acc, r) => acc + (r.price || 50000),
-    0,
-  );
+  const dayTotalRevenue = dayReservations.reduce((acc, r) => acc + (r.price || 50000), 0);
   const doneCount = dayReservations.filter((r) => r.status === "done").length;
-  const reviewCount = dayReservations.filter(
-    (r) => r.status === "owner-review",
-  ).length;
+  const reviewCount = dayReservations.filter((r) => r.status === "owner-review").length;
 
   const formattedDateLabel = useMemo(() => {
     if (!date) return "2026.09.30 (화)";
@@ -178,9 +165,7 @@ export function DailyTimetableGrid({
               확정: <strong className="text-foreground">{doneCount}건</strong>
             </span>
             {reviewCount > 0 && (
-              <span className="text-amber-600 font-bold">
-                확인필요: {reviewCount}건
-              </span>
+              <span className="text-amber-600 font-bold">확인필요: {reviewCount}건</span>
             )}
             <span className="text-emerald-700 dark:text-emerald-400 font-bold bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded">
               매출: {formatPrice(dayTotalRevenue)}
@@ -204,17 +189,12 @@ export function DailyTimetableGrid({
           const slotMinutes = timeToMinutes(slotTime);
 
           // Find if there is a reservation starting at this slot
-          const reservationAtSlot = dayReservations.find(
-            (r) => r.time === slotTime,
-          );
+          const reservationAtSlot = dayReservations.find((r) => r.time === slotTime);
 
           // Find if this slot falls within an ongoing reservation
           const ongoingReservation = dayReservations.find((r) => {
             const startM = timeToMinutes(r.time);
-            const durationM = parseInt(
-              (r.duration || "60").replace(/[^0-9]/g, ""),
-              10,
-            ) || 60;
+            const durationM = parseInt((r.duration || "60").replace(/[^0-9]/g, ""), 10) || 60;
             return slotMinutes > startM && slotMinutes < startM + durationM;
           });
 
@@ -293,17 +273,14 @@ export function DailyTimetableGrid({
                     <div className="flex items-center justify-between text-xs text-zinc-600 dark:text-zinc-400">
                       <span className="font-semibold text-zinc-800 dark:text-zinc-200">
                         {reservationAtSlot.menu}
-                        {reservationAtSlot.soakOff &&
-                          ` (${reservationAtSlot.soakOff})`}
+                        {reservationAtSlot.soakOff && ` (${reservationAtSlot.soakOff})`}
                       </span>
 
                       {/* Action buttons */}
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
-                          onClick={() =>
-                            onOpenReminderModal(reservationAtSlot)
-                          }
+                          onClick={() => onOpenReminderModal(reservationAtSlot)}
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:border-emerald-500 text-zinc-700 dark:text-zinc-300 text-[0.6875rem] font-semibold transition-colors cursor-pointer"
                         >
                           <Phone className="h-3 w-3 text-emerald-600" />
@@ -325,9 +302,7 @@ export function DailyTimetableGrid({
                       <span className="h-2 w-2 rounded-full bg-emerald-500/80" />
                       {ongoingReservation.customer} 님 시술 진행 중 ({ongoingReservation.menu})
                     </span>
-                    <span className="text-[0.6875rem] text-zinc-400">
-                      슬롯 점유 중
-                    </span>
+                    <span className="text-[0.6875rem] text-zinc-400">슬롯 점유 중</span>
                   </div>
                 ) : blockedSlot ? (
                   /* Case 3: Blocked by Owner */
@@ -412,4 +387,3 @@ export function DailyTimetableGrid({
     </div>
   );
 }
-

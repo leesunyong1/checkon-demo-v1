@@ -15,4 +15,3 @@ Sentry.init({
   ],
   debug: false,
 });
-

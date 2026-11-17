@@ -40,7 +40,7 @@ import {
 } from "@/lib/supabase-db";
 import { playNotificationSound, initAudioUnlock } from "@/lib/notification-sound";
 import { runAutoReminderScheduler } from "@/lib/auto-reminder-scheduler";
-import type { Reservation } from "@/lib/demo-data";
+import { type Reservation, todayReservations, upcomingReservations } from "@/lib/demo-data";
 
 interface AdminNavItem {
   href: string;
@@ -101,6 +101,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   useEffect(() => {
     const existing = getCustomerBookings<{ id: string }>();
     for (const item of existing) {
+      if (item?.id) processedResIdsRef.current.add(item.id);
+    }
+    for (const item of [...todayReservations, ...upcomingReservations]) {
       if (item?.id) processedResIdsRef.current.add(item.id);
     }
   }, []);
@@ -171,7 +174,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           customerTier: newRes.customerTier || "new",
           reservationId: newRes.id,
         });
-      } catch {}
+      } catch {
+        /* ignore notification error */
+      }
     };
 
     // 1. New reservation realtime broadcast (Supabase WebSocket)
@@ -228,7 +233,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               customerName: conv.customer,
               customerPhone: conv.customerPhone,
             });
-          } catch {}
+          } catch {
+            /* ignore notification error */
+          }
         }
       },
     });
@@ -240,7 +247,13 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           const list = JSON.parse(e.newValue);
           if (Array.isArray(list) && list.length > 0) {
             const latest = list[0] as Reservation;
-            if (latest?.id && !processedResIdsRef.current.has(latest.id)) {
+            if (
+              latest?.id &&
+              !processedResIdsRef.current.has(latest.id) &&
+              latest.status !== "confirmed" &&
+              latest.status !== "done" &&
+              latest.status !== "failed"
+            ) {
               notifyNewReservation(latest);
             }
           }
@@ -562,12 +575,11 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         {/* Desktop Top Global Header Bar */}
         <header className="hidden lg:flex h-16 border-b border-[#E5E7EB] dark:border-zinc-800 bg-white/80 dark:bg-[#111111]/80 backdrop-blur-md px-8 items-center justify-between sticky top-0 z-30">
           <div className="flex items-center gap-2.5">
-            <span className="text-xs font-bold text-zinc-500 dark:text-zinc-400">
-              {shop.name}
-            </span>
+            <span className="text-xs font-bold text-zinc-500 dark:text-zinc-400">{shop.name}</span>
             <span className="text-zinc-300 dark:text-zinc-700">/</span>
             <span className="text-xs font-bold text-foreground">
-              {navItems.find((n) => (n.exact ? pathname === n.href : pathname.startsWith(n.href)))?.label || "관리자 콘솔"}
+              {navItems.find((n) => (n.exact ? pathname === n.href : pathname.startsWith(n.href)))
+                ?.label || "관리자 콘솔"}
             </span>
           </div>
 
@@ -599,9 +611,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#111111]/95 dark:bg-[#09090b]/95 backdrop-blur-lg border-t border-white/10 px-2 py-1.5 flex items-center justify-around safe-area-bottom shadow-2xl"
       >
         {navItems.map((item) => {
-          const isActive = item.exact
-            ? pathname === item.href
-            : pathname.startsWith(item.href);
+          const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href);
           const Icon = item.icon;
           const isConversation = item.href === "/admin/conversations";
 
@@ -610,9 +620,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               key={item.href}
               href={item.href}
               className={`flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition-all duration-150 active:scale-90 relative ${
-                isActive
-                  ? "text-emerald-400 font-bold"
-                  : "text-zinc-400 hover:text-white"
+                isActive ? "text-emerald-400 font-bold" : "text-zinc-400 hover:text-white"
               }`}
             >
               <div className="relative">
@@ -623,7 +631,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                   </span>
                 )}
               </div>
-              <span className={`text-[0.625rem] mt-1 tracking-tight ${isActive ? "font-bold text-white" : "font-medium"}`}>
+              <span
+                className={`text-[0.625rem] mt-1 tracking-tight ${isActive ? "font-bold text-white" : "font-medium"}`}
+              >
                 {item.label}
               </span>
               {isActive && (

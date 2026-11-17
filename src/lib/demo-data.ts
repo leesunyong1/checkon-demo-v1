@@ -1,10 +1,5 @@
 export type ReservationStatus =
-  | "ai-coordinating"
-  | "coordinated"
-  | "confirmed"
-  | "owner-review"
-  | "done"
-  | "failed";
+  "ai-coordinating" | "coordinated" | "confirmed" | "owner-review" | "done" | "failed";
 
 export const statusLabel: Record<ReservationStatus, string> = {
   "ai-coordinating": "조율중",
@@ -108,15 +103,29 @@ export function getTagBadgeClass(category: ReservationTagCategory): string {
  */
 export function cleanReservationSummaryText(text?: string): string {
   if (!text) return "";
-  return text
-    // Remove all booking channel/method patterns in parentheses or brackets
-    .replace(/\s*\(\s*(캘린더\s*(직접\s*)?예약|캘린더\s*직접|파트너\s*조율(\s*예약)?|ai\s*조율(\s*예약)?|AI\s*조율(\s*예약)?|ai\s*예약|AI\s*예약|온라인\s*예약|온라인\s*접수|조율\s*예약|조율예약|체크온\s*예약)\s*\)/gi, "")
-    .replace(/\s*\[\s*(캘린더\s*(직접\s*)?예약|캘린더\s*직접|파트너\s*조율(\s*예약)?|ai\s*조율(\s*예약)?|AI\s*조율(\s*예약)?|ai\s*예약|AI\s*예약|온라인\s*예약|온라인\s*접수|조율\s*예약|조율예약|체크온\s*예약)\s*\]/gi, "")
-    .replace(/(캘린더\s*(직접\s*)?예약|캘린더\s*직접|파트너\s*조율(\s*예약)?|ai\s*조율(\s*예약)?|AI\s*조율(\s*예약)?|ai\s*예약|AI\s*예약|온라인\s*예약|온라인\s*접수|조율\s*예약|조율예약)/gi, "")
-    // Remove redundant tier/visit info in summary since it is already displayed on the customer badge
-    .replace(/\s*\[\s*(신규|단골\s*VIP|단골|주의\s*고객|블랙리스트)\s*·\s*방문\s*\d+회차\s*\]/gi, "")
-    .replace(/\s{2,}/g, " ")
-    .trim();
+  return (
+    text
+      // Remove all booking channel/method patterns in parentheses or brackets
+      .replace(
+        /\s*\(\s*(캘린더\s*(직접\s*)?예약|캘린더\s*직접|파트너\s*조율(\s*예약)?|ai\s*조율(\s*예약)?|AI\s*조율(\s*예약)?|ai\s*예약|AI\s*예약|온라인\s*예약|온라인\s*접수|조율\s*예약|조율예약|체크온\s*예약)\s*\)/gi,
+        "",
+      )
+      .replace(
+        /\s*\[\s*(캘린더\s*(직접\s*)?예약|캘린더\s*직접|파트너\s*조율(\s*예약)?|ai\s*조율(\s*예약)?|AI\s*조율(\s*예약)?|ai\s*예약|AI\s*예약|온라인\s*예약|온라인\s*접수|조율\s*예약|조율예약|체크온\s*예약)\s*\]/gi,
+        "",
+      )
+      .replace(
+        /(캘린더\s*(직접\s*)?예약|캘린더\s*직접|파트너\s*조율(\s*예약)?|ai\s*조율(\s*예약)?|AI\s*조율(\s*예약)?|ai\s*예약|AI\s*예약|온라인\s*예약|온라인\s*접수|조율\s*예약|조율예약)/gi,
+        "",
+      )
+      // Remove redundant tier/visit info in summary since it is already displayed on the customer badge
+      .replace(
+        /\s*\[\s*(신규|단골\s*VIP|단골|주의\s*고객|블랙리스트)\s*·\s*방문\s*\d+회차\s*\]/gi,
+        "",
+      )
+      .replace(/\s{2,}/g, " ")
+      .trim()
+  );
 }
 
 /**
@@ -132,9 +141,18 @@ export function extractCoreReservationNote(text?: string): string {
     .replace(/\[\s*(신규|단골\s*VIP|단골|주의\s*고객|블랙리스트)\s*·\s*방문\s*\d+회차\s*\]/gi, "")
     // 3. Remove booking mechanism & partner/AI keywords
     .replace(/\s*\[\s*파트너\s*조율:\s*[^\]]+\]/gi, "")
-    .replace(/\s*\[\s*(캘린더\s*(직접\s*)?예약|캘린더\s*직접|파트너\s*조율(\s*예약)?|ai\s*조율(\s*예약)?|AI\s*조율(\s*예약)?|ai\s*예약|AI\s*예약|온라인\s*예약|온라인\s*접수|조율\s*예약|조율예약)\s*\]/gi, "")
-    .replace(/\s*\(\s*(캘린더\s*(직접\s*)?예약|캘린더\s*직접|파트너\s*조율(\s*예약)?|ai\s*조율(\s*예약)?|AI\s*조율(\s*예약)?|ai\s*예약|AI\s*예약|온라인\s*예약|온라인\s*접수|조율\s*예약|조율예약)\s*\)/gi, "")
-    .replace(/(캘린더\s*(직접\s*)?예약|캘린더\s*직접|파트너\s*조율(\s*예약)?|ai\s*조율(\s*예약)?|AI\s*조율(\s*예약)?|ai\s*예약|AI\s*예약|온라인\s*예약|온라인\s*접수|조율\s*예약|조율예약)/gi, "")
+    .replace(
+      /\s*\[\s*(캘린더\s*(직접\s*)?예약|캘린더\s*직접|파트너\s*조율(\s*예약)?|ai\s*조율(\s*예약)?|AI\s*조율(\s*예약)?|ai\s*예약|AI\s*예약|온라인\s*예약|온라인\s*접수|조율\s*예약|조율예약)\s*\]/gi,
+      "",
+    )
+    .replace(
+      /\s*\(\s*(캘린더\s*(직접\s*)?예약|캘린더\s*직접|파트너\s*조율(\s*예약)?|ai\s*조율(\s*예약)?|AI\s*조율(\s*예약)?|ai\s*예약|AI\s*예약|온라인\s*예약|온라인\s*접수|조율\s*예약|조율예약)\s*\)/gi,
+      "",
+    )
+    .replace(
+      /(캘린더\s*(직접\s*)?예약|캘린더\s*직접|파트너\s*조율(\s*예약)?|ai\s*조율(\s*예약)?|AI\s*조율(\s*예약)?|ai\s*예약|AI\s*예약|온라인\s*예약|온라인\s*접수|조율\s*예약|조율예약)/gi,
+      "",
+    )
     // 4. Remove generic fluff
     .replace(/[^/]*님\s*\([^)]*\)\s*예약\s*조율\s*완료/gi, "")
     .replace(/[^/]*\s*예약\s*조율\s*완료/gi, "")
@@ -208,7 +226,11 @@ export function getReservationTags(r: Reservation): string[] {
   // 2. 시술 / 제거 / 옵션 관련 핵심 키워드 자동 추출
   const textToScan = `${r.menu || ""} ${r.summary || ""} ${r.soakOff || ""} ${r.note || ""}`;
 
-  if (textToScan.includes("타샵 젤제거") || textToScan.includes("타샵제거") || textToScan.includes("타샵")) {
+  if (
+    textToScan.includes("타샵 젤제거") ||
+    textToScan.includes("타샵제거") ||
+    textToScan.includes("타샵")
+  ) {
     if (!keywords.includes("타샵제거")) keywords.push("타샵제거");
   } else if (
     textToScan.includes("자샵 젤제거") ||
@@ -242,11 +264,19 @@ export function getReservationTags(r: Reservation): string[] {
     if (!keywords.includes("속눈썹리터치")) keywords.push("속눈썹리터치");
   }
 
-  if (textToScan.includes("손톱 연장") || textToScan.includes("연장 시술") || textToScan.includes("손톱연장")) {
+  if (
+    textToScan.includes("손톱 연장") ||
+    textToScan.includes("연장 시술") ||
+    textToScan.includes("손톱연장")
+  ) {
     if (!keywords.includes("손톱연장")) keywords.push("손톱연장");
   }
 
-  if (textToScan.includes("큐티클") || textToScan.includes("영양") || textToScan.includes("기본 케어")) {
+  if (
+    textToScan.includes("큐티클") ||
+    textToScan.includes("영양") ||
+    textToScan.includes("기본 케어")
+  ) {
     if (!keywords.includes("케어영양")) keywords.push("케어영양");
   }
 
@@ -254,7 +284,11 @@ export function getReservationTags(r: Reservation): string[] {
   if (textToScan.includes("알러지")) {
     if (!keywords.includes("알러지주의")) keywords.push("알러지주의");
   }
-  if (textToScan.includes("얇음") || textToScan.includes("손톱 얇") || textToScan.includes("손톱이 얇")) {
+  if (
+    textToScan.includes("얇음") ||
+    textToScan.includes("손톱 얇") ||
+    textToScan.includes("손톱이 얇")
+  ) {
     if (!keywords.includes("손톱얇음")) keywords.push("손톱얇음");
   }
   if (textToScan.includes("노쇼")) {

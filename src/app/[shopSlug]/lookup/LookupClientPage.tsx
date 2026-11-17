@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import {
@@ -50,10 +50,7 @@ import {
   getBlockedSlots,
 } from "@/lib/shop-store";
 import { fetchReservationsFromSupabase } from "@/lib/supabase-db";
-import {
-  parseSpecialRequest,
-  addMinutesToTimeString,
-} from "@/lib/special-request-parser";
+import { parseSpecialRequest, addMinutesToTimeString } from "@/lib/special-request-parser";
 import { getAvailableSlotsForDay } from "@/lib/virtual-shop-data";
 
 interface LookupClientPageProps {
@@ -104,55 +101,58 @@ export default function LookupClientPage({ slug }: LookupClientPageProps) {
   };
 
   // Load and filter reservations matching input
-  const executeSearch = (targetQuery?: string) => {
-    const q = (targetQuery !== undefined ? targetQuery : phoneInput).trim();
-    if (!q) {
-      toast.error("조회하실 휴대폰 번호 또는 성함을 입력해 주세요.");
-      return;
-    }
+  const executeSearch = useCallback(
+    (targetQuery?: string) => {
+      const q = (targetQuery !== undefined ? targetQuery : phoneInput).trim();
+      if (!q) {
+        toast.error("조회하실 휴대폰 번호 또는 성함을 입력해 주세요.");
+        return;
+      }
 
-    setHasSearched(true);
-    const cleanedDigits = q.replace(/[^\d]/g, "");
-    const all = loadAllReservations();
+      setHasSearched(true);
+      const cleanedDigits = q.replace(/[^\d]/g, "");
+      const all = loadAllReservations();
 
-    let matched = all.filter((r) => {
-      if (initialResId && r.id === initialResId) return true;
-      if (cleanedDigits && cleanedDigits.length >= 4) {
-        const rPhoneDigits = (r.customerPhone || "").replace(/[^\d]/g, "");
-        if (rPhoneDigits.includes(cleanedDigits) || cleanedDigits.includes(rPhoneDigits)) {
+      let matched = all.filter((r) => {
+        if (initialResId && r.id === initialResId) return true;
+        if (cleanedDigits && cleanedDigits.length >= 4) {
+          const rPhoneDigits = (r.customerPhone || "").replace(/[^\d]/g, "");
+          if (rPhoneDigits.includes(cleanedDigits) || cleanedDigits.includes(rPhoneDigits)) {
+            return true;
+          }
+        }
+        if (r.customer && r.customer.toLowerCase().includes(q.toLowerCase())) {
           return true;
         }
-      }
-      if (r.customer && r.customer.toLowerCase().includes(q.toLowerCase())) {
+        return false;
+      });
+
+      // Deduplicate by id
+      const seen = new Set<string>();
+      matched = matched.filter((r) => {
+        if (seen.has(r.id)) return false;
+        seen.add(r.id);
         return true;
+      });
+
+      setReservations(matched);
+      if (matched.length > 0) {
+        setSelectedResId(matched[0].id);
+        toast.success(`${matched.length}건의 예약 내역을 찾았습니다.`);
+      } else {
+        setSelectedResId("");
+        toast.info("일치하는 예약 내역이 없습니다. 번호를 다시 확인해 주세요.");
       }
-      return false;
-    });
-
-    // Deduplicate by id
-    const seen = new Set<string>();
-    matched = matched.filter((r) => {
-      if (seen.has(r.id)) return false;
-      seen.add(r.id);
-      return true;
-    });
-
-    setReservations(matched);
-    if (matched.length > 0) {
-      setSelectedResId(matched[0].id);
-      toast.success(`${matched.length}건의 예약 내역을 찾았습니다.`);
-    } else {
-      setSelectedResId("");
-      toast.info("일치하는 예약 내역이 없습니다. 번호를 다시 확인해 주세요.");
-    }
-  };
+    },
+    [phoneInput, initialResId],
+  );
 
   // Initial lookup if query parameter exists
   useEffect(() => {
     if (initialPhone || initialResId) {
       executeSearch(initialPhone);
     }
-  }, [initialPhone, initialResId]);
+  }, [initialPhone, initialResId, executeSearch]);
 
   // Real-time synchronization on reservation events
   useEffect(() => {
@@ -192,7 +192,7 @@ export default function LookupClientPage({ slug }: LookupClientPageProps) {
       window.removeEventListener(RESERVATIONS_EVENT, sync);
       window.removeEventListener("storage", sync);
     };
-  }, [hasSearched, phoneInput, slug]);
+  }, [hasSearched, phoneInput, slug, executeSearch]);
 
   // Currently viewed reservation
   const activeReservation = useMemo(() => {
@@ -405,7 +405,9 @@ export default function LookupClientPage({ slug }: LookupClientPageProps) {
           {/* Multiple Reservations Tabs (if > 1) */}
           {reservations.length > 1 && (
             <div className="flex items-center gap-2 overflow-x-auto pb-1">
-              <span className="text-xs font-bold text-zinc-500 shrink-0">예약 목록 ({reservations.length}건):</span>
+              <span className="text-xs font-bold text-zinc-500 shrink-0">
+                예약 목록 ({reservations.length}건):
+              </span>
               {reservations.map((r) => (
                 <button
                   key={r.id}
@@ -459,8 +461,8 @@ export default function LookupClientPage({ slug }: LookupClientPageProps) {
                         </span>
                       </div>
                       <p className="text-xs text-emerald-800 dark:text-emerald-300 mt-1 leading-relaxed">
-                        원장님께서 예약을 확인하고 최종 확정하셨습니다. 예약 시간에 맞춰 늦지 않게 매장으로
-                        방문해 주시면 정성껏 맞이하겠습니다.
+                        원장님께서 예약을 확인하고 최종 확정하셨습니다. 예약 시간에 맞춰 늦지 않게
+                        매장으로 방문해 주시면 정성껏 맞이하겠습니다.
                       </p>
                     </div>
                   </div>
@@ -481,8 +483,8 @@ export default function LookupClientPage({ slug }: LookupClientPageProps) {
                           </span>
                         </div>
                         <p className="text-xs text-amber-800 dark:text-amber-300 mt-1 leading-relaxed">
-                          노쇼 방지를 위한 예약금 입금이 확인되면 원장님께서 확인 즉시 최종 예약 확정으로
-                          전환해 드립니다.
+                          노쇼 방지를 위한 예약금 입금이 확인되면 원장님께서 확인 즉시 최종 예약
+                          확정으로 전환해 드립니다.
                         </p>
                       </div>
                     </div>
@@ -490,7 +492,9 @@ export default function LookupClientPage({ slug }: LookupClientPageProps) {
                     {/* Bank Account Info Box */}
                     <div className="rounded-xl border border-amber-300/80 dark:border-amber-800/80 bg-white dark:bg-zinc-800/90 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                       <div className="space-y-0.5">
-                        <span className="text-[10px] font-bold text-zinc-500 uppercase">입금 계좌번호</span>
+                        <span className="text-[10px] font-bold text-zinc-500 uppercase">
+                          입금 계좌번호
+                        </span>
                         <p className="text-xs sm:text-sm font-black font-mono text-foreground">
                           {shop.depositSettings?.account || "카카오뱅크 3333-12-3456789 (체크온)"}
                         </p>
@@ -519,8 +523,8 @@ export default function LookupClientPage({ slug }: LookupClientPageProps) {
                         원장님 확인 및 조율 진행 중
                       </strong>
                       <p className="text-xs text-amber-800 dark:text-amber-300 mt-1 leading-relaxed">
-                        남겨주신 특이사항 또는 요청 메모를 원장님께서 확인하고 계십니다. 승인 시 실시간으로
-                        확정 처리됩니다.
+                        남겨주신 특이사항 또는 요청 메모를 원장님께서 확인하고 계십니다. 승인 시
+                        실시간으로 확정 처리됩니다.
                       </p>
                     </div>
                   </div>
@@ -528,7 +532,9 @@ export default function LookupClientPage({ slug }: LookupClientPageProps) {
                   <div className="rounded-2xl border border-zinc-300 dark:border-zinc-700 bg-zinc-100/80 dark:bg-zinc-800/50 p-4 text-zinc-700 dark:text-zinc-300 flex items-center gap-3">
                     <CheckCircle2 className="h-6 w-6 text-emerald-600" />
                     <div>
-                      <strong className="text-sm font-bold text-foreground">시술이 완료되었습니다 ✨</strong>
+                      <strong className="text-sm font-bold text-foreground">
+                        시술이 완료되었습니다 ✨
+                      </strong>
                       <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
                         방문해 주셔서 감사드리며, 다음 예약도 체크온에서 간편하게 진행해 보세요!
                       </p>
@@ -540,7 +546,8 @@ export default function LookupClientPage({ slug }: LookupClientPageProps) {
                     <div>
                       <strong className="text-sm font-bold">취소된 예약입니다</strong>
                       <p className="text-xs text-rose-700 dark:text-rose-300 mt-0.5">
-                        {activeReservation.cancellationReason || "고객 요청에 의해 취소 처리되었습니다."}
+                        {activeReservation.cancellationReason ||
+                          "고객 요청에 의해 취소 처리되었습니다."}
                       </p>
                     </div>
                   </div>
@@ -564,7 +571,9 @@ export default function LookupClientPage({ slug }: LookupClientPageProps) {
                       시술 시간 (소요시간)
                     </span>
                     <p className="text-base sm:text-lg font-black font-mono text-foreground flex items-center gap-2">
-                      <span>{activeReservation.time} ~ {calculatedEndTime}</span>
+                      <span>
+                        {activeReservation.time} ~ {calculatedEndTime}
+                      </span>
                       <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950/60 px-2 py-0.5 rounded-md">
                         {specialRequestInfo?.recommendedDurationMinutes || 60}분
                       </span>
@@ -588,8 +597,7 @@ export default function LookupClientPage({ slug }: LookupClientPageProps) {
 
                   <div className="space-y-1 pt-3 sm:pt-2 border-t sm:border-t-0 border-zinc-200 dark:border-zinc-700">
                     <span className="text-[11px] font-bold text-zinc-400 uppercase flex items-center gap-1">
-                      <CreditCard className="h-3.5 w-3.5 text-emerald-600" />
-                      총 결제 금액
+                      <CreditCard className="h-3.5 w-3.5 text-emerald-600" />총 결제 금액
                     </span>
                     <p className="text-base sm:text-lg font-black text-foreground tabular-nums flex items-center gap-2">
                       <span>{formatPrice(activeReservation.price)}</span>
@@ -612,13 +620,16 @@ export default function LookupClientPage({ slug }: LookupClientPageProps) {
                     <span>{activeReservation.menu}</span>
                   </div>
                   <p className="text-sm font-extrabold text-foreground">
-                    {cleanReservationSummaryText(activeReservation.summary) || activeReservation.menu}
+                    {cleanReservationSummaryText(activeReservation.summary) ||
+                      activeReservation.menu}
                   </p>
 
                   {/* Special requests if parsed */}
                   {specialRequestInfo && specialRequestInfo.items.length > 0 && (
                     <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800 space-y-1.5">
-                      <span className="text-[11px] font-bold text-zinc-500">확인된 특이사항 &amp; 추가 시술:</span>
+                      <span className="text-[11px] font-bold text-zinc-500">
+                        확인된 특이사항 &amp; 추가 시술:
+                      </span>
                       <div className="flex flex-wrap gap-1.5">
                         {specialRequestInfo.items.map((item) => (
                           <span
@@ -729,12 +740,10 @@ export default function LookupClientPage({ slug }: LookupClientPageProps) {
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-400">
                 <Search className="h-7 w-7" />
               </div>
-              <h3 className="text-base font-bold text-foreground">
-                조회된 예약 내역이 없습니다
-              </h3>
+              <h3 className="text-base font-bold text-foreground">조회된 예약 내역이 없습니다</h3>
               <p className="text-xs text-zinc-500 dark:text-zinc-400 max-w-sm mx-auto leading-relaxed">
-                입력하신 번호({phoneInput})로 접수된 최근 예약이 없거나 이미 지난 내역일 수 있습니다.
-                연락처를 다시 확인해 주세요.
+                입력하신 번호({phoneInput})로 접수된 최근 예약이 없거나 이미 지난 내역일 수
+                있습니다. 연락처를 다시 확인해 주세요.
               </p>
               <div className="pt-2">
                 <Link
@@ -768,7 +777,10 @@ export default function LookupClientPage({ slug }: LookupClientPageProps) {
             </div>
 
             <p className="text-xs text-zinc-500">
-              현재 예약: <strong>{activeReservation.date} {activeReservation.time}</strong>
+              현재 예약:{" "}
+              <strong>
+                {activeReservation.date} {activeReservation.time}
+              </strong>
               <br />
               변경을 원하시는 날짜와 100% 예약 가능한 시간대를 선택해 주세요.
             </p>
@@ -870,7 +882,11 @@ export default function LookupClientPage({ slug }: LookupClientPageProps) {
               }`}
             >
               <div className="flex items-center justify-between font-extrabold text-sm">
-                <span>{cancelPolicy.canCancelFree ? "✓ 100% 전액 환불 대상" : "⚠️ 당일 취소 위약금 적용"}</span>
+                <span>
+                  {cancelPolicy.canCancelFree
+                    ? "✓ 100% 전액 환불 대상"
+                    : "⚠️ 당일 취소 위약금 적용"}
+                </span>
                 <span>환불율 {cancelPolicy.refundPercentage}%</span>
               </div>
               <p className="leading-relaxed">{cancelPolicy.policyDescription}</p>

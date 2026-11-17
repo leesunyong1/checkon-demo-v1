@@ -118,7 +118,8 @@ export function addAdminNotification(
           n.id === newNoti.id ||
           (n.type === newNoti.type &&
             n.description === newNoti.description &&
-            Math.abs(new Date(n.timestamp).getTime() - new Date(newNoti.timestamp).getTime()) < 30000),
+            Math.abs(new Date(n.timestamp).getTime() - new Date(newNoti.timestamp).getTime()) <
+              30000),
       );
 
       if (!isDuplicate) {
@@ -196,4 +197,3 @@ export function formatRelativeTime(isoString: string): string {
     return "";
   }
 }
-

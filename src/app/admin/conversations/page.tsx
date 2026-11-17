@@ -61,7 +61,8 @@ function ConversationsContent() {
   const [replyText, setReplyText] = useState("");
   const [linkCopied, setLinkCopied] = useState(false);
   // [5단계] 노쇼 방지 알림톡 / 리마인더 모달
-  const [selectedReminderReservation, setSelectedReminderReservation] = useState<Reservation | null>(null);
+  const [selectedReminderReservation, setSelectedReminderReservation] =
+    useState<Reservation | null>(null);
 
   useEffect(() => {
     if (filterParam) {
@@ -135,7 +136,7 @@ function ConversationsContent() {
       window.removeEventListener("storage", sync);
       unsubscribeRealtime();
     };
-  }, [shop.slug]);
+  }, [shop.slug, idParam]);
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(getShopBookingUrl(shop.slug));
@@ -268,21 +269,16 @@ function ConversationsContent() {
     let resId = c.reservationId;
     if (!resId) {
       const bookings = getCustomerBookings<Reservation>();
-      const matched = bookings.find(
-        (b) => b.conversationId === c.id || b.customer === c.customer,
-      );
+      const matched = bookings.find((b) => b.conversationId === c.id || b.customer === c.customer);
       resId = matched?.id;
     }
 
     if (resId) {
       const result = confirmReservationDeposit(resId);
       if (result.success) {
-        toast.success(
-          `🎉 ${c.customer} 고객님의 예약금이 확인되어 예약이 최종 확정되었습니다!`,
-          {
-            description: "고객 대화창에 확정 안내가 자동 전송되었습니다.",
-          },
-        );
+        toast.success(`🎉 ${c.customer} 고객님의 예약금이 확인되어 예약이 최종 확정되었습니다!`, {
+          description: "고객 대화창에 확정 안내가 자동 전송되었습니다.",
+        });
         return;
       }
     }
@@ -295,9 +291,7 @@ function ConversationsContent() {
   // [5단계] 대화와 연결된 예약 객체 조회 헬퍼
   const getReservationForConv = (c: CustomerConversation): Reservation | null => {
     const bookings = getCustomerBookings<Reservation>();
-    const matched = bookings.find(
-      (b) => b.conversationId === c.id || b.customer === c.customer,
-    );
+    const matched = bookings.find((b) => b.conversationId === c.id || b.customer === c.customer);
     if (matched) return matched;
     if (c.summary) {
       return {
@@ -307,7 +301,8 @@ function ConversationsContent() {
         date: c.summary.date || "오늘 (9월 30일)",
         time: c.summary.time || "14:00",
         price: c.summary.totalPrice || 60000,
-        status: (c.status as any) || "confirmed",
+        status:
+          (c.status === "done" ? "confirmed" : (c.status as Reservation["status"])) || "confirmed",
         menu: c.summary.menuName || "기본 시술",
         depositAmount: c.depositAmount || "20,000",
         depositStatus: c.depositStatus || "paid",

@@ -193,7 +193,8 @@ export default function Settings() {
   const [menuFilterCategory, setMenuFilterCategory] = useState<string>("전체");
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
-  const menuList: ShopMenuItem[] = shop.menuItems && shop.menuItems.length > 0 ? shop.menuItems : [];
+  const menuList: ShopMenuItem[] =
+    shop.menuItems && shop.menuItems.length > 0 ? shop.menuItems : [];
   const existingCategories = Array.from(
     new Set(menuList.map((m) => m.category || "기본 시술")),
   ).filter(Boolean);
@@ -629,7 +630,12 @@ export default function Settings() {
                     휴게 구간: {breakTimeStart} ~ {breakTimeEnd}
                   </span>
                   <span className="text-[0.6875rem] font-bold text-amber-700 dark:text-amber-300">
-                    ({formatDurationKorean(timeToMinutes(breakTimeStart), timeToMinutes(breakTimeEnd))} 휴식)
+                    (
+                    {formatDurationKorean(
+                      timeToMinutes(breakTimeStart),
+                      timeToMinutes(breakTimeEnd),
+                    )}{" "}
+                    휴식)
                   </span>
                 </div>
 
@@ -854,8 +860,6 @@ export default function Settings() {
               </div>
             )}
           </div>
-
-
 
           {/* 노쇼 방지 예약금 안내 & 사업자 맞춤 멘트 설정 */}
           <div className="py-4 border-b border-[#F3F4F6] dark:border-zinc-800 space-y-3">
@@ -1137,7 +1141,8 @@ export default function Settings() {
               </span>
             </div>
             <p className="text-xs text-[#6B7280] dark:text-zinc-400">
-              신메뉴 추가, 시술 시간(분) 및 가격 변경, 품절/숨김을 관리합니다. 수정 즉시 고객 예약창 및 체크온 슬롯 계산 엔진에 0초 실시간 반영됩니다.
+              신메뉴 추가, 시술 시간(분) 및 가격 변경, 품절/숨김을 관리합니다. 수정 즉시 고객 예약창
+              및 체크온 슬롯 계산 엔진에 0초 실시간 반영됩니다.
             </p>
           </div>
 
@@ -1316,7 +1321,11 @@ export default function Settings() {
                             ? "bg-zinc-700 text-white border-zinc-700 shadow-2xs"
                             : "bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-700 hover:border-zinc-400"
                         }`}
-                        title={item.isHidden ? "클릭 시 고객 예약창 노출" : "클릭 시 고객 예약창에서 숨김"}
+                        title={
+                          item.isHidden
+                            ? "클릭 시 고객 예약창 노출"
+                            : "클릭 시 고객 예약창에서 숨김"
+                        }
                       >
                         {item.isHidden ? "노출로 복구" : "숨김"}
                       </button>
@@ -1376,7 +1385,9 @@ export default function Settings() {
         <div className="rounded-xl bg-blue-50/60 dark:bg-blue-950/20 p-3 border border-blue-200/60 dark:border-blue-900/40 text-xs text-blue-900 dark:text-blue-300 flex items-start gap-2">
           <Clock className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
           <p className="leading-relaxed">
-            <strong>0초 실시간 슬롯 연동:</strong> 시술 시간(분)을 변경하면 고객 예약 화면의 슬롯 계산 엔진이 즉시 해당 시간에 맞추어 연속 슬롯(30분/60분/90분/120분) 배정을 자동 재계산합니다.
+            <strong>0초 실시간 슬롯 연동:</strong> 시술 시간(분)을 변경하면 고객 예약 화면의 슬롯
+            계산 엔진이 즉시 해당 시간에 맞추어 연속 슬롯(30분/60분/90분/120분) 배정을 자동
+            재계산합니다.
           </p>
         </div>
       </div>

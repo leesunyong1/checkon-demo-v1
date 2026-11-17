@@ -343,7 +343,9 @@ export function subscribeRealtimeReservations(params: {
     return () => {
       try {
         supabase.removeChannel(channel);
-      } catch {}
+      } catch {
+        /* ignore channel unsubscribe error */
+      }
     };
   } catch (err) {
     console.warn("[Realtime Reservation] Channel initialization notice:", err);
@@ -491,7 +493,9 @@ export function subscribeRealtimeConversations(params: {
     return () => {
       try {
         supabase.removeChannel(channel);
-      } catch {}
+      } catch {
+        /* ignore channel unsubscribe error */
+      }
     };
   } catch (err) {
     console.warn("[Realtime Conversation] Channel initialization notice:", err);
@@ -728,7 +732,9 @@ export function subscribeRealtimeCustomers(params: {
     return () => {
       try {
         supabase.removeChannel(channel);
-      } catch {}
+      } catch {
+        /* ignore channel unsubscribe error */
+      }
     };
   } catch (err) {
     console.warn("[Realtime Customer] Channel initialization notice:", err);

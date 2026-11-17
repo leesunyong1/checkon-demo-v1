@@ -84,10 +84,7 @@ export default function Home() {
                 <h1 className="text-[2.25rem] sm:text-4xl md:text-5xl lg:text-[3.5rem] font-bold tracking-tight text-[#111111] dark:text-white leading-[1.2] break-keep">
                   예약이 필요한
                   <br />
-                  모든 순간,{" "}
-                  <span className="text-emerald-600 dark:text-emerald-500">
-                    체크온
-                  </span>
+                  모든 순간, <span className="text-emerald-600 dark:text-emerald-500">체크온</span>
                 </h1>
 
                 <p className="mt-4 sm:mt-6 max-w-lg text-base sm:text-lg leading-[1.75] text-[#374151] dark:text-zinc-300 break-keep">

@@ -60,7 +60,10 @@ export function playNotificationSound() {
     if (!ctx) return;
 
     if (ctx.state === "suspended") {
-      ctx.resume().then(() => playChime(ctx)).catch(() => {});
+      ctx
+        .resume()
+        .then(() => playChime(ctx))
+        .catch(() => {});
     } else {
       playChime(ctx);
     }
@@ -96,5 +99,3 @@ function playChime(ctx: AudioContext) {
   osc2.start(now + 0.12);
   osc2.stop(now + 0.65);
 }
-
-

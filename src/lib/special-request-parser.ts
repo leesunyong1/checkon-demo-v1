@@ -87,18 +87,22 @@ export function parseSpecialRequest(reservation: Partial<Reservation>): ParsedSp
   const isOtherShopSoak =
     soakOff.includes("타샵") ||
     combinedText.includes("타샵") ||
-    (combinedText.includes("타") && (combinedText.includes("제거") || combinedText.includes("쏙오프")));
+    (combinedText.includes("타") &&
+      (combinedText.includes("제거") || combinedText.includes("쏙오프")));
   const isSelfShopSoak =
     soakOff.includes("자샵") ||
     combinedText.includes("자샵") ||
-    (combinedText.includes("본샵") && (combinedText.includes("제거") || combinedText.includes("쏙오프")));
+    (combinedText.includes("본샵") &&
+      (combinedText.includes("제거") || combinedText.includes("쏙오프")));
   const isGenericSoak =
     !isOtherShopSoak &&
     !isSelfShopSoak &&
     (soakOff.includes("제거") ||
       combinedText.includes("쏙오프") ||
       combinedText.includes("젤제거") ||
-      (combinedText.includes("제거") && !combinedText.includes("제거 없음") && !combinedText.includes("해당 없음")));
+      (combinedText.includes("제거") &&
+        !combinedText.includes("제거 없음") &&
+        !combinedText.includes("해당 없음")));
 
   if (isOtherShopSoak) {
     items.push({
@@ -269,11 +273,7 @@ export function parseSpecialRequest(reservation: Partial<Reservation>): ParsedSp
 
   // 7. 기타 원장 확인 메모
   const cleanedCoreNote = extractCoreReservationNote(note);
-  if (
-    cleanedCoreNote &&
-    !cleanedCoreNote.includes("승인 완료") &&
-    items.length === 0
-  ) {
+  if (cleanedCoreNote && !cleanedCoreNote.includes("승인 완료") && items.length === 0) {
     items.push({
       id: "custom-note",
       category: "custom",
@@ -299,7 +299,8 @@ export function parseSpecialRequest(reservation: Partial<Reservation>): ParsedSp
   const recommendedEndTime = addMinutesToTimeString(originalTime, recommendedDurationMinutes);
 
   const hasSpecialRequest = items.length > 0 || status === "owner-review" || !!cleanedCoreNote;
-  const requiresApproval = status === "owner-review" || totalExtraMinutes > 0 || totalExtraPrice > 0;
+  const requiresApproval =
+    status === "owner-review" || totalExtraMinutes > 0 || totalExtraPrice > 0;
 
   // 도출된 3대 핵심 요약 카드 문구 생성
   const top3KeySummary: string[] = [];
@@ -320,12 +321,16 @@ export function parseSpecialRequest(reservation: Partial<Reservation>): ParsedSp
       `⏱️ 시술 시간 ${baseDurationMinutes}분 ➜ ${recommendedDurationMinutes}분 권장 (+${totalExtraMinutes}분 자동 연장)`,
     );
   } else {
-    top3KeySummary.push(`⏱️ 기본 소요 시간 ${baseDurationMinutes}분 유지 (${originalTime} ~ ${originalEndTime})`);
+    top3KeySummary.push(
+      `⏱️ 기본 소요 시간 ${baseDurationMinutes}분 유지 (${originalTime} ~ ${originalEndTime})`,
+    );
   }
 
   // 요약 3: 추가 요금 및 시술 주의점
   if (totalExtraPrice > 0) {
-    top3KeySummary.push(`예상 추가 요금: +${totalExtraPrice.toLocaleString()}원 (원클릭 합산 가능)`);
+    top3KeySummary.push(
+      `예상 추가 요금: +${totalExtraPrice.toLocaleString()}원 (원클릭 합산 가능)`,
+    );
   } else if (cautionNotes.length > 0) {
     top3KeySummary.push(`⚠️ 시술 주의: ${cautionNotes[0]}`);
   } else {
@@ -349,4 +354,3 @@ export function parseSpecialRequest(reservation: Partial<Reservation>): ParsedSp
     requiresApproval,
   };
 }
-

@@ -39,11 +39,7 @@ export async function generateMetadata({
   };
 }
 
-export default async function LookupPage({
-  params,
-}: {
-  params: Promise<{ shopSlug: string }>;
-}) {
+export default async function LookupPage({ params }: { params: Promise<{ shopSlug: string }> }) {
   const resolved = await params;
   const slug = resolved?.shopSlug || "momo-nail";
 
@@ -59,4 +55,3 @@ export default async function LookupPage({
     </Suspense>
   );
 }
-

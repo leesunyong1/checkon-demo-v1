@@ -79,11 +79,15 @@ export function buildSystemPrompt(shopInfo?: SendChatInput["shopInfo"]): string 
     ", ",
   );
 
-  const menuListStr = menuList
-    .filter((m) => !(m as any).isHidden)
+  const menuListStr = (
+    menuList as Array<
+      (typeof virtualMenuItems)[number] & { isHidden?: boolean; isSoldOut?: boolean }
+    >
+  )
+    .filter((m) => !m.isHidden)
     .map(
       (m) =>
-        `- ${m.name}: ${m.price.toLocaleString()}원 (예상 소요 ${m.durationMinutes}분)${(m as any).isSoldOut ? " [현재 품절/예약 마감]" : ""}${m.description ? ` / ${m.description}` : ""}`,
+        `- ${m.name}: ${m.price.toLocaleString()}원 (예상 소요 ${m.durationMinutes}분)${m.isSoldOut ? " [현재 품절/예약 마감]" : ""}${m.description ? ` / ${m.description}` : ""}`,
     )
     .join("\n");
 
@@ -219,7 +223,9 @@ export function getDeterministicBookingFallback(
     const nameMatch = textWithoutPhone.match(/[가-힣]{2,4}/);
     if (
       nameMatch &&
-      !["오늘", "내일", "저녁", "오후", "오전", "예약", "시술", "네일", "시간"].includes(nameMatch[0])
+      !["오늘", "내일", "저녁", "오후", "오전", "예약", "시술", "네일", "시간"].includes(
+        nameMatch[0],
+      )
     ) {
       extractedName = nameMatch[0];
     }
@@ -227,7 +233,7 @@ export function getDeterministicBookingFallback(
     const displayName = extractedName || "고객";
     const finalMenu = currentSummary?.menuName || defaultMenuName;
     const finalDate = currentSummary?.date || "오늘";
-    const finalTime = currentSummary?.time || (todaySlots[0] || "18:00");
+    const finalTime = currentSummary?.time || todaySlots[0] || "18:00";
 
     // 3단계: 연락처와 성함까지 수집되었으므로 상단 최종 예약 확인서 안내!
     return {
@@ -337,7 +343,11 @@ export function getDeterministicBookingFallback(
   );
   if (
     matchedMenuFromClick &&
-    (q.includes("예약") || q.includes("시술") || q.includes("선택") || q.includes("할게요") || q.includes("원해요"))
+    (q.includes("예약") ||
+      q.includes("시술") ||
+      q.includes("선택") ||
+      q.includes("할게요") ||
+      q.includes("원해요"))
   ) {
     return {
       success: true,
@@ -378,15 +388,16 @@ export function getDeterministicBookingFallback(
   const hourWordMatch = userText.match(/(오전|오후|저녁|낮)?\s*(\d{1,2})시(\s*반|\s*30분)?/);
   const isTimeSelection = Boolean(
     timeRegexMatch ||
-      hourWordMatch ||
-      q.includes("선택됨") ||
-      q.includes("예약할게요") ||
-      todaySlots.some((s) => q.includes(s)) ||
-      tomorrowSlots.some((s) => q.includes(s)),
+    hourWordMatch ||
+    q.includes("선택됨") ||
+    q.includes("예약할게요") ||
+    todaySlots.some((s) => q.includes(s)) ||
+    tomorrowSlots.some((s) => q.includes(s)),
   );
 
   if (isTimeSelection) {
-    let chosenDate = currentSummary?.date || (q.includes("내일") ? "내일 10/1 (수)" : "오늘 9/30 (화)");
+    let chosenDate =
+      currentSummary?.date || (q.includes("내일") ? "내일 10/1 (수)" : "오늘 9/30 (화)");
     if (q.includes("내일") && !chosenDate.includes("내일")) {
       chosenDate = "내일 10/1 (수)";
     } else if (q.includes("오늘") && !chosenDate.includes("오늘")) {
@@ -435,7 +446,13 @@ export function getDeterministicBookingFallback(
   }
 
   // 4. 시간대/마감 문의 (7시, 8시 등 영업 외 시간)
-  if (q.includes("8시") || q.includes("20시") || q.includes("7시") || q.includes("늦은") || q.includes("야간")) {
+  if (
+    q.includes("8시") ||
+    q.includes("20시") ||
+    q.includes("7시") ||
+    q.includes("늦은") ||
+    q.includes("야간")
+  ) {
     const hoursNotice = shopInfo?.hours || "10:00 ~ 20:00";
     return {
       success: true,
@@ -516,7 +533,7 @@ export function getDeterministicBookingFallback(
         menuName: confirmedMenu,
         addons: currentSummary?.addons || [],
         date: currentSummary?.date || "오늘 9/30 (화)",
-        time: currentSummary?.time || (todaySlots[0] || "18:00"),
+        time: currentSummary?.time || todaySlots[0] || "18:00",
         durationMinutes: confirmedDuration,
         totalPrice: confirmedPrice,
         isComplete: true,

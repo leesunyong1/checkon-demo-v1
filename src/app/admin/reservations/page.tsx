@@ -62,7 +62,8 @@ export default function Reservations() {
   const [viewMode, setViewMode] = useState<"calendar" | "list">("calendar");
   const [filter, setFilter] = useState<"all" | ReservationStatus>("all");
   const [reservations, setReservations] = useState<Reservation[]>([]);
-  const [selectedReminderReservation, setSelectedReminderReservation] = useState<Reservation | null>(null);
+  const [selectedReminderReservation, setSelectedReminderReservation] =
+    useState<Reservation | null>(null);
 
   // Sync customer reservations: 로컬스토리지 우선 로딩 + Supabase DB & Realtime 실시간 동기화
   useEffect(() => {

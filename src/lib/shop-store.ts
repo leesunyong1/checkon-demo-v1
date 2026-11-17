@@ -9,6 +9,8 @@ import {
   type Reservation,
   type Customer,
   type CustomerTier,
+  todayReservations,
+  upcomingReservations,
 } from "./demo-data";
 import { addAdminNotification } from "./admin-notifications";
 import {
@@ -1038,12 +1040,17 @@ export function updateCustomerBooking(
     const index = list.findIndex((item) => item.id === booking.id);
     if (index >= 0) {
       list[index] = { ...list[index], ...booking };
-      localStorage.setItem(RESERVATIONS_KEY, JSON.stringify(list));
-      window.dispatchEvent(new Event(RESERVATIONS_EVENT));
-
-      // Asynchronously sync to Supabase DB
-      updateReservationInSupabase(booking as Reservation).catch(() => {});
+    } else {
+      const demoItem = [...todayReservations, ...upcomingReservations].find(
+        (r) => r.id === booking.id,
+      );
+      list.push({ ...(demoItem || {}), ...booking });
     }
+    localStorage.setItem(RESERVATIONS_KEY, JSON.stringify(list));
+    window.dispatchEvent(new Event(RESERVATIONS_EVENT));
+
+    // Asynchronously sync to Supabase DB
+    updateReservationInSupabase(booking as Reservation).catch(() => {});
   } catch (e) {
     console.error("Failed to update customer booking", e);
   }
@@ -1066,9 +1073,15 @@ export function confirmReservationDeposit(
     const list: Reservation[] = raw ? JSON.parse(raw) : [];
     const index = list.findIndex((item) => item.id === reservationId);
 
-    if (index === -1) return { success: false };
+    let target: Reservation | undefined = index >= 0 ? list[index] : undefined;
+    if (!target) {
+      target = [...todayReservations, ...upcomingReservations].find(
+        (r) => r.id === reservationId,
+      );
+    }
 
-    const target = list[index];
+    if (!target) return { success: false };
+
     const nowStr = new Date().toLocaleString("ko-KR", {
       month: "2-digit",
       day: "2-digit",
@@ -1095,7 +1108,11 @@ export function confirmReservationDeposit(
           : `[${depositLabel}]`,
     };
 
-    list[index] = updated;
+    if (index >= 0) {
+      list[index] = updated;
+    } else {
+      list.push(updated);
+    }
     localStorage.setItem(RESERVATIONS_KEY, JSON.stringify(list));
     window.dispatchEvent(new Event(RESERVATIONS_EVENT));
 
@@ -1197,9 +1214,14 @@ export function approveReservationWithAdjustment(
     const list: Reservation[] = raw ? JSON.parse(raw) : [];
     const index = list.findIndex((item) => item.id === reservationId);
 
-    if (index === -1) return { success: false };
+    let target: Reservation | undefined = index >= 0 ? list[index] : undefined;
+    if (!target) {
+      target = [...todayReservations, ...upcomingReservations].find(
+        (r) => r.id === reservationId,
+      );
+    }
 
-    const target = list[index];
+    if (!target) return { success: false };
     const nowStr = new Date().toLocaleString("ko-KR", {
       month: "2-digit",
       day: "2-digit",
@@ -1237,7 +1259,11 @@ export function approveReservationWithAdjustment(
           : `[원장 승인 완료]`,
     };
 
-    list[index] = updated;
+    if (index >= 0) {
+      list[index] = updated;
+    } else {
+      list.push(updated);
+    }
     localStorage.setItem(RESERVATIONS_KEY, JSON.stringify(list));
     window.dispatchEvent(new Event(RESERVATIONS_EVENT));
 
@@ -1331,9 +1357,14 @@ export function proposeAlternativeTimeForReservation(
     const list: Reservation[] = raw ? JSON.parse(raw) : [];
     const index = list.findIndex((item) => item.id === reservationId);
 
-    if (index === -1) return { success: false };
+    let target: Reservation | undefined = index >= 0 ? list[index] : undefined;
+    if (!target) {
+      target = [...todayReservations, ...upcomingReservations].find(
+        (r) => r.id === reservationId,
+      );
+    }
 
-    const target = list[index];
+    if (!target) return { success: false };
     const nowStr = new Date().toLocaleString("ko-KR", {
       month: "2-digit",
       day: "2-digit",
@@ -1352,7 +1383,11 @@ export function proposeAlternativeTimeForReservation(
       note: `[대안 시간 제안중: ${targetDate} ${options.proposedTime}] ${target.note ? `${target.note}` : ""}`.trim(),
     };
 
-    list[index] = updated;
+    if (index >= 0) {
+      list[index] = updated;
+    } else {
+      list.push(updated);
+    }
     localStorage.setItem(RESERVATIONS_KEY, JSON.stringify(list));
     window.dispatchEvent(new Event(RESERVATIONS_EVENT));
 
@@ -1534,9 +1569,14 @@ export function cancelCustomerBooking(
     const list: Reservation[] = raw ? JSON.parse(raw) : [];
     const index = list.findIndex((item) => item.id === reservationId);
 
-    if (index === -1) return { success: false };
+    let target: Reservation | undefined = index >= 0 ? list[index] : undefined;
+    if (!target) {
+      target = [...todayReservations, ...upcomingReservations].find(
+        (r) => r.id === reservationId,
+      );
+    }
 
-    const target = list[index];
+    if (!target) return { success: false };
     const nowStr = new Date().toLocaleString("ko-KR", {
       month: "2-digit",
       day: "2-digit",
@@ -1567,7 +1607,11 @@ export function cancelCustomerBooking(
         : `[취소: ${cancelReason} (환불 ${refundAmount.toLocaleString()}원)]`,
     };
 
-    list[index] = updated;
+    if (index >= 0) {
+      list[index] = updated;
+    } else {
+      list.push(updated);
+    }
     localStorage.setItem(RESERVATIONS_KEY, JSON.stringify(list));
     window.dispatchEvent(new Event(RESERVATIONS_EVENT));
 
@@ -1654,9 +1698,14 @@ export function rescheduleCustomerBooking(
     const list: Reservation[] = raw ? JSON.parse(raw) : [];
     const index = list.findIndex((item) => item.id === reservationId);
 
-    if (index === -1) return { success: false };
+    let target: Reservation | undefined = index >= 0 ? list[index] : undefined;
+    if (!target) {
+      target = [...todayReservations, ...upcomingReservations].find(
+        (r) => r.id === reservationId,
+      );
+    }
 
-    const target = list[index];
+    if (!target) return { success: false };
     const oldSchedule = `${target.date} ${target.time}`;
     const nowStr = new Date().toLocaleString("ko-KR", {
       month: "2-digit",
@@ -1684,7 +1733,11 @@ export function rescheduleCustomerBooking(
         : `[일정 변경: ${oldSchedule} ➜ ${newDate} ${newTime}]`,
     };
 
-    list[index] = updated;
+    if (index >= 0) {
+      list[index] = updated;
+    } else {
+      list.push(updated);
+    }
     localStorage.setItem(RESERVATIONS_KEY, JSON.stringify(list));
     window.dispatchEvent(new Event(RESERVATIONS_EVENT));
 

@@ -31,6 +31,7 @@ import {
   getShopBookingUrl,
   getCustomerBookings,
   getCustomerConversations,
+  updateCustomerBooking,
   RESERVATIONS_EVENT,
   CONVERSATIONS_EVENT,
   type CustomerConversation,
@@ -203,7 +204,10 @@ export default function Overview() {
       if (isRegistered) {
         setTodayList(customerList);
       } else {
-        setTodayList(todayReservations);
+        const map = new Map<string, Reservation>();
+        todayReservations.forEach((r) => map.set(r.id, r));
+        customerList.forEach((r) => map.set(r.id, r));
+        setTodayList(Array.from(map.values()));
       }
       const convList = getCustomerConversations(shop.slug);
       setCustomerConvs(convList);
@@ -274,17 +278,14 @@ export default function Overview() {
   const memoCount = todayList.filter((r) => !!extractCoreReservationNote(r.note)).length;
 
   const handleApproveToday = (r: Reservation) => {
-    setTodayList((prev) =>
-      prev.map((item) =>
-        item.id === r.id
-          ? {
-              ...item,
-              status: "done",
-              note: item.note ? `${item.note} (대표님 승인 완료)` : "대표님 승인 완료",
-            }
-          : item,
-      ),
-    );
+    const updated: Reservation = {
+      ...r,
+      status: "confirmed",
+      depositStatus: "paid",
+      note: r.note ? `${r.note} (원장 승인 완료)` : "원장 승인 완료",
+    };
+    updateCustomerBooking(updated);
+    setTodayList((prev) => prev.map((item) => (item.id === r.id ? updated : item)));
     toast.success(`${r.customer} 고객님의 오늘 예약이 확정되었습니다.`);
   };
 
@@ -713,14 +714,15 @@ export default function Overview() {
 
                       {/* 2. Customer & Treatment Info Hierarchy */}
                       <div className="min-w-0 flex-1 space-y-1.5">
+                        {/* Row 1: Customer Name + CRM Tier Badge + Phone + Link */}
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-base font-extrabold text-foreground">
+                          <span className="text-base font-extrabold text-foreground shrink-0">
                             {r.customer} 님
                           </span>
 
                           {/* Customer CRM Tier & Visit Count Badge */}
                           <span
-                            className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[0.6875rem] font-bold border ${
+                            className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[0.6875rem] font-bold border whitespace-nowrap shrink-0 ${
                               (r.customerTier || "new") === "vip"
                                 ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800"
                                 : (r.customerTier || "new") === "regular"
@@ -747,74 +749,80 @@ export default function Overview() {
                           </span>
 
                           {r.customerPhone && (
-                            <span className="text-xs font-mono text-zinc-500 dark:text-zinc-400 bg-zinc-50 dark:bg-zinc-800 px-1.5 py-0.5 rounded border border-zinc-200/60 dark:border-zinc-700/60">
+                            <span className="text-xs font-mono text-zinc-500 dark:text-zinc-400 bg-zinc-50 dark:bg-zinc-800 px-1.5 py-0.5 rounded border border-zinc-200/60 dark:border-zinc-700/60 whitespace-nowrap shrink-0">
                               {r.customerPhone}
                             </span>
                           )}
 
                           <Link
                             href={`/admin/customers?search=${encodeURIComponent(r.customer)}`}
-                            className="inline-flex items-center gap-1 text-[0.6875rem] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors"
+                            className="inline-flex items-center gap-1 text-[0.6875rem] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors whitespace-nowrap shrink-0"
                             title="고객 특이사항 및 히스토리"
                           >
-                            <User className="h-2.5 w-2.5" />
+                            <User className="h-2.5 w-2.5 shrink-0" />
                             <span>고객 카드</span>
                           </Link>
-
-                          {/* Clean Core Hashtags as crisp badges */}
-                          {tags.slice(0, 3).map((t, idx) => {
-                            const category = getTagCategory(t);
-                            const badgeClass = getTagBadgeClass(category);
-                            return (
-                              <span
-                                key={idx}
-                                className={`text-[0.6875rem] font-semibold px-2 py-0.5 rounded-md border ${badgeClass}`}
-                              >
-                                #{t}
-                              </span>
-                            );
-                          })}
                         </div>
 
-                        {/* Treatment summary */}
-                        <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-200 truncate flex items-center gap-1.5">
-                          <FileText className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                          <span>{getReservationSummary(r)}</span>
-                        </p>
+                        {/* Row 2: Treatment summary */}
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-200 flex items-center gap-1.5 break-keep">
+                            <FileText className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                            <span>{getReservationSummary(r)}</span>
+                          </p>
+                        </div>
+
+                        {/* Row 3: Clean Core Hashtags as crisp badges */}
+                        {tags.slice(0, 3).length > 0 && (
+                          <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                            {tags.slice(0, 3).map((t, idx) => {
+                              const category = getTagCategory(t);
+                              const badgeClass = getTagBadgeClass(category);
+                              return (
+                                <span
+                                  key={idx}
+                                  className={`text-[0.6875rem] font-semibold px-2 py-0.5 rounded-md border whitespace-nowrap shrink-0 ${badgeClass}`}
+                                >
+                                  #{t}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        )}
                       </div>
                     </div>
 
                     {/* Right: Price & Status & Quick Action Button */}
                     <div className="flex items-center justify-between md:justify-end gap-3 shrink-0 pt-2.5 md:pt-0 border-t md:border-t-0 border-zinc-100 dark:border-zinc-800/80">
-                      <div className="text-left md:text-right">
-                        <p className="text-base sm:text-lg font-black text-foreground tabular-nums">
+                      <div className="text-left md:text-right shrink-0">
+                        <p className="text-base sm:text-lg font-black text-foreground tabular-nums whitespace-nowrap">
                           {formatPrice(r.price)}
                         </p>
-                        <div className="mt-0.5 flex md:justify-end">
+                        <div className="mt-0.5 flex md:justify-end whitespace-nowrap shrink-0">
                           <StatusPill status={r.status} />
                         </div>
                       </div>
 
                       {/* Action Buttons */}
-                      <div className="flex items-center gap-1.5 pl-2">
+                      <div className="flex items-center gap-1.5 pl-2 shrink-0 flex-nowrap">
                         {isReview && (
                           <button
                             type="button"
                             onClick={() => handleApproveToday(r)}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95 whitespace-nowrap shrink-0"
                           >
-                            <Check className="h-3.5 w-3.5" />
-                            <span>예약 승인</span>
+                            <Check className="h-3.5 w-3.5 shrink-0" />
+                            <span className="whitespace-nowrap">예약 승인</span>
                           </button>
                         )}
 
                         {isCoordinating && (
                           <Link
                             href="/admin/conversations"
-                            className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/80 px-3 py-2 text-xs font-bold text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-all shadow-2xs"
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/80 px-3 py-2 text-xs font-bold text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-all shadow-2xs whitespace-nowrap shrink-0"
                           >
-                            <span>대화 확인</span>
-                            <ArrowRight className="h-3.5 w-3.5" />
+                            <span className="whitespace-nowrap">대화 확인</span>
+                            <ArrowRight className="h-3.5 w-3.5 shrink-0" />
                           </Link>
                         )}
                       </div>
@@ -833,7 +841,7 @@ export default function Overview() {
                       <AlertCircle
                         className={`h-4 w-4 shrink-0 mt-0.5 ${isReview ? "text-amber-600 dark:text-amber-400" : "text-zinc-500"}`}
                       />
-                      <div className="min-w-0 flex-1 leading-relaxed">
+                      <div className="min-w-0 flex-1 leading-relaxed break-keep">
                         <strong className="font-bold mr-1.5">
                           {isReview ? "확인 필요 사항:" : "고객 요청 / 특이사항:"}
                         </strong>

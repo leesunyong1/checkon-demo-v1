@@ -1035,8 +1035,17 @@ export function ReservationCalendar({
             {/* List of Reservations on Selected Date */}
             <div className="space-y-3.5 max-h-[540px] overflow-y-auto pr-1">
               {selectedDayReservations.map((r) => {
+                const isConfirmed = r.status === "confirmed";
                 const isReview = r.status === "owner-review";
                 const isCoordinating = r.status === "ai-coordinating";
+                const isDone = r.status === "done";
+                const isDepositPending =
+                  !isConfirmed &&
+                  !isDone &&
+                  r.status !== "failed" &&
+                  r.depositStatus !== "paid" &&
+                  r.depositStatus !== "waived" &&
+                  (r.status === "coordinated" || r.depositStatus === "pending");
                 const tags = getReservationTags(r);
 
                 return (
@@ -1051,13 +1060,13 @@ export function ReservationCalendar({
                     {/* Time, Customer Name & Status */}
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="inline-flex items-center gap-1 text-xs font-bold tabular-nums text-foreground">
-                          <Clock className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                        <span className="inline-flex items-center gap-1 text-xs font-bold tabular-nums text-foreground whitespace-nowrap shrink-0">
+                          <Clock className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                           {r.time}
                         </span>
-                        <span className="text-sm font-bold text-foreground">{r.customer}</span>
+                        <span className="text-sm font-bold text-foreground shrink-0">{r.customer}</span>
                         <span
-                          className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.2 text-[0.625rem] font-bold border ${
+                          className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.2 text-[0.625rem] font-bold border whitespace-nowrap shrink-0 ${
                             (r.customerTier || "new") === "vip"
                               ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800"
                               : (r.customerTier || "new") === "regular"
@@ -1081,40 +1090,42 @@ export function ReservationCalendar({
                           <span>· {r.customerVisitCount || 1}회</span>
                         </span>
                         {r.customerPhone && (
-                          <span className="text-[0.6875rem] font-mono text-zinc-400">
+                          <span className="text-[0.6875rem] font-mono text-zinc-400 whitespace-nowrap shrink-0">
                             {r.customerPhone}
                           </span>
                         )}
                       </div>
-                      <StatusPill status={r.status} />
+                      <div className="shrink-0 whitespace-nowrap">
+                        <StatusPill status={r.status} />
+                      </div>
                     </div>
 
                     {/* Dedicated Reservation Content Summary Box (예약 내용 요약) */}
                     <div className="mt-2.5 rounded-xl border border-zinc-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 p-3 space-y-2 shadow-2xs">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-semibold text-zinc-500 dark:text-zinc-400 flex items-center gap-1.5">
-                          <FileText className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                        <span className="font-semibold text-zinc-500 dark:text-zinc-400 flex items-center gap-1.5 whitespace-nowrap shrink-0">
+                          <FileText className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                           예약 내용 요약
                         </span>
-                        <span className="font-bold tabular-nums text-foreground">
+                        <span className="font-bold tabular-nums text-foreground whitespace-nowrap shrink-0">
                           {formatPrice(r.price)}
                         </span>
                       </div>
 
-                      <p className="text-sm font-bold text-foreground leading-snug">
+                      <p className="text-sm font-bold text-foreground leading-snug break-keep">
                         {getReservationSummary(r)}
                       </p>
 
                       <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                         {r.duration && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-medium text-[0.6875rem]">
-                            <Clock className="h-3 w-3 text-zinc-400" />
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-medium text-[0.6875rem] whitespace-nowrap shrink-0">
+                            <Clock className="h-3 w-3 text-zinc-400 shrink-0" />
                             소요시간 {r.duration}
                           </span>
                         )}
                         {r.soakOff && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-medium text-[0.6875rem]">
-                            <Tag className="h-3 w-3 text-zinc-400" />
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-medium text-[0.6875rem] whitespace-nowrap shrink-0">
+                            <Tag className="h-3 w-3 text-zinc-400 shrink-0" />
                             {r.soakOff}
                           </span>
                         )}
@@ -1130,9 +1141,9 @@ export function ReservationCalendar({
                           return (
                             <span
                               key={tIdx}
-                              className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-semibold ${badgeClass}`}
+                              className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-semibold whitespace-nowrap shrink-0 ${badgeClass}`}
                             >
-                              <Tag className="h-3 w-3 opacity-70" />#{tag}
+                              <Tag className="h-3 w-3 opacity-70 shrink-0" />#{tag}
                             </span>
                           );
                         })}
@@ -1144,11 +1155,11 @@ export function ReservationCalendar({
                       <div className="mt-2.5 rounded-lg border border-amber-200/80 dark:border-amber-800/50 bg-amber-50/70 dark:bg-amber-950/30 p-2.5 text-xs text-amber-900 dark:text-amber-200 flex items-start justify-between gap-2">
                         <div className="flex items-start gap-1.5 flex-1 min-w-0">
                           <AlertCircle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                          <span className="text-[0.6875rem] font-medium leading-relaxed">
-                            <strong className="font-bold">
-                              {isReview ? "확인 필요 사항:" : "고객 요청 / 특이사항:"}{" "}
+                          <span className="text-[0.6875rem] font-medium leading-relaxed break-keep">
+                            <strong className="font-bold mr-1">
+                              {isReview ? "확인 필요 사항:" : "고객 요청 / 특이사항:"}
                             </strong>
-                            {extractCoreReservationNote(r.note)}
+                            <span>{extractCoreReservationNote(r.note)}</span>
                           </span>
                         </div>
                       </div>
@@ -1156,13 +1167,13 @@ export function ReservationCalendar({
 
                     {/* Customer Profile Link in Customer Management */}
                     <div className="mt-2.5 flex items-center justify-between text-xs px-1">
-                      <span className="text-[0.6875rem] text-zinc-400 dark:text-zinc-500 flex items-center gap-1">
-                        <User className="h-3 w-3" />
+                      <span className="text-[0.6875rem] text-zinc-400 dark:text-zinc-500 flex items-center gap-1 whitespace-nowrap shrink-0">
+                        <User className="h-3 w-3 shrink-0" />
                         원장 메모 / 특이사항
                       </span>
                       <Link
                         href={`/admin/customers?search=${encodeURIComponent(r.customer)}`}
-                        className="inline-flex items-center gap-1 text-[0.6875rem] font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
+                        className="inline-flex items-center gap-1 text-[0.6875rem] font-bold text-emerald-600 dark:text-emerald-400 hover:underline whitespace-nowrap shrink-0"
                       >
                         <span>회원관리에서 메모 보기 →</span>
                       </Link>
@@ -1170,41 +1181,44 @@ export function ReservationCalendar({
 
                     {/* Action Buttons */}
                     <div className="mt-3 flex flex-wrap items-center gap-2 pt-1.5 border-t border-zinc-200/60 dark:border-zinc-800/60">
-                      {(r.status === "coordinated" ||
-                        !r.depositStatus ||
-                        r.depositStatus === "pending") &&
-                        r.status !== "done" &&
-                        r.status !== "failed" && (
-                          <button
-                            type="button"
-                            onClick={() => handleConfirmDeposit(r, false)}
-                            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
-                            title="예약금 입금 확인 후 예약 최종 확정"
-                          >
-                            <Check className="h-3.5 w-3.5" />
-                            <span>💰 입금 확인 & 확정</span>
-                          </button>
-                        )}
+                      {isDepositPending && (
+                        <button
+                          type="button"
+                          onClick={() => handleConfirmDeposit(r, false)}
+                          className="flex-1 min-w-[140px] inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95 whitespace-nowrap shrink-0"
+                          title="예약금 입금 확인 후 예약 최종 확정"
+                        >
+                          <Check className="h-3.5 w-3.5 shrink-0" />
+                          <span className="whitespace-nowrap">💰 입금 확인 & 확정</span>
+                        </button>
+                      )}
 
                       {/* [7단계] 특이사항 분석 & 스마트 승인 파이프라인 */}
                       {isReview && (
                         <button
                           type="button"
                           onClick={() => handleApproveReservation(r)}
-                          className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#10B981] hover:bg-emerald-600 text-white px-3 py-1.5 text-xs font-bold transition-all shadow-xs cursor-pointer hover:scale-[1.02] active:scale-[0.98]"
+                          className="flex-1 min-w-[100px] inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 text-xs font-bold transition-all shadow-xs cursor-pointer hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap shrink-0"
                         >
-                          <Check className="h-3.5 w-3.5" />
-                          예약 승인
+                          <Check className="h-3.5 w-3.5 shrink-0" />
+                          <span className="whitespace-nowrap">예약 승인</span>
                         </button>
+                      )}
+
+                      {isConfirmed && (
+                        <div className="flex-1 min-w-[100px] flex items-center justify-center gap-1.5 py-1 px-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-bold whitespace-nowrap shrink-0">
+                          <Check className="h-3.5 w-3.5 shrink-0" />
+                          <span>최종 확정 완료</span>
+                        </div>
                       )}
 
                       {isCoordinating && (
                         <Link
                           href="/admin/conversations"
-                          className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-black dark:hover:bg-zinc-100 px-3 py-1.5 text-xs font-bold transition-all shadow-xs"
+                          className="flex-1 min-w-[100px] inline-flex items-center justify-center gap-1.5 rounded-lg bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:bg-black dark:hover:bg-zinc-100 px-3 py-1.5 text-xs font-bold transition-all shadow-xs whitespace-nowrap shrink-0"
                         >
-                          대화 보기
-                          <ArrowRight className="h-3.5 w-3.5" />
+                          <span className="whitespace-nowrap">대화 보기</span>
+                          <ArrowRight className="h-3.5 w-3.5 shrink-0" />
                         </Link>
                       )}
 
@@ -1221,7 +1235,7 @@ export function ReservationCalendar({
                           onUpdateReservation?.({ ...r, status: nextStatus });
                           toast.success(`상태가 [${statusLabel[nextStatus]}]으로 변경되었습니다.`);
                         }}
-                        className="rounded-lg border border-border bg-white dark:bg-zinc-800 px-2 py-1 text-[0.6875rem] font-medium text-body hover:border-zinc-400 cursor-pointer"
+                        className="rounded-lg border border-border bg-white dark:bg-zinc-800 px-2 py-1 text-[0.6875rem] font-medium text-body hover:border-zinc-400 cursor-pointer whitespace-nowrap shrink-0"
                       >
                         <option value="owner-review">확인필요</option>
                         <option value="coordinated">입금대기</option>
@@ -1236,11 +1250,11 @@ export function ReservationCalendar({
                         <button
                           type="button"
                           onClick={() => setSelectedReminderReservation(r)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-amber-300 dark:border-amber-700/80 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 hover:bg-amber-100 px-2 py-1 text-[0.6875rem] font-bold cursor-pointer transition-all shadow-2xs active:scale-95"
+                          className="inline-flex items-center gap-1 rounded-lg border border-amber-300 dark:border-amber-700/80 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 hover:bg-amber-100 px-2 py-1 text-[0.6875rem] font-bold cursor-pointer transition-all shadow-2xs active:scale-95 whitespace-nowrap shrink-0"
                           title="노쇼 방지 카카오 알림톡/문자 리마인더 발송"
                         >
-                          <Bell className="h-3 w-3 text-amber-600 dark:text-amber-400" />
-                          <span>알림톡</span>
+                          <Bell className="h-3 w-3 text-amber-600 dark:text-amber-400 shrink-0" />
+                          <span className="whitespace-nowrap">알림톡</span>
                         </button>
                       )}
 
@@ -1249,10 +1263,10 @@ export function ReservationCalendar({
                         <button
                           type="button"
                           onClick={() => handleCancelReservation(r)}
-                          className="rounded-lg border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 px-2 py-1 text-[0.6875rem] font-medium cursor-pointer transition-colors"
+                          className="rounded-lg border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 px-2 py-1 text-[0.6875rem] font-medium cursor-pointer transition-colors whitespace-nowrap shrink-0"
                           title="예약 취소 및 슬롯 즉시 반환"
                         >
-                          취소
+                          <span className="whitespace-nowrap">취소</span>
                         </button>
                       )}
                     </div>

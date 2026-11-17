@@ -71,7 +71,10 @@ export default function Reservations() {
       if (user || isRegistered) {
         setReservations(customerList);
       } else {
-        setReservations([...todayReservations, ...upcomingReservations]);
+        const map = new Map<string, Reservation>();
+        [...todayReservations, ...upcomingReservations].forEach((r) => map.set(r.id, r));
+        customerList.forEach((r) => map.set(r.id, r));
+        setReservations(Array.from(map.values()));
       }
     };
     sync();
@@ -308,9 +311,12 @@ export default function Reservations() {
             const isCoordinating = r.status === "ai-coordinating";
             const isDone = r.status === "done";
             const isDepositPending =
-              (r.status === "coordinated" || !r.depositStatus || r.depositStatus === "pending") &&
+              !isConfirmed &&
               !isDone &&
-              r.status !== "failed";
+              r.status !== "failed" &&
+              r.depositStatus !== "paid" &&
+              r.depositStatus !== "waived" &&
+              (r.status === "coordinated" || r.depositStatus === "pending");
             const tags = getReservationTags(r);
 
             return (
@@ -342,7 +348,7 @@ export default function Reservations() {
                 <div className="p-4 sm:p-5 pl-5 sm:pl-6">
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     {/* Left: Date + Time Anchor + Main Details */}
-                    <div className="flex items-start sm:items-center gap-3.5 sm:gap-4 min-w-0">
+                    <div className="flex items-start sm:items-center gap-3.5 sm:gap-4 min-w-0 flex-1">
                       {/* Date & Time Block */}
                       <div className="flex flex-col items-center justify-center min-w-[76px] sm:min-w-[84px] py-2 px-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700/80 text-center shrink-0">
                         <span className="text-[0.6875rem] font-bold text-subtle font-mono">
@@ -359,14 +365,15 @@ export default function Reservations() {
 
                       {/* Customer & Treatment Info Hierarchy */}
                       <div className="min-w-0 flex-1 space-y-1.5">
+                        {/* Row 1: Customer Name + CRM Tier Badge + Phone + Link */}
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-base font-extrabold text-foreground">
+                          <span className="text-base font-extrabold text-foreground shrink-0">
                             {r.customer} 님
                           </span>
 
                           {/* Customer CRM Tier & Visit Count Badge */}
                           <span
-                            className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[0.6875rem] font-bold border ${
+                            className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[0.6875rem] font-bold border whitespace-nowrap shrink-0 ${
                               (r.customerTier || "new") === "vip"
                                 ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800"
                                 : (r.customerTier || "new") === "regular"
@@ -392,167 +399,176 @@ export default function Reservations() {
                             </span>
                           </span>
 
-                          {/* Deposit Status Pill (2단계) */}
-                          {r.depositStatus === "paid" ? (
-                            <span className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[0.6875rem] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
-                              💰 예약금 확인완료
-                            </span>
-                          ) : r.depositStatus === "waived" ? (
-                            <span className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[0.6875rem] font-bold bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700">
-                              예약금 면제
-                            </span>
-                          ) : isDepositPending ? (
-                            <span className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[0.6875rem] font-bold bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
-                              💰 예약금({r.depositAmount || "20,000"}원) 입금대기
-                            </span>
-                          ) : null}
-
                           {r.customerPhone && (
-                            <span className="text-xs font-mono text-zinc-500 dark:text-zinc-400 bg-zinc-50 dark:bg-zinc-800 px-1.5 py-0.5 rounded border border-zinc-200/60 dark:border-zinc-700/60">
+                            <span className="text-xs font-mono text-zinc-500 dark:text-zinc-400 bg-zinc-50 dark:bg-zinc-800 px-1.5 py-0.5 rounded border border-zinc-200/60 dark:border-zinc-700/60 whitespace-nowrap shrink-0">
                               {r.customerPhone}
                             </span>
                           )}
 
                           <Link
                             href={`/admin/customers?search=${encodeURIComponent(r.customer)}`}
-                            className="inline-flex items-center gap-1 text-[0.6875rem] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors"
+                            className="inline-flex items-center gap-1 text-[0.6875rem] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors whitespace-nowrap shrink-0"
                             title="고객 특이사항 및 히스토리"
                           >
                             <span>고객 카드</span>
                           </Link>
-
-                          {/* Clean Core Hashtags as crisp badges */}
-                          {tags.slice(0, 3).map((t, idx) => {
-                            const category = getTagCategory(t);
-                            const badgeClass = getTagBadgeClass(category);
-                            return (
-                              <span
-                                key={idx}
-                                className={`text-[0.6875rem] font-semibold px-2 py-0.5 rounded-md border ${badgeClass}`}
-                              >
-                                #{t}
-                              </span>
-                            );
-                          })}
                         </div>
 
-                        {/* Treatment summary */}
-                        <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-200 truncate flex items-center gap-1.5">
-                          <FileText className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                          <span>{getReservationSummary(r)}</span>
-                        </p>
+                        {/* Row 2: Treatment Summary & Deposit Status */}
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-200 flex items-center gap-1.5 break-keep">
+                            <FileText className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                            <span>{getReservationSummary(r)}</span>
+                          </p>
+
+                          {/* Deposit Status Pill (2단계) */}
+                          {r.depositStatus === "paid" ? (
+                            <span className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[0.6875rem] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 whitespace-nowrap shrink-0">
+                              💰 예약금 확인완료
+                            </span>
+                          ) : r.depositStatus === "waived" ? (
+                            <span className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[0.6875rem] font-bold bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700 whitespace-nowrap shrink-0">
+                              예약금 면제
+                            </span>
+                          ) : isDepositPending ? (
+                            <span className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[0.6875rem] font-bold bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300 dark:border-amber-800 whitespace-nowrap shrink-0">
+                              💰 예약금({r.depositAmount || "20,000"}원) 입금대기
+                            </span>
+                          ) : null}
+                        </div>
+
+                        {/* Row 3: Clean Core Hashtags as crisp badges */}
+                        {tags.slice(0, 3).length > 0 && (
+                          <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                            {tags.slice(0, 3).map((t, idx) => {
+                              const category = getTagCategory(t);
+                              const badgeClass = getTagBadgeClass(category);
+                              return (
+                                <span
+                                  key={idx}
+                                  className={`text-[0.6875rem] font-semibold px-2 py-0.5 rounded-md border whitespace-nowrap shrink-0 ${badgeClass}`}
+                                >
+                                  #{t}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        )}
                       </div>
                     </div>
 
                     {/* Right: Price & Status & Fast Action Button */}
                     <div className="flex items-center justify-between md:justify-end gap-3 shrink-0 pt-2.5 md:pt-0 border-t md:border-t-0 border-zinc-100 dark:border-zinc-800/80">
-                      <div className="text-left md:text-right">
-                        <p className="text-base sm:text-lg font-black text-foreground tabular-nums">
+                      <div className="text-left md:text-right shrink-0">
+                        <p className="text-base sm:text-lg font-black text-foreground tabular-nums whitespace-nowrap">
                           {formatPrice(r.price)}
                         </p>
-                        <div className="mt-0.5 flex md:justify-end">
+                        <div className="mt-0.5 flex md:justify-end whitespace-nowrap shrink-0">
                           <StatusPill status={r.status} />
                         </div>
                       </div>
 
-                      {/* [2단계 액션] 원장님 예약금 입금 확인 & 최종 확정 원클릭 버튼 */}
-                      {isDepositPending && (
-                        <div className="flex items-center gap-1.5 pl-2">
-                          <button
-                            type="button"
-                            onClick={() => handleConfirmDeposit(r, false)}
-                            className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
-                            title="계좌 입금 확인 후 예약 최종 확정"
-                          >
-                            <Check className="h-3.5 w-3.5" />
-                            <span>💰 입금 확인 & 확정</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleConfirmDeposit(r, true)}
-                            className="hidden sm:inline-flex items-center gap-1 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-zinc-100 text-zinc-700 dark:text-zinc-300 px-2.5 py-1.5 text-xs font-semibold cursor-pointer active:scale-95"
-                            title="단골/지인 예약금 면제 후 확정"
-                          >
-                            <span>면제 확정</span>
-                          </button>
-                        </div>
-                      )}
+                      {/* Fast Action Buttons Container */}
+                      <div className="flex items-center gap-1.5 shrink-0 flex-nowrap pl-1">
+                        {/* [2단계 액션] 원장님 예약금 입금 확인 & 최종 확정 원클릭 버튼 */}
+                        {isDepositPending && (
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleConfirmDeposit(r, false)}
+                              className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95 whitespace-nowrap shrink-0"
+                              title="계좌 입금 확인 후 예약 최종 확정"
+                            >
+                              <Check className="h-3.5 w-3.5 shrink-0" />
+                              <span className="whitespace-nowrap">💰 입금 확인 & 확정</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleConfirmDeposit(r, true)}
+                              className="hidden sm:inline-flex items-center gap-1 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-zinc-100 text-zinc-700 dark:text-zinc-300 px-2.5 py-1.5 text-xs font-semibold cursor-pointer active:scale-95 whitespace-nowrap shrink-0"
+                              title="단골/지인 예약금 면제 후 확정"
+                            >
+                              <span className="whitespace-nowrap">면제 확정</span>
+                            </button>
+                          </div>
+                        )}
 
-                      {isConfirmed && (
-                        <div className="flex items-center gap-2 pl-2">
-                          <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                            <Check className="h-3.5 w-3.5" />
-                            최종 확정
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const updated: Reservation = {
-                                ...r,
-                                status: "done",
-                                note: r.note ? `${r.note} (시술 완료)` : "시술 완료",
-                              };
-                              handleUpdateReservation(updated);
-                              toast.success(`${r.customer} 고객님의 시술이 완료 처리되었습니다.`);
-                            }}
-                            className="text-[0.6875rem] font-bold text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 px-2 py-1 rounded-lg cursor-pointer"
-                          >
-                            시술 완료
-                          </button>
-                        </div>
-                      )}
+                        {isConfirmed && (
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1 whitespace-nowrap shrink-0">
+                              <Check className="h-3.5 w-3.5 shrink-0" />
+                              최종 확정
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const updated: Reservation = {
+                                  ...r,
+                                  status: "done",
+                                  note: r.note ? `${r.note} (시술 완료)` : "시술 완료",
+                                };
+                                handleUpdateReservation(updated);
+                                toast.success(`${r.customer} 고객님의 시술이 완료 처리되었습니다.`);
+                              }}
+                              className="text-[0.6875rem] font-bold text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 px-2 py-1 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                            >
+                              시술 완료
+                            </button>
+                          </div>
+                        )}
 
-                      {/* 예약 승인 (검토 중인 예약 원클릭 승인) */}
-                      {isReview && (
-                        <div className="pl-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const updated: Reservation = {
-                                ...r,
-                                status: "confirmed",
-                                depositStatus: "paid",
-                                note: r.note ? `${r.note} (원장 승인 완료)` : "원장 승인 완료",
-                              };
-                              handleUpdateReservation(updated);
-                              toast.success(`${r.customer} 고객님의 예약이 확정되었습니다.`);
-                            }}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
-                          >
-                            <Check className="h-3.5 w-3.5" />
-                            <span>예약 승인</span>
-                          </button>
-                        </div>
-                      )}
+                        {/* 예약 승인 (검토 중인 예약 원클릭 승인) */}
+                        {isReview && (
+                          <div className="shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const updated: Reservation = {
+                                  ...r,
+                                  status: "confirmed",
+                                  depositStatus: "paid",
+                                  note: r.note ? `${r.note} (원장 승인 완료)` : "원장 승인 완료",
+                                };
+                                handleUpdateReservation(updated);
+                                toast.success(`${r.customer} 고객님의 예약이 확정되었습니다.`);
+                              }}
+                              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95 whitespace-nowrap shrink-0"
+                            >
+                              <Check className="h-3.5 w-3.5 shrink-0" />
+                              <span className="whitespace-nowrap">예약 승인</span>
+                            </button>
+                          </div>
+                        )}
 
-                      {/* [5단계 액션] 노쇼 방지 알림톡/리마인더 시뮬레이터 버튼 */}
-                      {r.status !== "failed" && (
-                        <div className="pl-1">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedReminderReservation(r)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-amber-300 dark:border-amber-700/80 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-200 px-2 py-1 text-[0.6875rem] font-bold cursor-pointer transition-all shadow-2xs active:scale-95"
-                            title="노쇼 방지 카카오 알림톡/문자 리마인더 발송"
-                          >
-                            <Bell className="h-3 w-3 text-amber-600 dark:text-amber-400" />
-                            <span>알림톡</span>
-                          </button>
-                        </div>
-                      )}
+                        {/* [5단계 액션] 노쇼 방지 알림톡/리마인더 시뮬레이터 버튼 */}
+                        {r.status !== "failed" && (
+                          <div className="shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedReminderReservation(r)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-amber-300 dark:border-amber-700/80 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-200 px-2 py-1 text-[0.6875rem] font-bold cursor-pointer transition-all shadow-2xs active:scale-95 whitespace-nowrap shrink-0"
+                              title="노쇼 방지 카카오 알림톡/문자 리마인더 발송"
+                            >
+                              <Bell className="h-3 w-3 text-amber-600 dark:text-amber-400 shrink-0" />
+                              <span className="whitespace-nowrap">알림톡</span>
+                            </button>
+                          </div>
+                        )}
 
-                      {/* [3단계 액션] 예약 취소 & 슬롯 즉시 반환 버튼 */}
-                      {r.status !== "failed" && r.status !== "done" && (
-                        <div className="pl-1">
-                          <button
-                            type="button"
-                            onClick={() => handleCancelReservation(r)}
-                            className="text-[0.6875rem] font-semibold text-rose-600 dark:text-rose-400 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 px-2 py-1 rounded-lg cursor-pointer transition-colors"
-                            title="예약 취소 및 슬롯 즉시 반환"
-                          >
-                            취소
-                          </button>
-                        </div>
-                      )}
+                        {/* [3단계 액션] 예약 취소 & 슬롯 즉시 반환 버튼 */}
+                        {r.status !== "failed" && r.status !== "done" && (
+                          <div className="shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleCancelReservation(r)}
+                              className="text-[0.6875rem] font-semibold text-rose-600 dark:text-rose-400 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 px-2 py-1 rounded-lg cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                              title="예약 취소 및 슬롯 즉시 반환"
+                            >
+                              취소
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
 
@@ -565,11 +581,11 @@ export default function Reservations() {
                           : "bg-zinc-50 dark:bg-zinc-800/50 border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300"
                       }`}
                     >
-                      <div className="flex items-start gap-2.5 min-w-0 flex-1 leading-relaxed">
+                      <div className="flex items-start gap-2.5 min-w-0 flex-1 leading-relaxed break-keep">
                         <AlertCircle
                           className={`h-4 w-4 shrink-0 mt-0.5 ${isReview ? "text-amber-600 dark:text-amber-400" : "text-zinc-500"}`}
                         />
-                        <div>
+                        <div className="break-keep">
                           <strong className="font-bold mr-1.5">
                             {isReview ? "확인 필요 사항:" : "고객 요청 / 특이사항:"}
                           </strong>

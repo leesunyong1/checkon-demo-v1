@@ -26,7 +26,6 @@ import {
 import { toast } from "sonner";
 import { StatusPill } from "@/components/StatusPill";
 import { ReminderModal } from "@/components/admin/ReminderModal";
-import { SpecialRequestApprovalModal } from "@/components/admin/SpecialRequestApprovalModal";
 import { DailyTimetableGrid } from "@/components/admin/DailyTimetableGrid";
 import { ManualBookingModal } from "@/components/admin/ManualBookingModal";
 import {
@@ -83,10 +82,6 @@ export function ReservationCalendar({
 
   // [5단계] 노쇼 방지 알림톡 / 리마인더 모달 대상 예약
   const [selectedReminderReservation, setSelectedReminderReservation] =
-    useState<Reservation | null>(null);
-
-  // [7단계] 체크온 특이사항 분석 & 승인 파이프라인 대상 예약
-  const [selectedApprovalReservation, setSelectedApprovalReservation] =
     useState<Reservation | null>(null);
 
   // [신규] 캘린더 뷰 모드 토글: "calendar" (월간 캘린더) vs "timetable" (일일 세로 시간표)
@@ -472,7 +467,6 @@ export function ReservationCalendar({
           blockedSlots={blockedSlots}
           onOpenManualBooking={handleOpenManualBooking}
           onOpenReminderModal={(r) => setSelectedReminderReservation(r)}
-          onOpenApprovalModal={(r) => setSelectedApprovalReservation(r)}
         />
       ) : (
         /* 기존 2. Main Calendar Grid & Day Details Split View */
@@ -1157,15 +1151,6 @@ export function ReservationCalendar({
                             {extractCoreReservationNote(r.note)}
                           </span>
                         </div>
-                        {r.status !== "done" && r.status !== "failed" && (
-                          <button
-                            type="button"
-                            onClick={() => setSelectedApprovalReservation(r)}
-                            className="shrink-0 text-[10px] font-bold text-amber-800 dark:text-amber-200 bg-amber-200/60 dark:bg-amber-900/60 px-2 py-0.5 rounded-md hover:bg-amber-300/60 transition-colors cursor-pointer"
-                          >
-                            요약 분석보기 →
-                          </button>
-                        )}
                       </div>
                     )}
 
@@ -1202,21 +1187,7 @@ export function ReservationCalendar({
                         )}
 
                       {/* [7단계] 특이사항 분석 & 스마트 승인 파이프라인 */}
-                      {(isReview || !!extractCoreReservationNote(r.note)) &&
-                        r.status !== "done" &&
-                        r.status !== "failed" && (
-                          <button
-                            type="button"
-                            onClick={() => setSelectedApprovalReservation(r)}
-                            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
-                            title="체크온 특이사항 분석 & 시간 자동 연장 승인"
-                          >
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                            <span>⚡ 특이사항 승인</span>
-                          </button>
-                        )}
-
-                      {isReview && !extractCoreReservationNote(r.note) && (
+                      {isReview && (
                         <button
                           type="button"
                           onClick={() => handleApproveReservation(r)}
@@ -1326,16 +1297,6 @@ export function ReservationCalendar({
         isOpen={!!selectedReminderReservation}
         onClose={() => setSelectedReminderReservation(null)}
         reservation={selectedReminderReservation}
-      />
-
-      {/* [7단계] 체크온 특이사항 분석 & 승인 파이프라인 모달 */}
-      <SpecialRequestApprovalModal
-        isOpen={!!selectedApprovalReservation}
-        onClose={() => setSelectedApprovalReservation(null)}
-        reservation={selectedApprovalReservation}
-        onApproveSuccess={(updated) => {
-          onUpdateReservation?.(updated);
-        }}
       />
 
       {/* [신규] 전화 / 워크인 손님 원클릭 수기 예약 등록 모달 */}

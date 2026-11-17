@@ -18,7 +18,6 @@ import { toast } from "sonner";
 import { StatusPill } from "@/components/StatusPill";
 import { ReservationCalendar } from "@/components/admin/ReservationCalendar";
 import { ReminderModal } from "@/components/admin/ReminderModal";
-import { SpecialRequestApprovalModal } from "@/components/admin/SpecialRequestApprovalModal";
 import {
   formatPrice,
   statusLabel,
@@ -64,7 +63,6 @@ export default function Reservations() {
   const [filter, setFilter] = useState<"all" | ReservationStatus>("all");
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [selectedReminderReservation, setSelectedReminderReservation] = useState<Reservation | null>(null);
-  const [selectedApprovalReservation, setSelectedApprovalReservation] = useState<Reservation | null>(null);
 
   // Sync customer reservations: 로컬스토리지 우선 로딩 + Supabase DB & Realtime 실시간 동기화
   useEffect(() => {
@@ -504,24 +502,8 @@ export default function Reservations() {
                         </div>
                       )}
 
-                      {/* [7단계 액션] 체크온 특이사항 분석 & 스마트 승인 파이프라인 버튼 */}
-                      {(isReview || !!extractCoreReservationNote(r.note)) &&
-                        r.status !== "done" &&
-                        r.status !== "failed" && (
-                          <div className="pl-2">
-                            <button
-                              type="button"
-                              onClick={() => setSelectedApprovalReservation(r)}
-                              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
-                              title="체크온 특이사항 분석 및 시간/요금 스마트 승인"
-                            >
-                              <CheckCircle2 className="h-3.5 w-3.5" />
-                              <span>⚡ 특이사항 승인</span>
-                            </button>
-                          </div>
-                        )}
-
-                      {isReview && !extractCoreReservationNote(r.note) && (
+                      {/* 예약 승인 (검토 중인 예약 원클릭 승인) */}
+                      {isReview && (
                         <div className="pl-2">
                           <button
                             type="button"
@@ -594,15 +576,6 @@ export default function Reservations() {
                           <span>{extractCoreReservationNote(r.note)}</span>
                         </div>
                       </div>
-                      {r.status !== "done" && r.status !== "failed" && (
-                        <button
-                          type="button"
-                          onClick={() => setSelectedApprovalReservation(r)}
-                          className="shrink-0 text-[10px] font-bold text-amber-800 dark:text-amber-200 bg-amber-200/80 dark:bg-amber-900/80 px-2 py-1 rounded-lg hover:bg-amber-300/80 transition-colors cursor-pointer"
-                        >
-                          요약 분석보기 →
-                        </button>
-                      )}
                     </div>
                   )}
                 </div>
@@ -623,16 +596,6 @@ export default function Reservations() {
         isOpen={!!selectedReminderReservation}
         onClose={() => setSelectedReminderReservation(null)}
         reservation={selectedReminderReservation}
-      />
-
-      {/* [7단계] 체크온 특이사항 분석 & 승인 파이프라인 모달 */}
-      <SpecialRequestApprovalModal
-        isOpen={!!selectedApprovalReservation}
-        onClose={() => setSelectedApprovalReservation(null)}
-        reservation={selectedApprovalReservation}
-        onApproveSuccess={(updated) => {
-          handleUpdateReservation(updated);
-        }}
       />
     </div>
   );

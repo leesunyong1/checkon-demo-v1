@@ -40,7 +40,6 @@ interface DailyTimetableGridProps {
   blockedSlots: BlockedSlot[];
   onOpenManualBooking: (time: string) => void;
   onOpenReminderModal: (reservation: Reservation) => void;
-  onOpenApprovalModal: (reservation: Reservation) => void;
   shopProfile?: ShopProfile;
 }
 
@@ -81,7 +80,6 @@ export function DailyTimetableGrid({
   blockedSlots,
   onOpenManualBooking,
   onOpenReminderModal,
-  onOpenApprovalModal,
   shopProfile,
 }: DailyTimetableGridProps) {
   // Filter reservations for the active day
@@ -301,18 +299,6 @@ export function DailyTimetableGrid({
 
                       {/* Action buttons */}
                       <div className="flex items-center gap-1.5">
-                        {reservationAtSlot.note && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onOpenApprovalModal(reservationAtSlot)
-                            }
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-[0.6875rem] font-bold shadow-2xs transition-colors cursor-pointer"
-                          >
-                            <CheckCircle2 className="h-3 w-3" />
-                            <span>특이사항 승인</span>
-                          </button>
-                        )}
                         <button
                           type="button"
                           onClick={() =>

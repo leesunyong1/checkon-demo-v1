@@ -821,6 +821,8 @@ export function setStoredShopProfile(updates: Partial<ShopProfile>, userUid?: st
     };
     const key = getUserStorageKey(userUid);
     localStorage.setItem(key, JSON.stringify(updated));
+    // Global fallback for direct customer link views
+    localStorage.setItem("checkon_shop_profile", JSON.stringify(updated));
 
     // Also persist to all shops dictionary by slug
     if (updated.slug) {

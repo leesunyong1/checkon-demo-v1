@@ -60,6 +60,7 @@ import {
   type BookingSummaryData,
   getAvailableSlotsForDay,
   checkSlotAvailability,
+  generateShopSlots,
   type BookedSlotInterval,
   type SlotAvailabilityResult,
   allBusinessSlots,
@@ -220,18 +221,30 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
     return { today: todayList, tomorrow: tomorrowList };
   }, [reservationsVersion, shop.slug]);
 
-  // 실시간 실제 예약 가능 슬롯 동적 계산 (100% 확정 가능 슬롯만 노출 + 실시간 예약 잠금)
+  // 실시간 실제 예약 가능 슬롯 동적 계산 (매장 운영 규칙 실시간 동기화 + 실시간 예약 잠금)
   const todayAvailableSlots = useMemo(() => {
     return getAvailableSlotsForDay("today", {
       bufferMinutes: shop.bufferTimeEnabled === false ? 0 : (shop.bufferTimeMinutes ?? 15),
       closedDays: shop.closedDays || ["일"],
       additionalBooked: additionalBookedIntervals.today,
       treatmentDurationMinutes: selectedMenu?.durationMinutes || 60,
+      openTime: shop.openTime || "10:00",
+      closeTime: shop.closeTime || "20:00",
+      intervalMinutes: shop.slotIntervalMinutes || 30,
+      breakTimeEnabled: shop.breakTimeEnabled ?? true,
+      breakTimeStart: shop.breakTimeStart || "13:00",
+      breakTimeEnd: shop.breakTimeEnd || "14:00",
     });
   }, [
     shop.bufferTimeEnabled,
     shop.bufferTimeMinutes,
     shop.closedDays,
+    shop.openTime,
+    shop.closeTime,
+    shop.slotIntervalMinutes,
+    shop.breakTimeEnabled,
+    shop.breakTimeStart,
+    shop.breakTimeEnd,
     additionalBookedIntervals.today,
     selectedMenu?.durationMinutes,
   ]);
@@ -242,11 +255,23 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
       closedDays: shop.closedDays || ["일"],
       additionalBooked: additionalBookedIntervals.tomorrow,
       treatmentDurationMinutes: selectedMenu?.durationMinutes || 60,
+      openTime: shop.openTime || "10:00",
+      closeTime: shop.closeTime || "20:00",
+      intervalMinutes: shop.slotIntervalMinutes || 30,
+      breakTimeEnabled: shop.breakTimeEnabled ?? true,
+      breakTimeStart: shop.breakTimeStart || "13:00",
+      breakTimeEnd: shop.breakTimeEnd || "14:00",
     });
   }, [
     shop.bufferTimeEnabled,
     shop.bufferTimeMinutes,
     shop.closedDays,
+    shop.openTime,
+    shop.closeTime,
+    shop.slotIntervalMinutes,
+    shop.breakTimeEnabled,
+    shop.breakTimeStart,
+    shop.breakTimeEnd,
     additionalBookedIntervals.tomorrow,
     selectedMenu?.durationMinutes,
   ]);
@@ -407,6 +432,12 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
       bufferMinutes: shop.bufferTimeEnabled === false ? 0 : (shop.bufferTimeMinutes ?? 15),
       closedDays: shop.closedDays || ["일"],
       additionalBooked: bookedIntervals,
+      openTime: shop.openTime || "10:00",
+      closeTime: shop.closeTime || "20:00",
+      intervalMinutes: shop.slotIntervalMinutes || 30,
+      breakTimeEnabled: shop.breakTimeEnabled ?? true,
+      breakTimeStart: shop.breakTimeStart || "13:00",
+      breakTimeEnd: shop.breakTimeEnd || "14:00",
     });
 
     if (!check.isAvailable) {
@@ -473,7 +504,7 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
     }
   }, [shop.depositSettings]);
 
-  // 캘린더 직접 예약 탭용 슬롯 (영업 전체 슬롯 중 가능/마감/휴게 명확히 동기화)
+  // 캘린더 직접 예약 탭용 슬롯 (매장 운영 규칙 실시간 동기화: 오픈/마감/간격/브레이크)
   const calendarSlots = useMemo(() => {
     const isTomorrow =
       selectedDate.includes("10-01") ||
@@ -481,10 +512,25 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
       selectedDate.includes("10/1") ||
       selectedDate.includes("내일");
     const availableSet = new Set(isTomorrow ? tomorrowAvailableSlots : todayAvailableSlots);
-    return allBusinessSlots.map((time) => {
-      const isBreak = time.startsWith("13:");
+
+    const businessSlots = generateShopSlots(
+      shop.openTime || "10:00",
+      shop.closeTime || "20:00",
+      shop.slotIntervalMinutes || 30,
+    );
+
+    const breakEnabled = shop.breakTimeEnabled ?? true;
+    const [bsh = 13, bsm = 0] = (shop.breakTimeStart || "13:00").split(":").map(Number);
+    const [beh = 14, bem = 0] = (shop.breakTimeEnd || "14:00").split(":").map(Number);
+    const breakStartVal = (bsh ?? 13) * 60 + (bsm ?? 0);
+    const breakEndVal = (beh ?? 14) * 60 + (bem ?? 0);
+
+    return businessSlots.map((time, idx, arr) => {
+      const [th = 0, tm = 0] = time.split(":").map(Number);
+      const timeVal = (th ?? 0) * 60 + (tm ?? 0);
+      const isBreak = breakEnabled && timeVal >= breakStartVal && timeVal < breakEndVal;
       const isAvail = availableSet.has(time);
-      const h = parseInt(time.split(":")[0], 10);
+      const h = th ?? 0;
       const period = h < 12 ? "오전" : "오후";
       const status: "available" | "booked" | "break" = isBreak
         ? "break"
@@ -494,15 +540,23 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
       const label = isBreak
         ? "휴게/소독"
         : isAvail
-          ? time === "14:00"
-            ? "추천"
-            : time === "18:30"
-              ? "마지막"
-              : "가능"
+          ? idx === arr.length - 1
+            ? "마지막"
+            : "가능"
           : "마감";
       return { time, period, status, label };
     });
-  }, [selectedDate, todayAvailableSlots, tomorrowAvailableSlots]);
+  }, [
+    selectedDate,
+    todayAvailableSlots,
+    tomorrowAvailableSlots,
+    shop.openTime,
+    shop.closeTime,
+    shop.slotIntervalMinutes,
+    shop.breakTimeEnabled,
+    shop.breakTimeStart,
+    shop.breakTimeEnd,
+  ]);
 
   // 1:1 파트너 조율 상담 상태 및 메시지 내역
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -975,6 +1029,12 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
       bufferMinutes: shop.bufferTimeEnabled === false ? 0 : (shop.bufferTimeMinutes ?? 15),
       closedDays: shop.closedDays || ["일"],
       additionalBooked: bookedIntervals,
+      openTime: shop.openTime || "10:00",
+      closeTime: shop.closeTime || "20:00",
+      intervalMinutes: shop.slotIntervalMinutes || 30,
+      breakTimeEnabled: shop.breakTimeEnabled ?? true,
+      breakTimeStart: shop.breakTimeStart || "13:00",
+      breakTimeEnd: shop.breakTimeEnd || "14:00",
     });
 
     if (!check.isAvailable) {
@@ -1112,6 +1172,12 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
       bufferMinutes: shop.bufferTimeEnabled === false ? 0 : (shop.bufferTimeMinutes ?? 15),
       closedDays: shop.closedDays || ["일"],
       additionalBooked: bookedIntervalsForDay,
+      openTime: shop.openTime || "10:00",
+      closeTime: shop.closeTime || "20:00",
+      intervalMinutes: shop.slotIntervalMinutes || 30,
+      breakTimeEnabled: shop.breakTimeEnabled ?? true,
+      breakTimeStart: shop.breakTimeStart || "13:00",
+      breakTimeEnd: shop.breakTimeEnd || "14:00",
     });
 
     if (!slotCheck.isAvailable) {
@@ -1688,7 +1754,9 @@ export default function ShopCustomerPageClient({ slug }: ShopCustomerPageClientP
                               type="button"
                               onClick={() => {
                                 if (isBreak) {
-                                  toast.info("13:00는 매장 소독 및 휴게 시간입니다.");
+                                  toast.info(
+                                    `${shop.breakTimeStart || "13:00"} ~ ${shop.breakTimeEnd || "14:00"}는 매장 소독 및 휴게 시간입니다.`,
+                                  );
                                   return;
                                 }
                                 if (isBooked) {

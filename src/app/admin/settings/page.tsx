@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Slider } from "@/components/ui/slider";
 import { formatPrice, menuItems } from "@/lib/demo-data";
 import {
   CreditCard,
@@ -138,6 +139,28 @@ function ToggleSwitch({
   );
 }
 
+function timeToMinutes(t: string, fallback = 600): number {
+  if (!t || !t.includes(":")) return fallback;
+  const [h = 10, m = 0] = t.split(":").map(Number);
+  return (h ?? 10) * 60 + (m ?? 0);
+}
+
+function minutesToTime(mins: number): string {
+  const clamped = Math.max(0, Math.min(1440, mins));
+  const h = Math.floor(clamped / 60);
+  const m = clamped % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+
+function formatDurationKorean(startMins: number, endMins: number): string {
+  const diff = Math.max(0, endMins - startMins);
+  const h = Math.floor(diff / 60);
+  const m = diff % 60;
+  if (h === 0) return `${m}분`;
+  if (m === 0) return `${h}시간`;
+  return `${h}시간 ${m}분`;
+}
+
 export default function Settings() {
   const { user } = useAuth();
   const { shop, updateShop } = useShopProfile(user?.uid);
@@ -161,11 +184,7 @@ export default function Settings() {
   const [bufferTimeMinutes, setBufferTimeMinutes] = useState(shop.bufferTimeMinutes ?? 15);
   const [showBufferHelp, setShowBufferHelp] = useState(false);
 
-  // 5. 당일 직전 예약 제한 토글 & 시간
-  const [leadTimeEnabled, setLeadTimeEnabled] = useState(shop.leadTimeEnabled ?? false);
-  const [leadTimeHours, setLeadTimeHours] = useState(shop.leadTimeHours ?? 1);
-
-  // 6. 휴무일 다중 선택 (월~일 중복 체크 가능, 1인 샵 유동적 휴무 지원)
+  // 5. 휴무일 다중 선택 (월~일 중복 체크 가능, 1인 샵 유동적 휴무 지원)
   const [closedDays, setClosedDays] = useState<string[]>(shop.closedDays || ["일"]);
 
   // 7. [9단계] 시술 메뉴 관리 state & 핸들러
@@ -266,8 +285,6 @@ export default function Settings() {
         setSlotIntervalMinutes(shop.slotIntervalMinutes);
       if (typeof shop.bufferTimeEnabled === "boolean") setBufferTimeEnabled(shop.bufferTimeEnabled);
       if (typeof shop.bufferTimeMinutes === "number") setBufferTimeMinutes(shop.bufferTimeMinutes);
-      if (typeof shop.leadTimeEnabled === "boolean") setLeadTimeEnabled(shop.leadTimeEnabled);
-      if (typeof shop.leadTimeHours === "number") setLeadTimeHours(shop.leadTimeHours);
       if (Array.isArray(shop.closedDays)) setClosedDays(shop.closedDays);
 
       setHasEvent(shop.hasEvent !== false);
@@ -367,8 +384,6 @@ export default function Settings() {
       slotIntervalMinutes,
       bufferTimeEnabled,
       bufferTimeMinutes,
-      leadTimeEnabled,
-      leadTimeHours,
       closedDays,
       hasEvent,
       eventBadge: hasEvent ? eventBadge.trim() : undefined,
@@ -448,35 +463,148 @@ export default function Settings() {
         </div>
 
         <div className="divide-y divide-[#F3F4F6] dark:divide-zinc-800">
-          {/* 1. 영업시간 */}
-          <div className="py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div>
-              <span className="text-sm font-semibold text-[#111111] dark:text-zinc-100">
-                영업시간
-              </span>
-              <p className="text-xs text-[#6B7280] dark:text-zinc-400 mt-0.5">오픈 및 마감 시간</p>
+          {/* 1. 영업시간 (드래그형 타임 레인지 슬라이더) */}
+          <div className="py-4 space-y-3.5">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div>
+                <span className="text-sm font-semibold text-[#111111] dark:text-zinc-100 flex items-center gap-1.5">
+                  <Clock className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                  영업시간 (오픈 ~ 마감)
+                </span>
+                <p className="text-xs text-[#6B7280] dark:text-zinc-400 mt-0.5">
+                  양쪽 핸들을 드래그하거나 ±15분 버튼으로 자유롭게 시간을 맞출 수 있습니다.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 px-2.5 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 shadow-2xs">
+                  <span>
+                    {openTime} ~ {closeTime}
+                  </span>
+                  <span className="text-[0.6875rem] text-emerald-600 dark:text-emerald-400 font-semibold">
+                    ({formatDurationKorean(timeToMinutes(openTime), timeToMinutes(closeTime))} 운영)
+                  </span>
+                </span>
+              </div>
             </div>
-            <div className="flex items-center gap-1.5">
-              <input
-                aria-label="영업 시작"
-                value={openTime}
-                onChange={(e) => setOpenTime(e.target.value)}
-                className="h-9 w-20 rounded-lg border border-[#E5E7EB] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-center text-xs font-bold text-foreground focus:border-[#10B981] focus:outline-none"
-                placeholder="10:00"
+
+            {/* Slider track: 06:00 (360) ~ 24:00 (1440) */}
+            <div className="pt-2 pb-1 px-1">
+              <Slider
+                min={360}
+                max={1440}
+                step={15}
+                value={[timeToMinutes(openTime, 600), timeToMinutes(closeTime, 1200)]}
+                onValueChange={(vals) => {
+                  if (vals && vals.length >= 2) {
+                    const [s, e] = vals as [number, number];
+                    if (e - s >= 60) {
+                      setOpenTime(minutesToTime(s));
+                      setCloseTime(minutesToTime(e));
+                    }
+                  }
+                }}
+                className="w-full"
               />
-              <span className="text-zinc-400">—</span>
-              <input
-                aria-label="영업 마감"
-                value={closeTime}
-                onChange={(e) => setCloseTime(e.target.value)}
-                className="h-9 w-20 rounded-lg border border-[#E5E7EB] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-center text-xs font-bold text-foreground focus:border-[#10B981] focus:outline-none"
-                placeholder="20:00"
-              />
+              <div className="flex justify-between items-center text-[0.6875rem] text-zinc-400 font-mono mt-1.5 px-0.5">
+                <span>06:00</span>
+                <span>09:00</span>
+                <span>12:00</span>
+                <span>15:00</span>
+                <span>18:00</span>
+                <span>21:00</span>
+                <span>24:00</span>
+              </div>
+            </div>
+
+            {/* Micro adjustment buttons & Quick presets */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+              <div className="flex flex-wrap items-center gap-2">
+                {/* Open time micro adjustment */}
+                <div className="flex items-center gap-1 bg-zinc-100 dark:bg-zinc-800/70 rounded-xl px-2.5 py-1 border border-zinc-200/70 dark:border-zinc-700">
+                  <span className="text-[0.6875rem] font-bold text-zinc-600 dark:text-zinc-400 mr-1">
+                    오픈 {openTime}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setOpenTime(minutesToTime(Math.max(360, timeToMinutes(openTime) - 15)))
+                    }
+                    className="px-1.5 py-0.5 rounded text-[0.625rem] font-bold bg-white dark:bg-zinc-700 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200 border border-zinc-300 dark:border-zinc-600 cursor-pointer active:scale-95"
+                  >
+                    -15분
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setOpenTime(
+                        minutesToTime(
+                          Math.min(timeToMinutes(closeTime) - 60, timeToMinutes(openTime) + 15),
+                        ),
+                      )
+                    }
+                    className="px-1.5 py-0.5 rounded text-[0.625rem] font-bold bg-white dark:bg-zinc-700 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200 border border-zinc-300 dark:border-zinc-600 cursor-pointer active:scale-95"
+                  >
+                    +15분
+                  </button>
+                </div>
+
+                {/* Close time micro adjustment */}
+                <div className="flex items-center gap-1 bg-zinc-100 dark:bg-zinc-800/70 rounded-xl px-2.5 py-1 border border-zinc-200/70 dark:border-zinc-700">
+                  <span className="text-[0.6875rem] font-bold text-zinc-600 dark:text-zinc-400 mr-1">
+                    마감 {closeTime}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCloseTime(
+                        minutesToTime(
+                          Math.max(timeToMinutes(openTime) + 60, timeToMinutes(closeTime) - 15),
+                        ),
+                      )
+                    }
+                    className="px-1.5 py-0.5 rounded text-[0.625rem] font-bold bg-white dark:bg-zinc-700 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200 border border-zinc-300 dark:border-zinc-600 cursor-pointer active:scale-95"
+                  >
+                    -15분
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCloseTime(minutesToTime(Math.min(1440, timeToMinutes(closeTime) + 15)))
+                    }
+                    className="px-1.5 py-0.5 rounded text-[0.625rem] font-bold bg-white dark:bg-zinc-700 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200 border border-zinc-300 dark:border-zinc-600 cursor-pointer active:scale-95"
+                  >
+                    +15분
+                  </button>
+                </div>
+              </div>
+
+              {/* Quick Presets */}
+              <div className="flex items-center gap-1.5 overflow-x-auto text-[0.6875rem]">
+                <span className="text-zinc-400 text-[0.625rem]">추천:</span>
+                {[
+                  { label: "10~20시", start: "10:00", end: "20:00" },
+                  { label: "09~19시", start: "09:00", end: "19:00" },
+                  { label: "11~21시", start: "11:00", end: "21:00" },
+                  { label: "10~22시 (야간)", start: "10:00", end: "22:00" },
+                ].map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => {
+                      setOpenTime(preset.start);
+                      setCloseTime(preset.end);
+                    }}
+                    className="px-2 py-1 rounded-lg bg-zinc-50 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 border border-zinc-200 dark:border-zinc-700 transition-colors whitespace-nowrap cursor-pointer active:scale-95"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
-          {/* 2. 브레이크타임 (온오프 토글) */}
-          <div className="py-3.5 space-y-2.5">
+          {/* 2. 브레이크타임 (온오프 토글 & 슬라이더) */}
+          <div className="py-4 space-y-3">
             <div className="flex items-center justify-between">
               <div>
                 <span className="text-sm font-semibold text-[#111111] dark:text-zinc-100 flex items-center gap-1.5">
@@ -493,24 +621,104 @@ export default function Settings() {
                 label="브레이크타임 온오프"
               />
             </div>
+
             {breakTimeEnabled && (
-              <div className="flex items-center gap-1.5 pt-0.5 pl-0.5 animate-in fade-in duration-150">
-                <span className="text-xs text-zinc-500 font-medium">시간:</span>
-                <input
-                  aria-label="브레이크 시작"
-                  value={breakTimeStart}
-                  onChange={(e) => setBreakTimeStart(e.target.value)}
-                  className="h-8 w-20 rounded-lg border border-[#E5E7EB] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-center text-xs font-bold text-foreground focus:border-[#10B981] focus:outline-none"
-                  placeholder="13:00"
-                />
-                <span className="text-zinc-400">—</span>
-                <input
-                  aria-label="브레이크 종료"
-                  value={breakTimeEnd}
-                  onChange={(e) => setBreakTimeEnd(e.target.value)}
-                  className="h-8 w-20 rounded-lg border border-[#E5E7EB] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-center text-xs font-bold text-foreground focus:border-[#10B981] focus:outline-none"
-                  placeholder="14:00"
-                />
+              <div className="rounded-2xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/60 dark:border-amber-900/40 p-3.5 space-y-3 animate-in fade-in duration-200">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1">
+                    휴게 구간: {breakTimeStart} ~ {breakTimeEnd}
+                  </span>
+                  <span className="text-[0.6875rem] font-bold text-amber-700 dark:text-amber-300">
+                    ({formatDurationKorean(timeToMinutes(breakTimeStart), timeToMinutes(breakTimeEnd))} 휴식)
+                  </span>
+                </div>
+
+                <div className="pt-2 pb-1 px-1">
+                  <Slider
+                    min={Math.max(360, timeToMinutes(openTime))}
+                    max={Math.min(1440, timeToMinutes(closeTime))}
+                    step={15}
+                    value={[timeToMinutes(breakTimeStart, 780), timeToMinutes(breakTimeEnd, 840)]}
+                    onValueChange={(vals) => {
+                      if (vals && vals.length >= 2) {
+                        const [s, e] = vals as [number, number];
+                        if (e - s >= 30) {
+                          setBreakTimeStart(minutesToTime(s));
+                          setBreakTimeEnd(minutesToTime(e));
+                        }
+                      }
+                    }}
+                    className="w-full"
+                  />
+                  <div className="flex justify-between items-center text-[0.625rem] text-amber-800/60 dark:text-amber-400/60 font-mono mt-1 px-0.5">
+                    <span>영업 시작 ({openTime})</span>
+                    <span>점심 피크</span>
+                    <span>영업 마감 ({closeTime})</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[0.6875rem] text-zinc-500 font-medium">미세조정:</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const s = timeToMinutes(breakTimeStart);
+                        if (s - 15 >= timeToMinutes(openTime)) {
+                          setBreakTimeStart(minutesToTime(s - 15));
+                        }
+                      }}
+                      className="px-2 py-0.5 rounded text-[0.625rem] font-bold bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 border border-amber-300 dark:border-amber-800 cursor-pointer active:scale-95"
+                    >
+                      시작 -15분
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const s = timeToMinutes(breakTimeStart);
+                        const e = timeToMinutes(breakTimeEnd);
+                        if (s + 15 <= e - 30) {
+                          setBreakTimeStart(minutesToTime(s + 15));
+                        }
+                      }}
+                      className="px-2 py-0.5 rounded text-[0.625rem] font-bold bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 border border-amber-300 dark:border-amber-800 cursor-pointer active:scale-95"
+                    >
+                      시작 +15분
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const e = timeToMinutes(breakTimeEnd);
+                        if (e + 15 <= timeToMinutes(closeTime)) {
+                          setBreakTimeEnd(minutesToTime(e + 15));
+                        }
+                      }}
+                      className="px-2 py-0.5 rounded text-[0.625rem] font-bold bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 border border-amber-300 dark:border-amber-800 cursor-pointer active:scale-95"
+                    >
+                      종료 +15분
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-1 text-[0.6875rem]">
+                    {[
+                      { label: "13~14시", start: "13:00", end: "14:00" },
+                      { label: "12:30~13:30", start: "12:30", end: "13:30" },
+                      { label: "14~15시", start: "14:00", end: "15:00" },
+                    ].map((p) => (
+                      <button
+                        key={p.label}
+                        type="button"
+                        onClick={() => {
+                          setBreakTimeStart(p.start);
+                          setBreakTimeEnd(p.end);
+                        }}
+                        className="px-2 py-0.5 rounded bg-white/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 border border-amber-200 dark:border-amber-900 hover:bg-white cursor-pointer active:scale-95"
+                      >
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
             )}
           </div>
@@ -647,63 +855,7 @@ export default function Settings() {
             )}
           </div>
 
-          {/* 5. 당일 직전 예약 제한 (개별 토글) */}
-          <div className="py-4 border-b border-[#F3F4F6] dark:border-zinc-800 space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-semibold text-[#111111] dark:text-zinc-100 flex items-center gap-1.5">
-                    <AlertCircle className="h-4 w-4 text-purple-600 dark:text-purple-400" />
-                    당일 직전 예약 마감
-                  </span>
-                  {leadTimeEnabled ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 text-[0.6875rem] font-bold text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60">
-                      방문 {leadTimeHours}시간 전 마감
-                    </span>
-                  ) : (
-                    <span className="rounded-full bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-[0.6875rem] font-medium text-zinc-500">
-                      직전 예약 허용
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs text-[#6B7280] dark:text-zinc-400 mt-1">
-                  방문 직전 갑작스러운 당일 예약을 방지하고 최소 준비 시간을 확보합니다.
-                </p>
-              </div>
 
-              <ToggleSwitch
-                checked={leadTimeEnabled}
-                onChange={setLeadTimeEnabled}
-                label="당일 직전 마감 온오프"
-              />
-            </div>
-
-            {leadTimeEnabled && (
-              <div className="flex flex-wrap items-center gap-2 pt-1 animate-in fade-in duration-200">
-                <span className="text-xs font-semibold text-zinc-600 dark:text-zinc-400 mr-1">
-                  마감 기준:
-                </span>
-                {[
-                  { value: 1, label: "1시간 전 마감" },
-                  { value: 2, label: "2시간 전 마감" },
-                  { value: 3, label: "3시간 전 마감" },
-                ].map((item) => (
-                  <button
-                    key={item.value}
-                    type="button"
-                    onClick={() => setLeadTimeHours(item.value)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                      leadTimeHours === item.value
-                        ? "bg-[#111111] dark:bg-emerald-500 text-white dark:text-zinc-950 font-bold shadow-xs"
-                        : "border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:border-zinc-400"
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
 
           {/* 노쇼 방지 예약금 안내 & 사업자 맞춤 멘트 설정 */}
           <div className="py-4 border-b border-[#F3F4F6] dark:border-zinc-800 space-y-3">

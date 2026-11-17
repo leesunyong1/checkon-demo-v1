@@ -130,6 +130,30 @@ export const allBusinessSlots = [
   "18:30",
 ];
 
+/**
+ * 매장 설정(오픈~마감, 간격)에 따라 유동적으로 슬롯 목록을 생성
+ */
+export function generateShopSlots(
+  openTime = "10:00",
+  closeTime = "20:00",
+  intervalMinutes = 30,
+): string[] {
+  const [oh = 10, om = 0] = (openTime || "10:00").split(":").map(Number);
+  const [ch = 20, cm = 0] = (closeTime || "20:00").split(":").map(Number);
+  const startMin = (oh ?? 10) * 60 + (om ?? 0);
+  const endMin = (ch ?? 20) * 60 + (cm ?? 0);
+  const step = Math.max(15, intervalMinutes || 30);
+  const slots: string[] = [];
+
+  for (let m = startMin; m < endMin; m += step) {
+    const h = Math.floor(m / 60);
+    const min = m % 60;
+    const timeStr = `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+    slots.push(timeStr);
+  }
+  return slots.length > 0 ? slots : allBusinessSlots;
+}
+
 export type BookingSummaryData = {
   customerName?: string | undefined;
   customerPhone?: string | undefined;
@@ -190,6 +214,12 @@ export function getAvailableSlotsForDay(
     closedDays?: string[];
     additionalBooked?: BookedSlotInterval[];
     treatmentDurationMinutes?: number;
+    openTime?: string;
+    closeTime?: string;
+    intervalMinutes?: number;
+    breakTimeEnabled?: boolean;
+    breakTimeStart?: string;
+    breakTimeEnd?: string;
   },
 ): string[] {
   const closedDays = options?.closedDays || ["일"];
@@ -214,17 +244,42 @@ export function getAvailableSlotsForDay(
 
   const booked = getAllBookedIntervalsForDay(day, options?.additionalBooked);
 
+  // 매장 설정 기반 동적 슬롯 목록 생성
+  const businessSlots = generateShopSlots(
+    options?.openTime || "10:00",
+    options?.closeTime || "20:00",
+    options?.intervalMinutes || 30,
+  );
+
+  const [ch = 20, cm = 0] = (options?.closeTime || "20:00").split(":").map(Number);
+  const closeTimeVal = (ch ?? 20) * 60 + (cm ?? 0);
+
+  const breakEnabled = options?.breakTimeEnabled ?? true;
+  let breakStartVal = 13 * 60;
+  let breakEndVal = 14 * 60;
+  if (options?.breakTimeStart) {
+    const [bsh = 13, bsm = 0] = options.breakTimeStart.split(":").map(Number);
+    breakStartVal = (bsh ?? 13) * 60 + (bsm ?? 0);
+  }
+  if (options?.breakTimeEnd) {
+    const [beh = 14, bem = 0] = options.breakTimeEnd.split(":").map(Number);
+    breakEndVal = (beh ?? 14) * 60 + (bem ?? 0);
+  }
+
   // 예약된 시간대와 겹치지 않는 슬롯 필터링
-  return allBusinessSlots.filter((slot) => {
-    // 13:00~14:00 브레이크
+  return businessSlots.filter((slot) => {
     const parts = slot.split(":");
     const h = Number(parts[0] ?? 0);
     const m = Number(parts[1] ?? 0);
     const timeVal = h * 60 + m;
-    if (timeVal >= 13 * 60 && timeVal < 14 * 60) return false;
 
-    // 시술 종료 시간이 영업 종료 시간(20:00 = 1200분)을 넘기면 불가
-    if (timeVal + duration > 20 * 60) return false;
+    // 브레이크타임 제외 (설정 켜진 경우에만)
+    if (breakEnabled && timeVal >= breakStartVal && timeVal < breakEndVal) {
+      return false;
+    }
+
+    // 시술 종료 시간이 영업 종료 시간을 넘기면 불가
+    if (timeVal + duration > closeTimeVal) return false;
 
     // 예약 충돌 확인 (시술 종료 후 버퍼타임까지 슬롯을 안전하게 잠금)
     for (const b of booked) {
@@ -270,6 +325,12 @@ export function getAvailableChatSlots(
     closedDays?: string[];
     additionalBooked?: BookedSlotInterval[];
     treatmentDurationMinutes?: number;
+    openTime?: string;
+    closeTime?: string;
+    intervalMinutes?: number;
+    breakTimeEnabled?: boolean;
+    breakTimeStart?: string;
+    breakTimeEnd?: string;
   },
 ): AvailableChatSlot[] {
   const slots = getAvailableSlotsForDay(day, options);
@@ -307,10 +368,21 @@ export function checkSlotAvailability(
     bufferMinutes?: number;
     closedDays?: string[];
     additionalBooked?: BookedSlotInterval[];
+    openTime?: string;
+    closeTime?: string;
+    intervalMinutes?: number;
+    breakTimeEnabled?: boolean;
+    breakTimeStart?: string;
+    breakTimeEnd?: string;
   },
 ): SlotAvailabilityResult {
   const closedDays = options?.closedDays || ["일"];
   const bufferMinutes = options?.bufferMinutes ?? 15;
+  const openTime = options?.openTime || "10:00";
+  const closeTime = options?.closeTime || "20:00";
+  const breakEnabled = options?.breakTimeEnabled ?? true;
+  const breakStart = options?.breakTimeStart || "13:00";
+  const breakEnd = options?.breakTimeEnd || "14:00";
 
   // 1. 휴무일 체크
   for (const cd of closedDays) {
@@ -333,31 +405,51 @@ export function checkSlotAvailability(
     }
   }
 
-  // 2. 브레이크 타임 (13:00~14:00) 체크
-  const [targetH, targetM] = targetTime.split(":").map(Number);
+  // 2. 오픈 및 브레이크 타임 체크
+  const [targetH = 0, targetM = 0] = targetTime.split(":").map(Number);
   const targetStartVal = (targetH || 0) * 60 + (targetM || 0);
   const targetEndVal = targetStartVal + durationMinutes;
+
+  const [oh = 10, om = 0] = openTime.split(":").map(Number);
+  const openStartVal = (oh ?? 10) * 60 + (om ?? 0);
+
+  const [ch = 20, cm = 0] = closeTime.split(":").map(Number);
+  const closeEndVal = (ch ?? 20) * 60 + (cm ?? 0);
+
+  const [bsh = 13, bsm = 0] = breakStart.split(":").map(Number);
+  const [beh = 14, bem = 0] = breakEnd.split(":").map(Number);
+  const breakStartVal = (bsh ?? 13) * 60 + (bsm ?? 0);
+  const breakEndVal = (beh ?? 14) * 60 + (bem ?? 0);
 
   const availableSlots = getAvailableSlotsForDay(day, {
     ...options,
     treatmentDurationMinutes: durationMinutes,
   });
 
-  if (targetStartVal >= 13 * 60 && targetStartVal < 14 * 60) {
-    const nextBest = availableSlots.find((s) => s >= "14:00") || availableSlots[0] || null;
+  if (targetStartVal < openStartVal) {
     return {
       isAvailable: false,
-      conflictReason: "13:00 ~ 14:00는 매장 점심 및 기구 소독 시간입니다.",
+      conflictReason: `해당 시간은 매장 오픈 시간(${openTime}) 이전입니다.`,
+      suggestedSlots: availableSlots,
+      nextBestSlot: availableSlots[0] || null,
+    };
+  }
+
+  if (breakEnabled && targetStartVal >= breakStartVal && targetStartVal < breakEndVal) {
+    const nextBest = availableSlots.find((s) => s >= breakEnd) || availableSlots[0] || null;
+    return {
+      isAvailable: false,
+      conflictReason: `${breakStart} ~ ${breakEnd}는 매장 점심 및 기구 소독 시간입니다.`,
       suggestedSlots: availableSlots,
       nextBestSlot: nextBest,
     };
   }
 
-  // 3. 영업 마감 시간 (20:00) 초과 여부 체크
-  if (targetEndVal > 20 * 60) {
+  // 3. 영업 마감 시간 초과 여부 체크
+  if (targetEndVal > closeEndVal) {
     return {
       isAvailable: false,
-      conflictReason: `해당 시술은 약 ${durationMinutes}분이 소요되어 매장 마감 시간(20:00)을 초과합니다. (마지막 예약 시작은 18:30까지 가능)`,
+      conflictReason: `해당 시술은 약 ${durationMinutes}분이 소요되어 매장 마감 시간(${closeTime})을 초과합니다.`,
       suggestedSlots: availableSlots,
       nextBestSlot: availableSlots[availableSlots.length - 1] || null,
     };

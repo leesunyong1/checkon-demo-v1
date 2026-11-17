@@ -21,7 +21,7 @@ export async function generateMetadata({
     openGraph: {
       title,
       description,
-      url: `https://checkon.kr/${slug}/lookup`,
+      url: `/${slug}/lookup`,
       siteName: "체크온 CheckOn",
       images: [
         {

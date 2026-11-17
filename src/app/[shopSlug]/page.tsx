@@ -13,7 +13,7 @@ export async function generateMetadata({
 
   const title = `[${shop.name}] 24시간 실시간 파트너 예약하기`;
   const description = `${shop.name} 실시간 예약 전담 파트너 · ${shop.bio || "1:1 맞춤 예약제로 대표님이 직접 정성을 다해 시술합니다."} · 24시간 간편 일정 조율`;
-  const pageUrl = `https://checkon.kr/${slug}`;
+  const pageUrl = `/${slug}`;
   const imageUrl =
     shop.imageUrl ||
     "https://images.unsplash.com/photo-1604654894610-df63bc536371?auto=format&fit=crop&w=1200&q=80";

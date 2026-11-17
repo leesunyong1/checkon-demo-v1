@@ -9,8 +9,16 @@ export const viewport: Viewport = {
   themeColor: "#10B981",
 };
 
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : "") ||
+  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "") ||
+  "https://checkon-alpha.vercel.app";
+
 export const metadata: Metadata = {
-  metadataBase: new URL("https://checkon.kr"),
+  metadataBase: new URL(siteUrl),
   title: {
     template: "%s | 체크온 (CheckOn)",
     default: "체크온 (CheckOn) — 24시간 실시간 예약 조율 파트너",
@@ -18,7 +26,7 @@ export const metadata: Metadata = {
   description:
     "고객 문의부터 실시간 예약 조건 조율까지, 24시간 잠들지 않는 대표님의 1인샵 예약 관리 파트너 CheckOn입니다. 노쇼 방지 예약금 관리와 매장 전용 예약 링크 제공.",
   applicationName: "체크온 (CheckOn)",
-  authors: [{ name: "체크온 (CheckOn)", url: "https://checkon.kr" }],
+  authors: [{ name: "체크온 (CheckOn)", url: siteUrl }],
   creator: "체크온 (CheckOn)",
   publisher: "체크온 (CheckOn)",
   keywords: [
@@ -37,7 +45,7 @@ export const metadata: Metadata = {
     title: "체크온 (CheckOn) — 24시간 실시간 예약 조율 파트너",
     description:
       "고객 문의부터 실시간 예약 조건 조율까지, 24시간 잠들지 않는 대표님의 1인샵 전담 파트너 CheckOn입니다.",
-    url: "https://checkon.kr",
+    url: siteUrl,
     siteName: "체크온 (CheckOn)",
     images: [
       {
@@ -51,7 +59,7 @@ export const metadata: Metadata = {
     type: "website",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "체크온 (CheckOn) — 24시간 실시간 예약 조율 파트너",
     description:
       "고객 문의부터 실시간 예약 조건 조율까지, 24시간 잠들지 않는 대표님의 1인샵 전담 파트너 CheckOn입니다.",
@@ -59,13 +67,13 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/favicon.ico", sizes: "any" },
-      { url: "/favicon-32x32.png", type: "image/png", sizes: "32x32" },
-      { url: "/favicon-16x16.png", type: "image/png", sizes: "16x16" },
-      { url: "/icon.png", type: "image/png", sizes: "512x512" },
+      { url: "/favicon.ico?v=checkon2", sizes: "any" },
+      { url: "/favicon-32x32.png?v=checkon2", type: "image/png", sizes: "32x32" },
+      { url: "/favicon-16x16.png?v=checkon2", type: "image/png", sizes: "16x16" },
+      { url: "/icon.png?v=checkon2", type: "image/png", sizes: "512x512" },
     ],
-    shortcut: "/favicon.ico",
-    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    shortcut: "/favicon.ico?v=checkon2",
+    apple: [{ url: "/apple-touch-icon.png?v=checkon2", sizes: "180x180", type: "image/png" }],
   },
   manifest: "/manifest.json",
 };
@@ -74,10 +82,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ko" suppressHydrationWarning>
       <head>
-        <link rel="icon" href="/favicon.ico" sizes="any" />
-        <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
-        <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
-        <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+        <link rel="icon" href="/favicon.ico?v=checkon2" sizes="any" />
+        <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=checkon2" />
+        <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=checkon2" />
+        <link rel="shortcut icon" href="/favicon.ico?v=checkon2" />
+        <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=checkon2" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
